@@ -19,35 +19,67 @@
 package me.proton.core.drive.device.data.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.toList
 import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.base.domain.extension.toResult
+import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
+import me.proton.core.drive.device.data.db.DeviceDatabase
+import me.proton.core.drive.device.data.extension.toDevice
+import me.proton.core.drive.device.data.extension.toDeviceEntity
 import me.proton.core.drive.device.domain.entity.Device
 import me.proton.core.drive.device.domain.entity.DeviceId
 import me.proton.core.drive.device.domain.repository.DeviceRepository
-import me.proton.core.drive.device.domain.usecase.UseSdkForDevices
+import me.proton.core.drive.link.domain.entity.FolderId
+import me.proton.core.drive.link.domain.usecase.GetLink
+import me.proton.core.drive.share.domain.entity.ShareId
+import me.proton.core.drive.share.domain.usecase.GetShare
 import javax.inject.Inject
 
 class DeviceRepositoryImpl @Inject constructor(
-    private val legacy: DeviceRepositoryLegacy,
-    private val sdk: DeviceRepositorySdk,
-    private val useSdkForDevices: UseSdkForDevices,
+    private val protonDriveClientProvider: ProtonDriveClientProvider,
+    private val db: DeviceDatabase,
+    private val getShare: GetShare,
+    private val getLink: GetLink,
 ) : DeviceRepository {
 
     override fun getDevicesFlow(
         userId: UserId,
         fromIndex: Int,
         count: Int,
-    ): Flow<List<Device>> = legacy.getDevicesFlow(userId, fromIndex, count)
+    ): Flow<List<Device>> = db.deviceDao.getDevicesFlow(
+        userId = userId,
+        limit = count,
+        offset = fromIndex,
+    ).map { devices ->
+        devices.map { deviceEntity -> deviceEntity.toDevice() }
+    }
 
-    override suspend fun fetchAndStoreDevices(userId: UserId): List<Device> =
-        if (useSdkForDevices(userId).getOrElse { false }) {
-            sdk.fetchAndStoreDevices(userId)
-        } else {
-            legacy.fetchAndStoreDevices(userId)
+    override suspend fun fetchAndStoreDevices(userId: UserId): List<Device> {
+        val deviceEntities = protonDriveClientProvider.getOrCreate(userId).getOrThrow()
+            .enumerateDevices()
+            .toList()
+            .map { device -> device.toDeviceEntity(userId) }
+
+        deviceEntities.forEach { deviceEntity ->
+            fetchShareAndFolder(
+                FolderId(ShareId(userId, deviceEntity.shareId), deviceEntity.linkId)
+            )
         }
+        db.inTransaction {
+            db.deviceDao.deleteAll(userId)
+            db.deviceDao.insertOrIgnore(*deviceEntities.toTypedArray())
+        }
+        return deviceEntities.map { deviceEntity -> deviceEntity.toDevice() }
+    }
 
     override fun getDeviceFlow(userId: UserId, deviceId: DeviceId): Flow<Device?> =
-        legacy.getDeviceFlow(userId, deviceId)
+        db.deviceDao.getFlow(userId, deviceId.id).map { deviceEntity ->
+            deviceEntity?.toDevice()
+        }
 
-    override suspend fun renameDevice(userId: UserId, deviceId: DeviceId, name: String) =
-        legacy.renameDevice(userId, deviceId, name)
+    private suspend fun fetchShareAndFolder(folderId: FolderId) {
+        getShare(folderId.shareId).toResult().getOrThrow()
+        getLink(folderId).toResult().getOrThrow()
+    }
 }

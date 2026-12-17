@@ -631,5 +631,35 @@ interface LinkUploadDatabase : Database {
                 )
             }
         }
+
+        val MIGRATION_13 = object : DatabaseMigration {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                listOf("LinkUploadEntity", "UploadBulkUriStringEntity").forEach { table ->
+                    // addTableColumn quotes the default, Room expects a bare NULL.
+                    database.execSQL(
+                        """
+                        ALTER TABLE `$table` ADD COLUMN `${Column.PERMISSION_URI}` TEXT DEFAULT NULL
+                        """.trimIndent()
+                    )
+                    database.execSQL(
+                        """
+                        CREATE INDEX IF NOT EXISTS `index_${table}_${Column.PERMISSION_URI}`
+                        ON `$table` (`${Column.PERMISSION_URI}`)
+                        """.trimIndent()
+                    )
+                    // Hand-parses the tree format, but only here and only once.
+                    database.execSQL(
+                        """
+                        UPDATE `$table` SET ${Column.PERMISSION_URI} = CASE
+                            WHEN instr(${Column.URI}, '/tree/') > 0 AND instr(${Column.URI}, '/document/') > 0
+                                THEN substr(${Column.URI}, 1, instr(${Column.URI}, '/document/') - 1)
+                            ELSE ${Column.URI}
+                        END
+                        WHERE ${Column.URI} IS NOT NULL
+                        """.trimIndent()
+                    )
+                }
+            }
+        }
     }
 }

@@ -62,6 +62,7 @@ import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
 import me.proton.core.drive.trash.domain.usecase.SendToTrash
 import me.proton.core.drive.upload.domain.exception.NotEnoughSpaceException
 import me.proton.core.drive.upload.domain.manager.UploadWorkManager
+import me.proton.core.drive.upload.domain.resolver.UriResolver
 import me.proton.core.drive.upload.domain.usecase.HasEnoughAvailableSpace
 import me.proton.core.drive.volume.domain.entity.Volume
 import me.proton.core.drive.volume.domain.entity.VolumeId
@@ -81,6 +82,7 @@ class CreateFolderTreeAndScheduleUpload @Inject constructor(
     private val broadcastMessages: BroadcastMessages,
     private val announceEvent: AnnounceEvent,
     private val configurationProvider: ConfigurationProvider,
+    private val uriResolver: UriResolver,
 ) {
 
     suspend operator fun invoke(
@@ -207,8 +209,10 @@ class CreateFolderTreeAndScheduleUpload @Inject constructor(
                                     shareId = parentFolderId.shareId,
                                     uploadFileDescriptions = files
                                         .map { documentFile ->
+                                            val uri = documentFile.uri.toString()
                                             UploadFileDescription(
-                                                uri = documentFile.uri.toString(),
+                                                uri = uri,
+                                                permissionUriString = uriResolver.permissionUriString(uri),
                                                 properties = UploadFileProperties(
                                                     name = documentFile.nameOrUnnamed,
                                                     mimeType = documentFile.type.orEmpty(),

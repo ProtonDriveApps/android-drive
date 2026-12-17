@@ -30,5 +30,6 @@ data class SettingsViewEvent(
     val onClearLocalCache: () -> Unit,
     val onPhotosBackup: () -> Unit,
     val onDefaultHomeTab: () -> Unit,
-    val onShowLog: () -> Unit
+    val onShowLog: () -> Unit,
+    val onLoadRemoteImagesAutomatically: (Boolean) -> Unit,
 )

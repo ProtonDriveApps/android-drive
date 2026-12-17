@@ -20,16 +20,22 @@ package me.proton.core.drive.test.log
 
 import me.proton.core.util.kotlin.Logger
 import java.io.PrintStream
+import java.util.concurrent.CopyOnWriteArrayList
 
 class PrintStreamLogger(
     private val outStream: PrintStream = System.out,
     private val errStream: PrintStream = System.err,
 ) : Logger {
+
+    /** Every call that logs a throwable, so tests can check what was reported; any thread may log. */
+    val loggedThrowables: MutableList<LoggedThrowable> = CopyOnWriteArrayList()
+
     override fun d(tag: String, message: String) {
         outStream.println("$tag: $message")
     }
 
     override fun d(tag: String, e: Throwable, message: String) {
+        loggedThrowables += LoggedThrowable(tag, message, e, 'd')
         errStream.println("$tag: $message")
         e.printStackTrace(errStream)
     }
@@ -39,11 +45,13 @@ class PrintStreamLogger(
     }
 
     override fun e(tag: String, e: Throwable) {
+        loggedThrowables += LoggedThrowable(tag, null, e, 'e')
         errStream.println("$tag:")
         e.printStackTrace(errStream)
     }
 
     override fun e(tag: String, e: Throwable, message: String) {
+        loggedThrowables += LoggedThrowable(tag, message, e, 'e')
         errStream.println("$tag: $message")
         e.printStackTrace(errStream)
     }
@@ -53,6 +61,7 @@ class PrintStreamLogger(
     }
 
     override fun i(tag: String, e: Throwable, message: String) {
+        loggedThrowables += LoggedThrowable(tag, message, e, 'i')
         errStream.println("$tag: $message")
         e.printStackTrace(errStream)
     }
@@ -62,6 +71,7 @@ class PrintStreamLogger(
     }
 
     override fun v(tag: String, e: Throwable, message: String) {
+        loggedThrowables += LoggedThrowable(tag, message, e, 'v')
         errStream.println("$tag:")
         e.printStackTrace(errStream)
     }
@@ -71,14 +81,16 @@ class PrintStreamLogger(
     }
 
     override fun w(tag: String, e: Throwable) {
+        loggedThrowables += LoggedThrowable(tag, null, e, 'w')
         errStream.println("$tag:")
         e.printStackTrace(errStream)
     }
 
     override fun w(tag: String, e: Throwable, message: String) {
+        loggedThrowables += LoggedThrowable(tag, message, e, 'w')
         errStream.println("$tag: $message")
         e.printStackTrace(errStream)
     }
 
+    data class LoggedThrowable(val tag: String, val message: String?, val throwable: Throwable, val level: Char)
 }
-

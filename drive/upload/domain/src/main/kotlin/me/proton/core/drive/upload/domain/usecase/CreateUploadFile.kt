@@ -26,6 +26,7 @@ import me.proton.core.drive.linkupload.domain.entity.UploadFileDescription
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.repository.LinkUploadRepository
 import me.proton.core.drive.share.domain.entity.ShareId
+import me.proton.core.drive.upload.domain.resolver.UriResolver
 import me.proton.core.drive.volume.domain.entity.Volume
 import javax.inject.Inject
 
@@ -38,6 +39,7 @@ class CreateUploadFile @Inject constructor(
     private val getUploadFileLastModified: GetUploadFileLastModified,
     private val getUploadFileUriInfo: GetUploadFileUriInfo,
     private val itemLifecycle: ItemLifecycle,
+    private val uriResolver: UriResolver,
 ) {
     suspend operator fun invoke(
         parentFolderContext: FolderContext,
@@ -90,6 +92,7 @@ class CreateUploadFile @Inject constructor(
                     size = getUploadFileSize(description, uriInfo),
                     lastModified = getUploadFileLastModified(description, uriInfo),
                     uriString = uriString,
+                    permissionUriString = uriResolver.permissionUriString(uriString),
                     shouldDeleteSourceUri = shouldDeleteSourceUri,
                     networkTypeProviderType = networkTypeProviderType,
                     shouldAnnounceEvent = shouldAnnounceEvent,

@@ -23,6 +23,7 @@ import androidx.paging.LoadType
 import androidx.paging.PagingState
 import androidx.paging.RemoteMediator
 import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.base.data.db.DatabaseLimits.MAX_VARIABLE_NUMBER
 import me.proton.core.drive.base.data.entity.LoggerLevel
 import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.domain.log.LogTag
@@ -90,7 +91,7 @@ class DriveLinkRemoteMediator(
                 if (loadType == LoadType.REFRESH) {
                     dao.deleteKeys(userId, pagedListKey)
                 }
-                dao.insertOrUpdate(*remoteKeys.toTypedArray())
+                dao.insertOrUpdate(*remoteKeys.ofStoredLinks().toTypedArray())
             }
             MediatorResult.Success(endOfPaginationReached)
         } catch (e: ApiException) {
@@ -101,6 +102,26 @@ class DriveLinkRemoteMediator(
             )
             MediatorResult.Error(e)
         }
+    }
+
+    // A link of the page can be deleted for good while the page is fetched, so the save does not
+    // store it; a remote key references its link, so keep only the keys of stored links.
+    private suspend fun List<DriveLinkRemoteKeyEntity>.ofStoredLinks(): List<DriveLinkRemoteKeyEntity> {
+        val storedLinks = groupBy { remoteKey -> remoteKey.shareId }
+            .flatMap { (shareId, remoteKeys) ->
+                // A list sorted by name pages all children of a folder at once: chunk the IN list.
+                remoteKeys.map { remoteKey -> remoteKey.linkId }
+                    .chunked(MAX_VARIABLE_NUMBER)
+                    .flatMap { linkIds -> dao.getStoredLinkIds(userId, shareId, linkIds) }
+                    .map { linkId -> shareId to linkId }
+            }
+            .toSet()
+        return filter { remoteKey -> (remoteKey.shareId to remoteKey.linkId) in storedLinks }
+            .also { storedKeys ->
+                if (storedKeys.size < size) {
+                    CoreLogger.v(LogTag.PAGING, "skipped ${size - storedKeys.size} links deleted meanwhile")
+                }
+            }
     }
 
     private suspend fun getClosestRemoteKey(state: PagingState<Int, DriveLink>): DriveLinkRemoteKeyEntity? {

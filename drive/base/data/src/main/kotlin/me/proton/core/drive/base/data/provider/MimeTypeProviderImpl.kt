@@ -32,4 +32,8 @@ class MimeTypeProviderImpl @Inject constructor(
     override suspend fun getMimeTypeFromExtension(extension: String): String? = coRunCatching(coroutineContext) {
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
     }.getOrNull()
+
+    override suspend fun hasMimeType(mimeType: String): Boolean = coRunCatching(coroutineContext) {
+        MimeTypeMap.getSingleton().hasMimeType(mimeType)
+    }.getOrDefault(false)
 }

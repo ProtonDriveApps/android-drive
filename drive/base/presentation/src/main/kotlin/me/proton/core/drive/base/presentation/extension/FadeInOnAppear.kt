@@ -18,6 +18,7 @@
 
 package me.proton.core.drive.base.presentation.extension
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -101,6 +102,7 @@ private class FadeInOnAppearNode(
     private val alpha = Animatable(0f)
     private var isEnabled = false
 
+    @SuppressLint("SuspiciousCompositionLocalModifierRead")
     override fun onAttach() {
         isEnabled = currentValueOf(LocalContentFadeIn)
         if (isEnabled) {

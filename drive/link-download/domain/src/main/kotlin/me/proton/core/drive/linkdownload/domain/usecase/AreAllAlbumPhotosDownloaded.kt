@@ -18,16 +18,19 @@
 
 package me.proton.core.drive.linkdownload.domain.usecase
 
-import me.proton.core.drive.link.domain.entity.AlbumId
+import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.linkdownload.domain.repository.LinkDownloadRepository
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class AreAllAlbumPhotosDownloaded @Inject constructor(
     private val repository: LinkDownloadRepository,
 ) {
 
-    suspend operator fun invoke(albumId: AlbumId): Boolean =
+    suspend operator fun invoke(userId: UserId, albumUid: NodeUid): Boolean =
         repository.areAllAlbumPhotosDownloaded(
-            albumId = albumId,
+            userId = userId,
+            albumUid = albumUid,
         )
+
 }

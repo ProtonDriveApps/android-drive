@@ -27,9 +27,10 @@ import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.link.data.db.LinkDao
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.link.domain.extension.userId
+import me.proton.core.drive.link.domain.extension.linkId
 import me.proton.core.drive.linktrash.data.db.entity.LinkTrashStateEntity
+import me.proton.core.drive.volume.domain.extension.volumeId
+import me.proton.drive.sdk.entity.NodeUid
 
 @Dao
 interface LinkTrashDao : LinkDao {
@@ -50,10 +51,10 @@ interface LinkTrashDao : LinkDao {
 
     @Query(
         """
-        DELETE FROM LinkTrashStateEntity WHERE user_id = :userId AND share_id = :shareId AND link_id IN (:linkIds)
+        DELETE FROM LinkTrashStateEntity WHERE user_id = :userId AND volume_id = :volumeId AND link_id IN (:linkIds)
     """
     )
-    override suspend fun delete(userId: UserId, shareId: String, linkIds: List<String>)
+    suspend fun deleteTrashState(userId: UserId, volumeId: String, linkIds: List<String>)
 
     @Query("""UPDATE LinkTrashStateEntity SET state = 'DELETED' WHERE user_id = :userId AND volume_id = :volumeId""")
     suspend fun delete(userId: UserId, volumeId: String)
@@ -63,33 +64,29 @@ interface LinkTrashDao : LinkDao {
 
     @Query("""
         SELECT EXISTS(SELECT * FROM LinkTrashStateEntity
-            WHERE user_id = :userId AND share_id = :shareId AND link_id = :linkId AND $TRASHED_CONDITION)
+            WHERE user_id = :userId AND volume_id = :volumeId AND link_id = :linkId AND $TRASHED_CONDITION)
     """)
-    suspend fun isTrashed(userId: UserId, shareId: String, linkId: String): Boolean
+    suspend fun isTrashed(userId: UserId, volumeId: String, linkId: String): Boolean
 
     @Query("""
         SELECT EXISTS (SELECT * FROM LinkTrashStateEntity
-            WHERE user_id = :userId AND share_id = :shareId AND link_id IN (:linkIds) AND $TRASHED_CONDITION)
+            WHERE user_id = :userId AND volume_id = :volumeId AND link_id IN (:linkIds) AND $TRASHED_CONDITION)
     """)
-    suspend fun isAnyTrashed(userId: UserId, shareId: String, linkIds: List<String>): Boolean
+    suspend fun isAnyTrashed(userId: UserId, volumeId: String, linkIds: List<String>): Boolean
 
     @Transaction
-    suspend fun isAnyTrashed(linkIds: Set<LinkId>): Boolean =
-        linkIds
-            .groupBy { linkId -> linkId.userId }
-            .any { (userId, list) ->
-                list
-                    .groupBy { linkId -> linkId.shareId }
-                    .any { (shareId, list) ->
-                        isAnyTrashed(userId, shareId.id, list.map { linkId -> linkId.id })
-                    }
+    suspend fun isAnyTrashed(userId: UserId, nodeUids: Set<NodeUid>): Boolean =
+        nodeUids
+            .groupBy { nodeUid -> nodeUid.volumeId }
+            .any { (volumeId, uids) ->
+                isAnyTrashed(userId, volumeId.id, uids.map { uid -> uid.linkId })
             }
 
     companion object {
         const val LINK_JOIN_STATEMENT = """
             LEFT JOIN LinkTrashStateEntity ON
                 LinkEntity.user_id = LinkTrashStateEntity.user_id AND
-                LinkEntity.share_id = LinkTrashStateEntity.share_id AND
+                ShareEntity.volume_id = LinkTrashStateEntity.volume_id AND
                 LinkEntity.id = LinkTrashStateEntity.link_id
         """
 

@@ -19,6 +19,7 @@
 package me.proton.android.drive.ui.screen
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import me.proton.android.drive.ui.MainActivity
+import me.proton.android.drive.ui.component.OpenWithLauncher
 import me.proton.android.drive.ui.effect.PreviewEffect
 import me.proton.android.drive.ui.viewmodel.PreviewViewModel
 import me.proton.core.compose.activity.KeepScreenOn
@@ -74,7 +76,7 @@ fun PreviewScreen(
         initialValue = viewModel.initialViewState
     )
     val modalBottomSheetContentState = rememberModalBottomSheetContentState()
-    val mainActivity = LocalContext.current as? MainActivity
+    val mainActivity = LocalActivity.current as? MainActivity
     LaunchedEffect(LocalContext.current) {
         viewModel.previewEffect
             .onEach { previewEffect ->
@@ -99,6 +101,14 @@ fun PreviewScreen(
     BackHandler(enabled = isFullScreen) {
         viewModel.toggleFullscreen()
     }
+    // Launches only while the screen is started: a download that finished in the background
+    // opens the chooser when the user returns.
+    OpenWithLauncher(
+        state = viewModel.openWithState,
+        locked = viewModel.openWithLocked,
+        isLocked = viewModel::isOpenWithLocked,
+        onLaunchResult = viewModel::onOpenWithLaunchResult,
+    )
     ModalBottomSheet(
         sheetState = modalBottomSheetContentState.sheetState,
         sheetContent = modalBottomSheetContentState.sheetContent.value,

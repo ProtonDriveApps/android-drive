@@ -62,7 +62,7 @@
   <string name="photos_error_backup_disabled_action">オンにする</string>
   <string name="photos_error_backup_missing_folder">デフォルトのカメラフォルダが見つかりません</string>
   <string name="photos_error_backup_failed">バックアップに失敗しました。</string>
-  <string name="photos_error_backup_folder_not_found">Backup folder no longer exists.</string>
+  <string name="photos_error_backup_folder_not_found">バックアップフォルダーはもう存在していません。</string>
   <string name="photos_error_backup_temporarily_disabled">バックアップは一時的に無効にされています。</string>
   <string name="photos_error_missing_permissions">権限がありません。</string>
   <!--
@@ -71,10 +71,10 @@
             For continuous and automatic backups, allow Proton Drive access to All Photos in settings.
     -->
   <string name="photos_error_missing_permissions_description">継続的かつ自動バックアップを行うには、設定で %1$s によるすべての写真へのアクセスを許可してください。</string>
-  <string name="photos_error_waiting_connectivity">Waiting for connection</string>
+  <string name="photos_error_waiting_connectivity">接続を待機中</string>
   <string name="photos_error_waiting_wifi_connectivity">Wi-Fi待ち</string>
   <string name="photos_error_waiting_wifi_connectivity_action">モバイル通信を使用</string>
-  <string name="photos_error_wifi_connectivity_unconfirmed">This network might charge for data</string>
+  <string name="photos_error_wifi_connectivity_unconfirmed">このネットワークは従量課金の可能性があります</string>
   <string name="photos_error_wifi_connectivity_unconfirmed_action">許可</string>
   <string name="photos_error_local_storage">デバイスストレージがいっぱいです</string>
   <string name="photos_error_local_storage_description">バックアップを続行するには、デバイスのストレージを解放する必要があります。</string>
@@ -84,10 +84,11 @@
   <string name="photos_empty_title">まだバックアップがありません</string>
   <string name="photos_empty_description">あなたのデバイスに写真やビデオがあれば、すぐにここに表示されます。</string>
   <string name="photos_backup_title">写真のバックアップ</string>
-  <string name="photos_backup_option_mobile_data">Back up over cellular</string>
-  <string name="photos_backup_option_mobile_data_description">Backs up on any network, which may use paid data.</string>
-  <string name="photos_backup_option_allow_unconfirmed_network">Back up over unverified networks</string>
-  <string name="photos_backup_option_allow_unconfirmed_network_description">Includes hotspots, public Wi-Fi, and other networks we can\'t confirm are free. May occasionally use paid data.</string>
+  <string name="photos_backup_option_mobile_data">携帯回線上でバックアップ</string>
+  <string name="photos_backup_option_mobile_data_description">有料のデータ通信網を含む、あらゆるネットバークを介してバックアップします。</string>
+  <string name="photos_backup_option_allow_unconfirmed_network">未検証のネットワーク上でバックアップ</string>
+  <string name="photos_backup_option_allow_unconfirmed_network_description">ホットスポットや公衆Wi-fiを含む、無料だと確認できないネットワーク上でバックアップします。
+有料のデータ使用量が使われることがあります。</string>
   <string name="photos_backup_option_ignoring_battery_optimizations">バッテリーの最適化を無効にする</string>
   <string name="photos_backup_option_ignoring_battery_optimizations_description">アプリがバックグラウンドで実行されているときに、中断のないバックアップが可能になります。</string>
   <string name="photos_backup_in_app_notification_turned_on">写真のバックアップがオンになっています</string>

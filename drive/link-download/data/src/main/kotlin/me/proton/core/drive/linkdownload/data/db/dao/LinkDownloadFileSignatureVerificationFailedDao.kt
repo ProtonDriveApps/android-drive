@@ -32,13 +32,25 @@ abstract class LinkDownloadFileSignatureVerificationFailedDao : BaseDao<LinkDown
             SELECT * FROM LinkDownloadFileSignatureVerificationFailedEntity
             WHERE
                 user_id = :userId AND
-                share_id = :shareId AND
+                volume_id = :volumeId AND
                 link_id = :fileId
         )
     """)
     abstract suspend fun hasFileSignatureVerificationFailed(
         userId: UserId,
-        shareId: String,
+        volumeId: String,
         fileId: String,
     ): Boolean
+
+    @Query("""
+        DELETE FROM LinkDownloadFileSignatureVerificationFailedEntity
+            WHERE user_id = :userId AND volume_id = :volumeId AND link_id = :fileId
+    """)
+    abstract suspend fun delete(userId: UserId, volumeId: String, fileId: String)
+
+    @Query("""
+        DELETE FROM LinkDownloadFileSignatureVerificationFailedEntity
+            WHERE user_id = :userId AND volume_id = :volumeId AND link_id IN (:fileIds)
+    """)
+    abstract suspend fun delete(userId: UserId, volumeId: String, fileIds: List<String>)
 }

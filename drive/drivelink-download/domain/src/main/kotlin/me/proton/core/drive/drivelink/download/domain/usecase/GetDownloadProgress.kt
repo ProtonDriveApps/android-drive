@@ -17,8 +17,7 @@
  */
 package me.proton.core.drive.drivelink.download.domain.usecase
 
-import me.proton.core.drive.drivelink.domain.entity.DriveLink
-import me.proton.core.drive.drivelink.domain.extension.revisionUid
+import me.proton.core.drive.link.domain.entity.RevisionContext
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadManager
 import javax.inject.Inject
 
@@ -26,6 +25,6 @@ class GetDownloadProgress @Inject constructor(
     private val downloadManager: DownloadManager,
 ) {
     operator fun invoke(
-        driveLink: DriveLink.File,
-    ) = downloadManager.getProgressFlow(driveLink.revisionUid)
+        revisionContext: RevisionContext,
+    ) = downloadManager.getProgressFlow(revisionContext.revisionUid)
 }

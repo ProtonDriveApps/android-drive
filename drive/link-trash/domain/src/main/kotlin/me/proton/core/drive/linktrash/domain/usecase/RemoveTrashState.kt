@@ -20,12 +20,13 @@ package me.proton.core.drive.linktrash.domain.usecase
 
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.linktrash.domain.repository.LinkTrashRepository
+import me.proton.core.drive.volume.domain.entity.VolumeId
 import javax.inject.Inject
 
 class RemoveTrashState @Inject constructor(
     private val repository: LinkTrashRepository,
 ) {
-    suspend operator fun invoke(linkIds: List<LinkId>) {
-        repository.removeTrashState(linkIds)
+    suspend operator fun invoke(volumeId: VolumeId, linkIds: List<LinkId>) {
+        repository.removeTrashState(volumeId, linkIds)
     }
 }

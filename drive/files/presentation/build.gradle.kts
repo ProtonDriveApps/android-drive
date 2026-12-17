@@ -29,6 +29,7 @@ driveModule(
     i18n = true,
     showkase = true,
     enableTestFixtures = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:base:presentation"))
     api(project(":drive:files:domain"))

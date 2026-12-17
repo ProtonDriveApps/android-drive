@@ -21,12 +21,10 @@ package me.proton.core.drive.drivelink.download.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.link.domain.entity.RevisionContext
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadFileLink
 import me.proton.core.drive.drivelink.download.domain.entity.NetworkType
 import me.proton.core.drive.drivelink.download.domain.repository.DownloadFileRepository
-import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.volume.domain.entity.VolumeId
 
 class TestDownloadFileRepository : DownloadFileRepository {
 
@@ -48,12 +46,8 @@ class TestDownloadFileRepository : DownloadFileRepository {
     override suspend fun delete(id: Long): Boolean =
         links.removeAll { link -> link.id == id }
 
-    override suspend fun delete(
-        volumeId: VolumeId,
-        fileId: FileId,
-        revisionId: String
-    ): Boolean = links.removeAll { link ->
-        link.volumeId == volumeId && link.fileId == fileId && link.revisionId == revisionId
+    override suspend fun delete(revisionContext: RevisionContext): Boolean = links.removeAll { link ->
+        link.revisionContext == revisionContext
     }
 
     override suspend fun deleteAll(userId: UserId) {
@@ -72,11 +66,6 @@ class TestDownloadFileRepository : DownloadFileRepository {
         state: DownloadFileLink.State
     ): Flow<Int> = emptyFlow()
 
-    override suspend fun hasChildrenOf(
-        userId: UserId,
-        volumeId: VolumeId,
-        linkId: LinkId
-    ): Boolean = false
 
     override suspend fun updateStateToFailed(id: Long, runAt: Long) {
         failedIds.add(id)
@@ -94,8 +83,4 @@ class TestDownloadFileRepository : DownloadFileRepository {
     ) {
     }
 
-    override suspend fun getNumberOfRetries(
-        volumeId: VolumeId,
-        fileId: FileId
-    ): Int? = 0
 }

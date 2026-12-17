@@ -39,4 +39,7 @@ driveModule(
     api(project(":drive:share-crypto:domain"))
     api(project(":drive:stats:domain"))
     testImplementation(project(":photos:data"))
+    testImplementation(project(":drive:db"))
+    testImplementation(project(":drive:drivelink:data"))
+    testImplementation(project(":drive:user:data"))
 }

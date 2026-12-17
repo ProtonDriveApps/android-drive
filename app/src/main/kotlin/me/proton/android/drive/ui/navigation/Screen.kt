@@ -623,6 +623,14 @@ sealed class Screen(val route: String) {
         const val FILE_ID = "fileId"
     }
 
+    data object OpenWith : Screen("openWith/{userId}/shares/{shareId}/files/{fileId}") {
+        operator fun invoke(userId: UserId, fileId: FileId) =
+            "openWith/${userId.id}/shares/${fileId.shareId.id}/files/${fileId.id}"
+
+        const val SHARE_ID = "shareId"
+        const val FILE_ID = "fileId"
+    }
+
     data object ShareViaLink : Screen("shareViaLink/{userId}/shares/{shareId}/linkId/{linkId}") {
         operator fun invoke(
             userId: UserId,

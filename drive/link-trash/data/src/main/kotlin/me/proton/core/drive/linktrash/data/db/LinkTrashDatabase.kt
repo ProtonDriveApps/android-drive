@@ -104,5 +104,61 @@ interface LinkTrashDatabase : Database {
                 )
             }
         }
+
+        /**
+         * Keys trash state on the volume. The `LinkEntity` cascade cannot be expressed on one.
+         *
+         * The `ShareEntity` join is where the volume comes from, not a filter, so a row whose share
+         * is already gone cannot be carried over and is dropped. `ORDER BY` state keeps the copy
+         * deterministic when several shares of one volume trashed the same link.
+         */
+        val MIGRATION_2 = object : DatabaseMigration {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `LinkTrashStateEntity_new` (
+                    `user_id` TEXT NOT NULL, `volume_id` TEXT NOT NULL, `link_id` TEXT NOT NULL,
+                    `state` TEXT NOT NULL,
+                    PRIMARY KEY(`user_id`, `volume_id`, `link_id`),
+                    FOREIGN KEY(`user_id`) REFERENCES `AccountEntity`(`userId`)
+                        ON UPDATE NO ACTION ON DELETE CASCADE )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    """
+                    INSERT OR IGNORE INTO `LinkTrashStateEntity_new` (
+                    `user_id`,`volume_id`,`link_id`,`state`
+                    ) SELECT
+                    `LinkTrashStateEntity`.`user_id`,`ShareEntity`.`volume_id`,
+                    `LinkTrashStateEntity`.`link_id`,`LinkTrashStateEntity`.`state`
+                    FROM `LinkTrashStateEntity`
+                    JOIN `ShareEntity` ON
+                        `ShareEntity`.`user_id` = `LinkTrashStateEntity`.`user_id` AND
+                        `ShareEntity`.`id` = `LinkTrashStateEntity`.`share_id`
+                    ORDER BY CASE `LinkTrashStateEntity`.`state`
+                        WHEN 'TRASHED' THEN 0 ELSE 1 END
+                    """.trimIndent()
+                )
+                database.execSQL("DROP TABLE `LinkTrashStateEntity`")
+                database.execSQL(
+                    "ALTER TABLE `LinkTrashStateEntity_new` RENAME TO `LinkTrashStateEntity`"
+                )
+                listOf(
+                    "user_id" to "`user_id`",
+                    "volume_id" to "`volume_id`",
+                    "link_id" to "`link_id`",
+                    "state" to "`state`",
+                    "user_id_volume_id_link_id" to "`user_id`, `volume_id`, `link_id`",
+                ).forEach { (suffix, columns) ->
+                    database.execSQL(
+                        """
+                        CREATE INDEX IF NOT EXISTS `index_LinkTrashStateEntity_$suffix`
+                        ON `LinkTrashStateEntity` ($columns)
+                        """.trimIndent()
+                    )
+                }
+            }
+        }
+
     }
 }

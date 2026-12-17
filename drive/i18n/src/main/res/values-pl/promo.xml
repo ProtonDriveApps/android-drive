@@ -71,7 +71,7 @@
         Example:
             "Try Drive Plus 1 TB for $1"
     -->
-  <string name="promo_upsell_title">Try %1$s for %2$s</string>
+  <string name="promo_upsell_title">Wypróbuj plan %1$s za %2$s</string>
   <string name="promo_upsell_subtitle">Oferta ograniczona czasowo, możliwość anulowania w dowolnym momencie.</string>
   <string name="promo_upsell_storage_label">Przestrzeń dyskowa</string>
   <string name="promo_upsell_version_history_label">Historia wersji</string>
@@ -81,26 +81,26 @@
         Example:
             "200x more than Free"
     -->
-  <string name="promo_upsell_storage_plan_subtitle">%1$dx more than %2$s</string>
+  <string name="promo_upsell_storage_plan_subtitle">%1$dx więcej niż w planie %2$s</string>
   <!--
         Variable %1$s is a period using common_x_months and %2$s is a price for first period
         Example:
             "Get 1 month for $1"
             "Get 12 months for $60"
     -->
-  <string name="promo_upsell_claim_offer_button">Get %1$s for %2$s</string>
+  <string name="promo_upsell_claim_offer_button">Uzyskaj %1$s za %2$s</string>
   <!--
         Variable %1$s is an application name
         Example:
             "Enjoying Proton Drive?"
     -->
-  <string name="promo_app_title">Enjoying %1$s?</string>
+  <string name="promo_app_title">Podoba Ci się %1$s?</string>
   <!--
         Variable %1$s is an application name
         Example:
             "If you're enjoying Proton Drive, we would greatly..."
     -->
   <string name="promo_app_description">If you\'re enjoying %1$s, we would greatly appreciate an app review!\nIf you are having an issue our Help Docs and support team are here to help!</string>
-  <string name="promo_app_positive_button">I like it</string>
-  <string name="promo_app_negative_button">Could be better</string>
+  <string name="promo_app_positive_button">Tak</string>
+  <string name="promo_app_negative_button">Nie do końca</string>
 </resources>

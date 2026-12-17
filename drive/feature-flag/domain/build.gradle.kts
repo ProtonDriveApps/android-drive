@@ -32,4 +32,5 @@ driveModule(
     api(project(":drive:base:domain"))
     api(libs.core.domain)
     api(libs.core.featureFlag.domain)
+    testImplementation(project(":drive:feature-flag:data"))
 }

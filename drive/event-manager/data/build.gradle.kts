@@ -32,7 +32,7 @@ driveModule(
     api(project(":drive:base:data"))
     api(project(":drive:event-manager:domain"))
     implementation(project(":drive:link:data"))
-    implementation(project(":drive:share"))
+    implementation(project(":drive:share:domain"))
     implementation(libs.core.contact.data)
     implementation(libs.core.dataRoom)
     implementation(libs.core.label.data)

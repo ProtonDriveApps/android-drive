@@ -21,14 +21,13 @@ package me.proton.core.drive.drivelink.download.domain.repository
 import kotlinx.coroutines.flow.Flow
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadParentLink
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.drive.sdk.entity.NodeUid
 
 interface DownloadParentLinkRepository {
     fun getCountFlow(userId: UserId): Flow<Int>
     suspend fun add(downloadParentLink: DownloadParentLink)
     suspend fun delete(id: Long)
-    suspend fun delete(volumeId: VolumeId, linkId: LinkId)
+    suspend fun delete(userId: UserId, nodeUid: NodeUid)
     suspend fun deleteAll(userId: UserId)
     suspend fun getAllParentLinks(userId: UserId): List<DownloadParentLink>
 }

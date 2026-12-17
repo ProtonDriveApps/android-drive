@@ -18,28 +18,27 @@
 
 package me.proton.android.drive.photos.domain.usecase
 
-import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKPhotosSaveToTimeline
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.extension.rootFolderId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.photo.domain.entity.AddToRemoveFromAlbumResult
 import me.proton.core.drive.photo.domain.usecase.GetAllAlbumChildren
-import me.proton.core.drive.photo.domain.usecase.GetAllAlbumDirectChildren
-import me.proton.core.drive.share.crypto.domain.usecase.GetPhotoShare
-import me.proton.core.util.kotlin.takeIfNotEmpty
 import javax.inject.Inject
 
 class AddPhotosToStream @Inject constructor(
-    private val getPhotoShare: GetPhotoShare,
     private val getAllAlbumChildren: GetAllAlbumChildren,
-    private val addPhotosToFolder: AddPhotosToFolder
+    private val addPhotosToStreamLegacy: AddPhotosToStreamLegacy,
+    private val addPhotosToStreamSdk: AddPhotosToStreamSdk,
+    private val getFeatureFlag: GetFeatureFlag,
 ) {
 
     suspend operator fun invoke(
         albumId: AlbumId,
-    ): Result<AddToRemoveFromAlbumResult> = coRunCatching {
+    ): Result<AddToRemoveFromAlbumResult> = coRunCatchingException {
         val photoIds = getAllAlbumChildren(
             albumId = albumId,
             refresh = true,
@@ -51,16 +50,11 @@ class AddPhotosToStream @Inject constructor(
     suspend operator fun invoke(
         albumId: AlbumId,
         photoIds: List<FileId>,
-    ): Result<AddToRemoveFromAlbumResult> = coRunCatching {
-        photoIds.takeIfNotEmpty()?.let {
-            val userId = photoIds.first().userId
-            val photoShare = getPhotoShare(userId).toResult().getOrThrow()
-            addPhotosToFolder(
-                photoIds = photoIds,
-                newVolumeId = photoShare.volumeId,
-                folderId = photoShare.rootFolderId,
-                albumId = albumId,
-            ).getOrThrow()
-        } ?: AddToRemoveFromAlbumResult()
+    ): Result<AddToRemoveFromAlbumResult> = coRunCatchingException {
+        if (getFeatureFlag(driveAndroidSDKPhotosSaveToTimeline(albumId.userId)).on) {
+            addPhotosToStreamSdk(albumId, photoIds).getOrThrow()
+        } else {
+            addPhotosToStreamLegacy(albumId, photoIds).getOrThrow()
+        }
     }
 }

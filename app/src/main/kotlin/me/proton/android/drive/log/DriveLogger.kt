@@ -46,19 +46,22 @@ class DriveLogger @Inject constructor(
 ) : UserLogger(asyncAnnounceEvent, accountManager, coroutineContext) {
 
     override fun d(tag: String, message: String) {
-        super.d(tag, message)
-        TimberLogger.d(tag, message)
+        val safeMessage = message.forLogs()
+        super.d(tag, safeMessage)
+        TimberLogger.d(tag, safeMessage)
     }
 
     override fun d(tag: String, e: Throwable, message: String) {
-        super.d(tag, e, message)
-        TimberLogger.d(tag, e, message)
+        val safeMessage = message.forLogs()
+        super.d(tag, e, safeMessage)
+        TimberLogger.d(tag, e, safeMessage)
     }
 
     override fun e(tag: String, message: String) {
-        super.e(tag, message)
-        TimberLogger.e(tag, message)
-        DriveSentry.setInternalErrorTag(appContext, message)
+        val safeMessage = message.forLogs()
+        super.e(tag, safeMessage)
+        TimberLogger.e(tag, safeMessage)
+        DriveSentry.setInternalErrorTag(appContext, safeMessage)
     }
 
     override fun e(tag: String, e: Throwable) {
@@ -68,34 +71,40 @@ class DriveLogger @Inject constructor(
     }
 
     override fun e(tag: String, e: Throwable, message: String) {
-        super.e(tag, e, message)
-        TimberLogger.e(tag, e, message)
+        val safeMessage = message.forLogs()
+        super.e(tag, e, safeMessage)
+        TimberLogger.e(tag, e, safeMessage)
         DriveSentry.setInternalErrorTag(appContext, e)
     }
 
     override fun i(tag: String, message: String) {
-        super.i(tag, message)
-        TimberLogger.i(tag, message)
+        val safeMessage = message.forLogs()
+        super.i(tag, safeMessage)
+        TimberLogger.i(tag, safeMessage)
     }
 
     override fun i(tag: String, e: Throwable, message: String) {
-        super.i(tag, e, message)
-        TimberLogger.i(tag, e, message)
+        val safeMessage = message.forLogs()
+        super.i(tag, e, safeMessage)
+        TimberLogger.i(tag, e, safeMessage)
     }
 
     override fun v(tag: String, message: String) {
-        super.v(tag, message)
-        TimberLogger.v(tag, message)
+        val safeMessage = message.forLogs()
+        super.v(tag, safeMessage)
+        TimberLogger.v(tag, safeMessage)
     }
 
     override fun v(tag: String, e: Throwable, message: String) {
-        super.v(tag, e, message)
-        TimberLogger.v(tag, e, message)
+        val safeMessage = message.forLogs()
+        super.v(tag, e, safeMessage)
+        TimberLogger.v(tag, e, safeMessage)
     }
 
     override fun w(tag: String, message: String) {
-        super.w(tag, message)
-        TimberLogger.w(tag, message)
+        val safeMessage = message.forLogs()
+        super.w(tag, safeMessage)
+        TimberLogger.w(tag, safeMessage)
     }
 
     override fun w(tag: String, e: Throwable) {
@@ -104,9 +113,18 @@ class DriveLogger @Inject constructor(
     }
 
     override fun w(tag: String, e: Throwable, message: String) {
-        super.w(tag, e, message)
-        TimberLogger.w(tag, e, message)
+        val safeMessage = message.forLogs()
+        super.w(tag, e, safeMessage)
+        TimberLogger.w(tag, e, safeMessage)
     }
+
+    /**
+     * Core's log line for an image proxy error can repeat the image URL in the server's text; it is
+     * cut for Timber here and passed cut to [UserLogger], which cuts every message it stores anyway
+     * (cutting again changes nothing). The image URL in a request to the proxy, which Core and the
+     * debug network logging print, is redacted too.
+     */
+    private fun String.forLogs(): String = PiiScrubber.scrubImageProxyError(PiiScrubber.scrubImageProxyUrl(this))
 
     fun deviceInfo() {
         deviceInfo { info ->

@@ -28,6 +28,7 @@ import coil.fetch.Fetcher
 import coil.fetch.SourceResult
 import coil.key.Keyer
 import coil.request.Options
+import me.proton.core.drive.base.data.entity.LoggerLevel
 import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.domain.log.LogTag.THUMBNAIL
 import me.proton.core.drive.link.domain.extension.nodeUid
@@ -43,6 +44,7 @@ import okio.buffer
 import okio.source
 import java.io.File
 import java.io.InputStream
+import java.util.concurrent.TimeoutException
 
 object ThumbnailKeyer : Keyer<ThumbnailVO> {
     override fun key(data: ThumbnailVO, options: Options): String = data.cacheKey
@@ -111,8 +113,10 @@ class ThumbnailFetcher(
         }
     }.onFailure { error ->
         error.log(
-            THUMBNAIL,
-            "Error while fetching thumbnail for ${data.revisionUid.value}"
+            tag = THUMBNAIL,
+            message = "Error while fetching thumbnail for ${data.revisionUid.value}",
+            // A slow batch is expected on a poor connection: a breadcrumb, not a Sentry event.
+            level = LoggerLevel.WARNING.takeIf { error is TimeoutException }
         )
     }.getOrThrow()
 

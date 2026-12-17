@@ -26,7 +26,9 @@ android {
 driveModule(
     hilt = true,
     room = true,
+    socialTest = true,
 ) {
     api(project(":drive:drivelink:data"))
     api(project(":drive:drivelink-paged:domain"))
+    testImplementation(project(":drive:db"))
 }

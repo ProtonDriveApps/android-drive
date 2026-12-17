@@ -17,51 +17,35 @@
  */
 package me.proton.core.drive.drivelink.download.domain.usecase
 
-import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.drivelink.domain.entity.DriveLink
-import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadFileLink
 import me.proton.core.drive.drivelink.download.domain.entity.NetworkType
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadManager
-import me.proton.core.drive.link.domain.entity.LinkId
+import me.proton.core.drive.link.domain.entity.NodeContext
 import javax.inject.Inject
 
 class Download @Inject constructor(
     private val downloadManager: DownloadManager,
-    private val getDriveLink: GetDriveLink,
 ) {
 
     suspend operator fun invoke(
-        linkId: LinkId,
+        nodeContext: NodeContext,
+        retryable: Boolean = true,
+        networkType: NetworkType = NetworkType.ANY,
+    ) = invoke(listOf(nodeContext), retryable, networkType)
+
+    suspend operator fun invoke(
+        nodeContexts: List<NodeContext>,
         retryable: Boolean = true,
         networkType: NetworkType = NetworkType.ANY,
     ) = coRunCatching {
-        getDriveLink(linkId).toResult().getOrThrow().let { driveLink ->
-            invoke(driveLink, retryable, networkType).getOrThrow()
+        val priority = if (retryable) {
+            DownloadFileLink.AVAILABLE_OFFLINE_PRIORITY
+        } else {
+            DownloadFileLink.USER_PRIORITY
         }
-    }
-
-    suspend operator fun invoke(
-        driveLink: DriveLink,
-        retryable: Boolean = true,
-        networkType: NetworkType = NetworkType.ANY,
-    ) = coRunCatching {
-        invoke(listOf(driveLink), retryable, networkType).getOrThrow()
-    }
-
-    suspend operator fun invoke(
-        driveLinks: List<DriveLink>,
-        retryable: Boolean = true,
-        networkType: NetworkType = NetworkType.ANY,
-    ) = coRunCatching {
-        driveLinks.forEach { driveLink ->
-            val priority = if (retryable) {
-                DownloadFileLink.AVAILABLE_OFFLINE_PRIORITY
-            } else {
-                DownloadFileLink.USER_PRIORITY
-            }
-            downloadManager.download(driveLink, priority, retryable, networkType)
+        nodeContexts.forEach { nodeContext ->
+            downloadManager.download(nodeContext, priority, retryable, networkType)
         }
     }
 }

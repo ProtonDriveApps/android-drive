@@ -40,6 +40,7 @@ fun UploadFileLink.toLinkUploadEntity() =
         size = size?.value,
         lastModified = lastModified?.value,
         uri = uriString,
+        permissionUri = permissionUriString,
         shouldDeleteSourceUri = shouldDeleteSourceUri,
         mediaResolutionWidth = mediaResolution?.width,
         mediaResolutionHeight = mediaResolution?.height,

@@ -26,6 +26,7 @@ android {
 driveModule(
     hilt = true,
     serialization = true,
+    socialTest = true,
 ) {
     api(project(":drive:document:base:domain"))
     api(project(":drive:file:base:domain"))

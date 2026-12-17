@@ -29,15 +29,21 @@ driveModule(
     compose = true,
     i18n = true,
     showkase = true,
+    unitTestResources = true,
 ) {
     implementation(project(":drive:base:data"))
     implementation(project(":drive:base:presentation"))
     implementation(project(":drive:drivelink:domain"))
     implementation(project(":drive:feature-flag:domain"))
     implementation(project(":drive:observability:domain"))
+    implementation(project(":drive:remote-image:domain"))
     implementation(project(":drive:thumbnail:presentation"))
     implementation(libs.androidx.core.core.ktx)
     implementation(libs.coil.compose)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    implementation(libs.markdownRenderer)
+    implementation(libs.markdownRenderer.m3)
+    testImplementation(libs.androidx.compose.ui.test.junit)
+    testImplementation(libs.androidx.compose.uiTestManifest)
 }

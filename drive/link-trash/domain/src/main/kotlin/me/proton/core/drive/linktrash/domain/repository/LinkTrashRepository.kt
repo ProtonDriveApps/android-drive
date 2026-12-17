@@ -25,6 +25,7 @@ import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.linktrash.domain.entity.TrashState
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.drive.sdk.entity.NodeUid
 
 interface LinkTrashRepository {
 
@@ -36,7 +37,7 @@ interface LinkTrashRepository {
     /**
      * Removes trash state for given linkIds
      */
-    suspend fun removeTrashState(linkIds: List<LinkId>)
+    suspend fun removeTrashState(volumeId: VolumeId, linkIds: List<LinkId>)
 
     /**
      * Mark all trashed links in a given Volume as DELETED
@@ -81,12 +82,12 @@ interface LinkTrashRepository {
     /**
      * Checks if given link is trashed
      */
-    suspend fun isTrashed(linkId: LinkId): Boolean
+    suspend fun isTrashed(userId: UserId, nodeUid: NodeUid): Boolean
 
     /**
      * Checks if any of given links is trashed
      */
-    suspend fun isAnyTrashed(linkIds: Set<LinkId>): Boolean
+    suspend fun isAnyTrashed(userId: UserId, nodeUids: Set<NodeUid>): Boolean
 
     companion object {
         const val DEFAULT_RETRIES = 10

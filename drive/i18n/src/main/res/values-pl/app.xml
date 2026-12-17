@@ -175,10 +175,10 @@
             "Downloading 3 files"
     -->
   <plurals name="notification_content_text_download_downloading">
-    <item quantity="one">Downloading %1$d file</item>
-    <item quantity="few">Downloading %1$d files</item>
-    <item quantity="many">Downloading %1$d files</item>
-    <item quantity="other">Downloading %1$d files</item>
+    <item quantity="one">Pobieranie %1$d pliku</item>
+    <item quantity="few">Pobieranie %1$d plików</item>
+    <item quantity="many">Pobieranie %1$d plików</item>
+    <item quantity="other">Pobieranie %1$d pliku</item>
   </plurals>
   <string name="notification_content_title_download_complete">Pobieranie zostało zakończone</string>
   <string name="notification_content_title_forced_sign_out">Zaloguj się</string>
@@ -198,7 +198,7 @@
   <string name="notification_content_title_transferring">Przenoszenie danych</string>
   <!-- endregion -->
   <string name="content_description_select_all">Zaznacz wszystkie elementy z listy</string>
-  <string name="content_description_select_separator">Select all items in %1$s</string>
+  <string name="content_description_select_separator">Zaznacz wszystkie elementy z %1$s</string>
   <string name="photos_error_separator_selection_failed">Some items could not be selected, please try again</string>
   <string name="content_description_selected_options">Pokaż więcej opcji dla zaznaczonych plików i folderów</string>
   <string name="content_description_files_upload_upload_file">Prześlij plik</string>
@@ -231,7 +231,7 @@
   <string name="operation_open_document">otwarcia dokumentu</string>
   <string name="operation_create_document">utworzenia dokumentu</string>
   <string name="operation_take_picture">zrobienia zdjęcia</string>
-  <string name="operation_scan_document">scan a document</string>
+  <string name="operation_scan_document">zeskanowania dokumentu</string>
   <!-- region Get more free storage -->
   <!--
         Variable %1$s is a quantity (formatted) of max free storage

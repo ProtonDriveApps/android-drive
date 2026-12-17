@@ -18,17 +18,14 @@
 package me.proton.core.drive.folder.data.api
 
 import me.proton.core.drive.folder.data.api.request.DeleteFolderChildrenRequest
-import me.proton.core.drive.folder.data.extension.toCreateFolderRequest
 import me.proton.core.drive.folder.data.extension.toDtoDesc
 import me.proton.core.drive.folder.data.extension.toDtoSort
-import me.proton.core.drive.folder.domain.entity.FolderInfo
 import me.proton.core.drive.folder.domain.entity.Sorting
 import me.proton.core.drive.link.data.api.entity.LinkDto
 import me.proton.core.drive.link.data.api.response.LinkResponses
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.extension.userId
-import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.network.data.ApiProvider
 import me.proton.core.network.domain.ApiException
 
@@ -52,18 +49,6 @@ class FolderApiDataSource(
                 sorting.direction.toDtoDesc()
             )
         }.valueOrThrow.linkDtos
-
-    @Throws(ApiException::class)
-    suspend fun createFolder(
-        shareId: ShareId,
-        folderInfo: FolderInfo,
-    ) =
-        apiProvider.get<FolderApi>(shareId.userId).invoke {
-            createFolder(
-                shareId = shareId.id,
-                request = folderInfo.toCreateFolderRequest()
-            )
-        }.valueOrThrow.folder.id
 
     @Throws(ApiException::class)
     suspend fun deleteFolderChildren(

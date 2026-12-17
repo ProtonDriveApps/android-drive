@@ -17,6 +17,8 @@
  */
 package me.proton.core.drive.drivelink.upload.domain.usecase
 
+import me.proton.core.drive.base.domain.extension.getOrNull
+import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
@@ -30,6 +32,8 @@ import me.proton.core.drive.linkupload.domain.usecase.CreateUploadBulk
 import me.proton.core.drive.upload.domain.exception.NotEnoughSpaceException
 import me.proton.core.drive.upload.domain.manager.UploadWorkManager
 import me.proton.core.drive.upload.domain.provider.FileProvider
+import me.proton.core.drive.upload.domain.resolver.UriResolver
+import me.proton.core.drive.upload.domain.usecase.AcquireUploadUri
 import me.proton.core.drive.upload.domain.usecase.HasEnoughAvailableSpace
 import javax.inject.Inject
 
@@ -41,6 +45,8 @@ class UploadFiles @Inject constructor(
     private val configurationProvider: ConfigurationProvider,
     private val validateUploadLimit: ValidateUploadLimit,
     private val fileProvider: FileProvider,
+    private val uriResolver: UriResolver,
+    private val acquireUploadUri: AcquireUploadUri,
 ) {
     suspend operator fun invoke(
         folder: DriveLink.Folder,
@@ -103,6 +109,7 @@ class UploadFiles @Inject constructor(
             }
             throw NotEnoughSpaceException()
         } else {
+            acquireUploadUri(uriStrings).getOrNull(LogTag.UPLOAD, "Cannot acquire uris")
             with(uploadWorkManager) {
                 val uploadFileLinks = upload(
                     parentFolderContext = folder.folderContext,
@@ -133,12 +140,14 @@ class UploadFiles @Inject constructor(
         priority: Long,
         shouldDeleteSource: Boolean = false,
         shouldBroadcastErrorMessage: Boolean,
-    ) =
+    ) {
+        acquireUploadUri(uploadFileDescriptions.map { description -> description.uri })
+            .getOrNull(LogTag.UPLOAD, "Cannot acquire uris")
         uploadWorkManager.upload(
             createUploadBulk(
                 parentFolderContext = folder.folderContext,
                 shareId = folder.id.shareId,
-                uploadFileDescriptions = uploadFileDescriptions,
+                uploadFileDescriptions = uploadFileDescriptions.withPermissionUri(),
                 shouldDeleteSource = shouldDeleteSource,
                 networkTypeProviderType = networkTypeProviderType,
                 shouldAnnounceEvent = notifications.system.announceUpload,
@@ -149,4 +158,9 @@ class UploadFiles @Inject constructor(
             showPreparingUpload = notifications.inApp.showPreparingUpload,
             showFilesBeingUploaded = notifications.inApp.showFilesBeingUploaded,
         )
+    }
+
+    private suspend fun List<UploadFileDescription>.withPermissionUri() = map { description ->
+        description.copy(permissionUriString = uriResolver.permissionUriString(description.uri))
+    }
 }

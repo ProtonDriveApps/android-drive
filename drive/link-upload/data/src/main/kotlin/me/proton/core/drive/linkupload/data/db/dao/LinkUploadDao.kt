@@ -116,6 +116,11 @@ abstract class LinkUploadDao : BaseDao<LinkUploadEntity>() {
     abstract fun getAllFlow(userId: UserId): Flow<List<LinkUploadEntity>>
 
     @Query("""
+        SELECT EXISTS(SELECT 1 FROM LinkUploadEntity WHERE permission_uri = :permissionUri)
+    """)
+    abstract suspend fun hasPermissionUri(permissionUri: String): Boolean
+
+    @Query("""
         SELECT * FROM LinkUploadEntity WHERE user_id = :userId AND parent_id = :parentLinkId
     """)
     abstract fun getAllFlow(userId: UserId, parentLinkId: String): Flow<List<LinkUploadEntity>>
@@ -358,14 +363,21 @@ abstract class LinkUploadDao : BaseDao<LinkUploadEntity>() {
     abstract fun updateName(id: Long, name: String)
 
     @Query("""
-        UPDATE LinkUploadEntity SET uri = :uriString WHERE id = :id
+        UPDATE LinkUploadEntity SET uri = :uriString, permission_uri = :permissionUri WHERE id = :id
     """)
-    abstract fun updateUri(id: Long, uriString: String)
+    abstract fun updateUri(id: Long, uriString: String, permissionUri: String?)
 
     @Query("""
-        UPDATE LinkUploadEntity SET uri = :uriString, should_delete_source_uri = :shouldDeleteSourceUri WHERE id = :id
+        UPDATE LinkUploadEntity
+        SET uri = :uriString, permission_uri = :permissionUri, should_delete_source_uri = :shouldDeleteSourceUri
+        WHERE id = :id
     """)
-    abstract fun updateUri(id: Long, uriString: String, shouldDeleteSourceUri: Boolean)
+    abstract fun updateUri(
+        id: Long,
+        uriString: String,
+        permissionUri: String?,
+        shouldDeleteSourceUri: Boolean,
+    )
 
     @Query("""
         UPDATE LinkUploadEntity SET size = :size WHERE id = :id

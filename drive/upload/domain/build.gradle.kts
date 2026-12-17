@@ -36,4 +36,6 @@ driveModule(
 
     implementation(project(":drive:crypto:domain"))
     testImplementation(project(":drive:upload:data"))
+    testImplementation(project(":drive:db"))
+    testImplementation(project(":drive:link-upload:data"))
 }

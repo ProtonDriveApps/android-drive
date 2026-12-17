@@ -18,30 +18,23 @@
 
 package me.proton.core.drive.linkoffline.domain.usecase
 
-import me.proton.core.drive.base.domain.extension.toResult
+import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.linknode.domain.entity.LinkNode
-import me.proton.core.drive.linknode.domain.extension.ancestors
-import me.proton.core.drive.linknode.domain.usecase.GetLinkNode
+import me.proton.core.drive.linknode.domain.extension.ancestorUids
+import me.proton.core.drive.linknode.domain.usecase.GetNodeContextNode
 import me.proton.core.drive.linkoffline.domain.repository.LinkOfflineRepository
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class IsAnyAncestorMarkedAsOffline @Inject constructor(
     private val linkOfflineRepository: LinkOfflineRepository,
-    private val getLinkNode: GetLinkNode,
+    private val getNodeContextNode: GetNodeContextNode,
 ) {
 
-    suspend operator fun invoke(linkNode: LinkNode): Result<Boolean> = coRunCatching {
-        linkOfflineRepository.isAnyMarkedOffline(linkNode.ancestors.map { node -> node.link.id }.toSet())
-    }
-
-    suspend operator fun invoke(linkId: LinkId): Result<Boolean> = coRunCatching {
-        getLinkNode(linkId)
-            .toResult()
-            .getOrThrow()
-            .let { linkNode ->
-                invoke(linkNode).getOrThrow()
-            }
+    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid): Result<Boolean> = coRunCatching {
+        // Across every share that exposes the node, not just one of them.
+        val ancestorUids = getNodeContextNode(userId, nodeUid).getOrThrow().ancestorUids
+        ancestorUids.isNotEmpty() &&
+            linkOfflineRepository.isAnyMarkedOffline(userId, ancestorUids)
     }
 }

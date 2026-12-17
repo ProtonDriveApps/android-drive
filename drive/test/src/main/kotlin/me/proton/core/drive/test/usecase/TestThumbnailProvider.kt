@@ -20,14 +20,37 @@ package me.proton.core.drive.test.usecase
 
 import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.thumbnail.domain.usecase.CreateThumbnail
+import java.util.Collections
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class TestThumbnailProvider @Inject constructor() : CreateThumbnail.Provider {
+
+    /** Returned for every request; none by default. */
+    var thumbnail: ByteArray? = null
+
+    /** When set, every request fails with it. */
+    var failure: Throwable? = null
+
+    val requests: MutableList<Request> = Collections.synchronizedList(mutableListOf())
+
     override suspend fun getThumbnail(
         uriString: String,
         mimeType: String,
         maxWidth: Int,
         maxHeight: Int,
         maxSize: Bytes
-    ): ByteArray? = null
+    ): ByteArray? {
+        requests += Request(uriString, mimeType, maxWidth, maxHeight)
+        failure?.let { error -> throw error }
+        return thumbnail
+    }
+
+    data class Request(
+        val uriString: String,
+        val mimeType: String,
+        val maxWidth: Int,
+        val maxHeight: Int
+    )
 }

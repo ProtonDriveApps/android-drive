@@ -25,13 +25,20 @@ import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLinks
 import me.proton.core.drive.drivelink.download.domain.usecase.CancelDownload
+import me.proton.core.drive.drivelink.download.domain.extension.downloadContext
 import me.proton.core.drive.drivelink.offline.domain.usecase.DeleteLocalContent
 import me.proton.core.drive.folder.domain.usecase.GetAllFolderChildren
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.extension.ids
+import me.proton.core.drive.link.domain.extension.nodeUid
+import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.link.domain.usecase.DeleteLinks
+import me.proton.core.drive.linkdownload.domain.usecase.RemoveDownloadState
+import me.proton.core.drive.linkdownload.domain.usecase.RemoveSignatureVerificationFailed
+import me.proton.core.drive.linkoffline.domain.usecase.RemoveOffline
+import me.proton.core.drive.linktrash.domain.usecase.RemoveTrashState
 import me.proton.core.drive.photo.domain.usecase.DeleteAlbumListings
 import me.proton.core.drive.photo.domain.usecase.DeleteAlbumPhotoListings
 import me.proton.core.drive.photo.domain.usecase.DeletePhotoListings
@@ -55,6 +62,10 @@ class HandleOnDeleteEvent @Inject constructor(
     private val deleteAlbumPhotoListings: DeleteAlbumPhotoListings,
     private val deleteRelatedPhotoLinks: DeleteRelatedPhotoLinks,
     private val getAllAlbumDirectChildren: GetAllAlbumDirectChildren,
+    private val removeTrashState: RemoveTrashState,
+    private val removeOffline: RemoveOffline,
+    private val removeSignatureVerificationFailed: RemoveSignatureVerificationFailed,
+    private val removeDownloadState: RemoveDownloadState,
 ) {
 
     suspend operator fun invoke(
@@ -64,38 +75,60 @@ class HandleOnDeleteEvent @Inject constructor(
         if (linkIds.isEmpty()) {
             return@coRunCatching
         }
-        getDriveLinks(linkIds).first()
+        val driveLinks = getDriveLinks(linkIds).first()
+        // The state tables lost their LinkEntity cascade, so their rows go explicitly.
+        val nodeUidsByUser = driveLinks.groupBy(
+            keySelector = { driveLink -> driveLink.id.userId },
+            valueTransform = { driveLink -> driveLink.id.nodeUid(driveLink.volumeId) },
+        )
+        // Before the cancel: DownloadCleanup skips a node that is still marked offline.
+        nodeUidsByUser.forEach { (userId, nodeUids) ->
+            removeOffline(userId, nodeUids).logOrThrowIf(stopOnFailure)
+        }
+        driveLinks
             .forEach { driveLink ->
-                cancelDownload(driveLink)
+                cancelDownload(driveLink.downloadContext)
                 when (driveLink) {
                     is DriveLink.File -> deleteLocalContent(driveLink)
-                        .getOrNullOrThrowIf(stopOnFailure)
+                        .logOrThrowIf(stopOnFailure)
                     is DriveLink.Folder -> getChildren(driveLink.id, false)
                         .onSuccess { children ->
-                            invoke(children.ids, stopOnFailure).getOrNullOrThrowIf(stopOnFailure)
+                            invoke(children.ids, stopOnFailure).logOrThrowIf(stopOnFailure)
                         }
-                        .getOrNullOrThrowIf(stopOnFailure)
+                        .logOrThrowIf(stopOnFailure)
                     is DriveLink.Album -> getAllAlbumDirectChildren(driveLink.volumeId, driveLink.id)
                         .onSuccess { children ->
                             if (children.isNotEmpty()) {
-                                invoke(children, stopOnFailure).getOrNullOrThrowIf(stopOnFailure)
+                                invoke(children, stopOnFailure).logOrThrowIf(stopOnFailure)
                             }
                         }
-                        .getOrNullOrThrowIf(stopOnFailure)
+                        .logOrThrowIf(stopOnFailure)
                 }
             }
-        deleteLocalVolumes(linkIds).getOrNullOrThrowIf(stopOnFailure)
-        deleteLocalShares(linkIds).getOrNullOrThrowIf(stopOnFailure)
-        deleteLinks(linkIds).getOrNullOrThrowIf(stopOnFailure)
-        deletePhotoListings(linkIds).getOrNullOrThrowIf(stopOnFailure)
-        deleteAlbumPhotoListings(linkIds).getOrNullOrThrowIf(stopOnFailure)
-        deleteAlbumListings(linkIds.filterIsInstance<AlbumId>()).getOrNullOrThrowIf(stopOnFailure)
-        deleteRelatedPhotoLinks(linkIds.filterIsInstance<FileId>()).getOrNullOrThrowIf(stopOnFailure)
+        // After the cancels: DownloadCleanup also skips a node under a folder still kept offline.
+        nodeUidsByUser.forEach { (userId, nodeUids) ->
+            removeDownloadState(userId, nodeUids).logOrThrowIf(stopOnFailure)
+            removeSignatureVerificationFailed(userId, nodeUids).logOrThrowIf(stopOnFailure)
+        }
+        driveLinks
+            .groupBy({ driveLink -> driveLink.volumeId }) { driveLink -> driveLink.id }
+            .forEach { (volumeId, ids) ->
+                coRunCatching { removeTrashState(volumeId, ids) }.logOrThrowIf(stopOnFailure)
+            }
+        deleteLocalVolumes(linkIds).logOrThrowIf(stopOnFailure)
+        deleteLocalShares(linkIds).logOrThrowIf(stopOnFailure)
+        deleteLinks(linkIds).logOrThrowIf(stopOnFailure)
+        deletePhotoListings(linkIds).logOrThrowIf(stopOnFailure)
+        deleteAlbumPhotoListings(linkIds).logOrThrowIf(stopOnFailure)
+        deleteAlbumListings(linkIds.filterIsInstance<AlbumId>()).logOrThrowIf(stopOnFailure)
+        deleteRelatedPhotoLinks(linkIds.filterIsInstance<FileId>()).logOrThrowIf(stopOnFailure)
     }
 
-    private fun<T> Result<T>.getOrNullOrThrowIf(shouldThrow: Boolean): T? = if (shouldThrow) {
-        getOrThrow()
-    } else {
-        getOrNull(EVENTS, "Error handling on delete event")
+    private fun Result<*>.logOrThrowIf(shouldThrow: Boolean) {
+        if (shouldThrow) {
+            getOrThrow()
+        } else {
+            getOrNull(EVENTS, "Error handling on delete event")
+        }
     }
 }

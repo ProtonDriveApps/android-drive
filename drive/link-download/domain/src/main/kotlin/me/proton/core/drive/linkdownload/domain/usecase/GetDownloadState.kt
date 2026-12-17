@@ -17,32 +17,16 @@
  */
 package me.proton.core.drive.linkdownload.domain.usecase
 
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
 import me.proton.core.domain.arch.DataResult
-import me.proton.core.drive.base.domain.extension.transformSuccess
-import me.proton.core.drive.link.domain.entity.Link
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.link.domain.usecase.GetLink
+import me.proton.core.drive.link.domain.entity.RevisionContext
 import me.proton.core.drive.linkdownload.domain.entity.DownloadState
-import me.proton.core.drive.linkdownload.domain.extension.revisionId
 import me.proton.core.drive.linkdownload.domain.repository.LinkDownloadRepository
 import javax.inject.Inject
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class GetDownloadState @Inject constructor(
     private val linkDownloadRepository: LinkDownloadRepository,
-    private val getLink: GetLink,
 ) {
-    operator fun invoke(link: Link): Flow<DataResult<DownloadState?>> =
-        linkDownloadRepository.getDownloadStateFlow(
-            linkId = link.id,
-            revisionId = link.revisionId
-        )
-
-    operator fun invoke(linkId: LinkId): Flow<DataResult<DownloadState?>> =
-        getLink(linkId).transformSuccess { result ->
-            emitAll(invoke(result.value))
-        }
+    operator fun invoke(revisionContext: RevisionContext): Flow<DataResult<DownloadState?>> =
+        linkDownloadRepository.getDownloadStateFlow(revisionContext)
 }

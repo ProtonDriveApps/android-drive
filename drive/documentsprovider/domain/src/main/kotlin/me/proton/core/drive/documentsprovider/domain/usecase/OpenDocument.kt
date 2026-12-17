@@ -26,10 +26,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
+import me.proton.core.drive.base.domain.usecase.GetPermanentFolder
 import me.proton.core.drive.base.domain.usecase.ReportError
 import me.proton.core.drive.documentsprovider.domain.entity.DocumentId
 import me.proton.core.drive.drivelink.download.domain.extension.throwable
+import me.proton.core.drive.drivelink.download.domain.extension.revisionContext
 import me.proton.core.drive.drivelink.download.domain.usecase.GetFile
+import me.proton.core.drive.drivelink.domain.entity.DriveLink
+import me.proton.core.drive.drivelink.domain.extension.nodeUid
+import me.proton.core.drive.linkoffline.domain.usecase.IsLinkOrAnyAncestorMarkedAsOffline
+import me.proton.core.domain.entity.UserId
 import me.proton.core.util.kotlin.CoreLogger
 import java.io.File
 import java.io.FileNotFoundException
@@ -42,6 +48,8 @@ class OpenDocument @Inject constructor(
     private val withDriveLinkFile: WithDriveLinkFile,
     private val getFile: GetFile,
     private val reportError: ReportError,
+    private val getPermanentFolder: GetPermanentFolder,
+    private val isLinkOrAnyAncestorMarkedAsOffline: IsLinkOrAnyAncestorMarkedAsOffline,
 ) {
 
     private val handlerThread = Handler(HandlerThread("OpenDocumentThread").apply {
@@ -64,9 +72,9 @@ class OpenDocument @Inject constructor(
     private suspend fun openDriveLinkFile(
         documentId: DocumentId,
         signal: CancellationSignal?,
-    ): ParcelFileDescriptor = withDriveLinkFile(documentId) { _, driveLink ->
+    ): ParcelFileDescriptor = withDriveLinkFile(documentId) { userId, driveLink ->
         val state = mutexMap.getOrPut(documentId) { Mutex() }.withLock {
-            getFile(driveLink, checkSignature = false).first { state ->
+            getFile(driveLink.revisionContext, checkSignature = false).first { state ->
                 when (state) {
                     is GetFile.State.Ready -> true
                     is GetFile.State.Error -> true
@@ -88,7 +96,14 @@ class OpenDocument @Inject constructor(
         val file = File(state.uri.path!!)
 
         if (signal?.isCanceled == true) {
-            file.delete()
+            if (isOfflineCopy(userId, driveLink, file)) {
+                CoreLogger.d(
+                    LogTag.DOCUMENTS_PROVIDER,
+                    "Request for ${driveLink.id.id.logId()} was canceled, keeping its offline copy",
+                )
+            } else {
+                file.delete()
+            }
             error("Request was canceled")
         }
 
@@ -106,4 +121,11 @@ class OpenDocument @Inject constructor(
             }
         }
     }
+
+    private suspend fun isOfflineCopy(userId: UserId, driveLink: DriveLink.File, file: File): Boolean =
+        file.isInside(getPermanentFolder(userId)) || isLinkOrAnyAncestorMarkedAsOffline(userId, driveLink.nodeUid)
+
+    private fun File.isInside(folder: File): Boolean = runCatching {
+        canonicalFile.toPath().startsWith(folder.canonicalFile.toPath())
+    }.getOrDefault(true)
 }

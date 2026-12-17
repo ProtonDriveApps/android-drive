@@ -20,6 +20,9 @@ package me.proton.core.drive.base.domain.provider
 interface MimeTypeProvider {
     suspend fun getMimeTypeFromExtension(extension: String): String?
 
+    /** Whether Android knows [mimeType], ignoring case as Android does; known mime types are lowercase. */
+    suspend fun hasMimeType(mimeType: String): Boolean
+
     companion object {
         const val DEFAULT_MIME_TYPE = "application/octet-stream"
     }

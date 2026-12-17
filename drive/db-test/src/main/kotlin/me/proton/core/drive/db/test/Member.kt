@@ -29,7 +29,7 @@ suspend fun ShareContext.member(
 }
 
 suspend fun ShareContext.member(shareMemberEntity: ShareMemberEntity) {
-    db.shareMemberDao.insertOrIgnore(shareMemberEntity)
+    db.driveDatabase.shareMemberDao.insertOrIgnore(shareMemberEntity)
 }
 
 @Suppress("FunctionName")

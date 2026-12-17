@@ -18,45 +18,17 @@
 package me.proton.core.drive.linkoffline.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.entity.Link
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.link.domain.usecase.FindLinkIdsByNodeUid
-import me.proton.core.drive.linknode.domain.entity.LinkNode
-import me.proton.core.drive.linknode.domain.extension.ancestors
-import me.proton.core.drive.linknode.domain.usecase.GetLinkNode
 import me.proton.core.drive.linkoffline.domain.repository.LinkOfflineRepository
 import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class IsLinkOrAnyAncestorMarkedAsOffline @Inject constructor(
     private val linkOfflineRepository: LinkOfflineRepository,
-    private val getLinkNode: GetLinkNode,
-    private val findLinkIdsByNodeUid: FindLinkIdsByNodeUid,
+    private val isAnyAncestorMarkedAsOffline: IsAnyAncestorMarkedAsOffline,
 ) {
-    suspend operator fun invoke(linkNode: LinkNode): Boolean = when {
-        linkOfflineRepository.isMarkedOffline(linkNode.link.id) -> true
-        linkOfflineRepository.isAnyMarkedOffline(
-            (linkNode.ancestors.map { node -> node.link.id }).toSet()
-        ) -> true
-        linkNode.link is Link.File -> linkOfflineRepository.isPartOfAnOfflineAlbum(
-            linkNode.link.id as FileId
-        )
-        else -> false
+    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid): Boolean = when {
+        linkOfflineRepository.isMarkedOffline(userId, nodeUid) -> true
+        linkOfflineRepository.isPartOfAnOfflineAlbum(userId, nodeUid) -> true
+        else -> isAnyAncestorMarkedAsOffline(userId, nodeUid).getOrNull() == true
     }
-
-    suspend operator fun invoke(linkId: LinkId): Boolean {
-        if (linkOfflineRepository.isMarkedOffline(linkId)) return true
-        if (linkId is FileId && linkOfflineRepository.isPartOfAnOfflineAlbum(linkId)) return true
-        return getLinkNode(linkId).toResult().getOrNull()?.let { linkNode ->
-            invoke(linkNode)
-        } ?: false
-    }
-
-    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid): Boolean =
-        findLinkIdsByNodeUid(userId, nodeUid)
-            .getOrNull()
-            .orEmpty()
-            .any { linkId -> invoke(linkId) }
 }

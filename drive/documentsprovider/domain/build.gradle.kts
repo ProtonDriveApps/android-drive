@@ -35,7 +35,6 @@ driveModule(
     api(project(":drive:share:domain"))
 
     implementation(project(":drive:files:domain"))
-    implementation(project(":drive:folder-create"))
     implementation(libs.core.accountManager.domain)
     implementation(libs.core.account.domain)
 }

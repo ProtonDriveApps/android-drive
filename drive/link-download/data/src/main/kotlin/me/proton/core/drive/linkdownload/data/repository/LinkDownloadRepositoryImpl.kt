@@ -21,21 +21,23 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import me.proton.core.domain.arch.DataResult
 import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.base.data.db.DatabaseLimits.MAX_VARIABLE_NUMBER
 import me.proton.core.drive.base.domain.extension.asSuccess
 import me.proton.core.drive.base.domain.function.pagedList
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.link.domain.entity.AlbumId
-import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.entity.FolderId
-import me.proton.core.drive.link.domain.entity.LinkId
+import me.proton.core.drive.link.domain.entity.RevisionContext
+import me.proton.core.drive.link.domain.extension.linkId
+import me.proton.core.drive.link.domain.extension.revisionId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.linkdownload.data.db.LinkDownloadDatabase
-import me.proton.core.drive.linkdownload.data.db.dao.LinkDownloadDao
 import me.proton.core.drive.linkdownload.data.db.entity.LinkDownloadFileSignatureVerificationFailedEntity
 import me.proton.core.drive.linkdownload.data.db.entity.LinkDownloadState
 import me.proton.core.drive.linkdownload.data.extension.toDownloadState
 import me.proton.core.drive.linkdownload.domain.entity.DownloadState
 import me.proton.core.drive.linkdownload.domain.repository.LinkDownloadRepository
+import me.proton.core.drive.volume.domain.extension.volumeId
+import me.proton.drive.sdk.entity.NodeUid
+import me.proton.drive.sdk.entity.RevisionUid
 
 class LinkDownloadRepositoryImpl(
     private val db: LinkDownloadDatabase,
@@ -43,45 +45,49 @@ class LinkDownloadRepositoryImpl(
 ) : LinkDownloadRepository {
 
     override fun getDownloadStateFlow(
-        linkId: LinkId,
-        revisionId: String,
+        revisionContext: RevisionContext,
     ): Flow<DataResult<DownloadState?>> = db.linkDownloadDao.getDownloadStateFlow(
-        userId = linkId.userId,
-        shareId = linkId.shareId.id,
-        linkId = linkId.id,
-        revisionId = revisionId,
+        userId = revisionContext.userId,
+        volumeId = revisionContext.nodeUid.volumeId.id,
+        linkId = revisionContext.nodeUid.linkId,
+        revisionId = revisionContext.revisionUid.revisionId,
     ).map { entity ->
         entity?.toDownloadState().asSuccess
     }
 
     override suspend fun insertOrUpdateDownloadState(
-        linkId: LinkId,
-        revisionId: String,
+        revisionContext: RevisionContext,
         downloadState: DownloadState,
     ) = db.linkDownloadDao.insertOrUpdate(
-        userId = linkId.userId,
-        shareId = linkId.shareId.id,
-        linkId = linkId.id,
-        revisionId = revisionId,
+        userId = revisionContext.userId,
+        volumeId = revisionContext.nodeUid.volumeId.id,
+        linkId = revisionContext.nodeUid.linkId,
+        revisionId = revisionContext.revisionUid.revisionId,
         downloadState = downloadState,
     )
 
-    override suspend fun removeDownloadState(linkId: LinkId, revisionId: String) =
+    override suspend fun removeDownloadState(revisionContext: RevisionContext) =
         db.linkDownloadDao.delete(
-            userId = linkId.userId,
-            shareId = linkId.shareId.id,
-            linkId = linkId.id,
-            revisionId = revisionId,
+            userId = revisionContext.userId,
+            volumeId = revisionContext.nodeUid.volumeId.id,
+            linkId = revisionContext.nodeUid.linkId,
+            revisionId = revisionContext.revisionUid.revisionId,
         )
 
+    override suspend fun removeDownloadStates(userId: UserId, nodeUids: List<NodeUid>) =
+        nodeUids.forEachVolumeChunk { volumeId, linkIds ->
+            db.linkDownloadDao.deleteAll(userId, volumeId, linkIds)
+        }
+
     override suspend fun areAllFilesDownloaded(
-        folderId: FolderId,
+        userId: UserId,
+        folderUid: NodeUid,
         excludeMimeTypes: Set<String>,
     ): Boolean = pagedList(configurationProvider.dbPageSize) { fromIndex, count ->
         db.linkDownloadDao.getAllChildrenStates(
-            userId = folderId.userId,
-            shareId = folderId.shareId.id,
-            folderId = folderId.id,
+            userId = userId,
+            volumeId = folderUid.volumeId.id,
+            folderId = folderUid.linkId,
             excludeMimeTypes = excludeMimeTypes,
             limit = count,
             offset = fromIndex,
@@ -89,11 +95,12 @@ class LinkDownloadRepositoryImpl(
     }.all { state -> state in downloadedStates }
 
     override suspend fun areAllAlbumPhotosDownloaded(
-        albumId: AlbumId,
+        userId: UserId,
+        albumUid: NodeUid,
     ): Boolean = pagedList(configurationProvider.dbPageSize) { fromIndex, count ->
         db.linkDownloadDao.getAllAlbumChildrenStates(
-            userId = albumId.userId,
-            albumId = albumId.id,
+            userId = userId,
+            albumId = albumUid.linkId,
             limit = count,
             offset = fromIndex,
         )
@@ -103,28 +110,37 @@ class LinkDownloadRepositoryImpl(
 
     override fun getDownloadingCountFlow(userId: UserId) = db.linkDownloadDao.getDownloadingCountFlow(userId)
 
-    override suspend fun hasSignatureVerificationFailed(fileId: FileId): Boolean =
+    override suspend fun hasSignatureVerificationFailed(userId: UserId, nodeUid: NodeUid): Boolean =
         db.linkDownloadFileSignatureVerificationFailedDao.hasFileSignatureVerificationFailed(
-            userId = fileId.userId,
-            shareId = fileId.shareId.id,
-            fileId = fileId.id,
+            userId = userId,
+            volumeId = nodeUid.volumeId.id,
+            fileId = nodeUid.linkId,
         )
 
-    override suspend fun removeSignatureVerificationFailed(fileId: FileId) =
+    override suspend fun removeSignatureVerificationFailed(userId: UserId, nodeUid: NodeUid) =
         db.linkDownloadFileSignatureVerificationFailedDao.delete(
-            LinkDownloadFileSignatureVerificationFailedEntity(
-                userId = fileId.userId,
-                shareId = fileId.shareId.id,
-                linkId = fileId.id,
-            )
+            userId = userId,
+            volumeId = nodeUid.volumeId.id,
+            fileId = nodeUid.linkId,
         )
 
-    override suspend fun setSignatureVerificationFailed(fileId: FileId) =
+    override suspend fun removeSignatureVerificationFailed(userId: UserId, nodeUids: List<NodeUid>) =
+        nodeUids.forEachVolumeChunk { volumeId, linkIds ->
+            db.linkDownloadFileSignatureVerificationFailedDao.delete(userId, volumeId, linkIds)
+        }
+
+    private suspend fun List<NodeUid>.forEachVolumeChunk(block: suspend (String, List<String>) -> Unit) =
+        groupBy({ nodeUid -> nodeUid.volumeId.id }) { nodeUid -> nodeUid.linkId }
+            .forEach { (volumeId, linkIds) ->
+                linkIds.chunked(MAX_VARIABLE_NUMBER).forEach { chunk -> block(volumeId, chunk) }
+            }
+
+    override suspend fun setSignatureVerificationFailed(userId: UserId, nodeUid: NodeUid) =
         db.linkDownloadFileSignatureVerificationFailedDao.insertOrIgnore(
             LinkDownloadFileSignatureVerificationFailedEntity(
-                userId = fileId.userId,
-                shareId = fileId.shareId.id,
-                linkId = fileId.id,
+                userId = userId,
+                volumeId = nodeUid.volumeId.id,
+                linkId = nodeUid.linkId,
             )
         )
 }

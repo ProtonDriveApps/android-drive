@@ -17,7 +17,8 @@
  */
 package me.proton.core.drive.linkoffline.domain.usecase
 
-import me.proton.core.drive.link.domain.entity.LinkId
+import me.proton.core.domain.entity.UserId
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class ToggleOffline @Inject constructor(
@@ -25,11 +26,11 @@ class ToggleOffline @Inject constructor(
     private val markOffline: MarkOffline,
     private val removeOffline: RemoveOffline,
 ) {
-    suspend operator fun invoke(linkId: LinkId) {
-        if (isMarkedAsOffline(linkId)) {
-            removeOffline(linkId)
+    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid) {
+        if (isMarkedAsOffline(userId, nodeUid)) {
+            removeOffline(userId, nodeUid)
         } else {
-            markOffline(linkId)
+            markOffline(userId, nodeUid)
         }
     }
 }

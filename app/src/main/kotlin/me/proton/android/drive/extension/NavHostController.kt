@@ -18,8 +18,11 @@
 
 package me.proton.android.drive.extension
 
+import android.annotation.SuppressLint
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
@@ -39,9 +42,17 @@ fun NavHostController.runFromRoute(route: String, block: () -> Unit) = takeIf {
 }
 
 @Composable
-fun NavHostController.isCurrentDestination(route: String) = currentBackStack.map { entries ->
-    entries.lastOrNull()?.destination?.route == route
+fun NavHostController.isCurrentDestination(route: String): State<Boolean> = remember(this, route) {
+    currentBackStackEntryFlow.map { entry -> entry.destination.route == route }
 }.collectAsState(initial = false)
+
+/**
+ * The routes on the back stack, comma separated, for debug logging. Navigation 2.7.7 has no public
+ * API for the whole back stack: `currentBackStack` is restricted to its library group.
+ */
+@get:SuppressLint("RestrictedApi")
+val NavController.backStackRoutes: Flow<String>
+    get() = currentBackStack.map { entries -> entries.map { entry -> entry.destination.route }.joinToString() }
 
 val NavHostController.graphFlow: Flow<NavGraph?> get() = flow {
     while (true) {

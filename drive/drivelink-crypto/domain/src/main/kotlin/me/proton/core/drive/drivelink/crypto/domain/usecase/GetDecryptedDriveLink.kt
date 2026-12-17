@@ -31,6 +31,7 @@ import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.entity.ParentId
 import me.proton.core.drive.link.domain.extension.userId
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class GetDecryptedDriveLink @Inject constructor(
@@ -86,6 +87,16 @@ class GetDecryptedDriveLink @Inject constructor(
         failOnDecryptionError: Boolean = true,
     ): Flow<DataResult<DriveLink>> =
         getDriveLink(linkId = linkId)
+            .mapSuccess { (_, driveLink) ->
+                decryptDriveLink(driveLink = driveLink, failOnDecryptionError).toDataResult()
+            }
+
+    operator fun invoke(
+        userId: UserId,
+        nodeUid: NodeUid,
+        failOnDecryptionError: Boolean = true,
+    ): Flow<DataResult<DriveLink>> =
+        getDriveLink(userId, nodeUid)
             .mapSuccess { (_, driveLink) ->
                 decryptDriveLink(driveLink = driveLink, failOnDecryptionError).toDataResult()
             }

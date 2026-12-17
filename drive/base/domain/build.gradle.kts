@@ -40,5 +40,3 @@ driveModule(
     implementation(libs.core.key.domain)
     implementation(libs.core.network.domain)
 }
-
-configureJacoco()

@@ -65,6 +65,13 @@ abstract class DriveLinkRemoteKeyDao : BaseDao<DriveLinkRemoteKeyEntity>() {
     )
     abstract suspend fun deleteKeys(userId: UserId, key: String)
 
+    @Query(
+        """
+            SELECT id FROM LinkEntity WHERE user_id = :userId AND share_id = :shareId AND id IN (:linkIds)
+        """
+    )
+    abstract suspend fun getStoredLinkIds(userId: UserId, shareId: String, linkIds: List<String>): List<String>
+
     suspend fun getLinkRemoteKey(key: String, linkId: LinkId) =
         getLinkRemoteKey(linkId.userId, key, linkId.shareId.id, linkId.id)
 }

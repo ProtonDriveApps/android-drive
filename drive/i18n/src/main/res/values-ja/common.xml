@@ -99,7 +99,7 @@
   <string name="common_delete_permanently_action">完全に削除</string>
   <string name="common_make_available_offline_action">オフラインで利用可能にする</string>
   <string name="common_remove_from_offline_available_action">オフラインから削除</string>
-  <string name="common_remove_all_from_offline_available_action">Remove all from offline available</string>
+  <string name="common_remove_all_from_offline_available_action">すべてのファイルをオフラインから削除</string>
   <string name="common_get_link_action">リンクを作成</string>
   <string name="common_manage_link_action">リンクを管理</string>
   <string name="common_manage_access_action">アクセス管理</string>
@@ -119,7 +119,7 @@
   <string name="common_save_as_action">として保存</string>
   <string name="common_open_action">開く</string>
   <string name="common_back_action">戻る</string>
-  <string name="common_open_side_menu_action">Open side menu</string>
+  <string name="common_open_side_menu_action">サイドメニューを開く</string>
   <string name="common_not_now">今はしない</string>
   <!-- endregion -->
   <!-- region Common file types -->

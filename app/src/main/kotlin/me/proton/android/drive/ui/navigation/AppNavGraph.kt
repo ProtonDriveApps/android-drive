@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -55,6 +56,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import me.proton.android.drive.extension.backStackRoutes
 import me.proton.android.drive.extension.ensureNavGraphSet
 import me.proton.android.drive.extension.folderCreatedHandler
 import me.proton.android.drive.extension.get
@@ -87,6 +89,7 @@ import me.proton.android.drive.ui.dialog.FileOrFolderOptions
 import me.proton.android.drive.ui.dialog.LogOptions
 import me.proton.android.drive.ui.dialog.MultipleFileOrFolderOptions
 import me.proton.android.drive.ui.dialog.Onboarding
+import me.proton.android.drive.ui.dialog.OpenWithDialog
 import me.proton.android.drive.ui.dialog.ParentFolderOptions
 import me.proton.android.drive.ui.dialog.ProtonDocsInsertImageOptions
 import me.proton.android.drive.ui.dialog.SendFileDialog
@@ -193,23 +196,11 @@ fun AppNavGraph(
     }
     LaunchedEffect(navController) {
         announceScreen(announceEvent, primaryAccount, navController, "App")
-        navController
-            .currentBackStack
-            .onEach { backStackEntries ->
-                val destinations = backStackEntries.map { entry -> entry.destination.route }.joinToString()
-                CoreLogger.d(DriveLogTag.UI, "App current back stack: $destinations")
-            }
-            .launchIn(this)
+        navController.backStackLog("App").launchIn(this)
     }
     LaunchedEffect(homeNavController) {
         announceScreen(announceEvent, primaryAccount, homeNavController, "Home")
-        homeNavController
-            .currentBackStack
-            .onEach { backStackEntries ->
-                val destinations = backStackEntries.map { entry -> entry.destination.route }.joinToString()
-                CoreLogger.d(DriveLogTag.UI, "Home current back stack: $destinations")
-            }
-            .launchIn(this)
+        homeNavController.backStackLog("Home").launchIn(this)
     }
     LaunchedEffect(clearBackstackTrigger) {
         clearBackstackTrigger
@@ -372,6 +363,7 @@ fun AppNavGraph(
         addCreateFolderDialog(navController, homeNavController)
         addStorageFull(navController, deepLinkBaseUrl)
         addSendFile(navController)
+        addOpenWith(navController)
         addManageAccess(navController)
         addLinkSettings(navController)
         addShareViaInvitations(navController)
@@ -588,6 +580,11 @@ fun NavGraphBuilder.addFileOrFolderOptions(
         },
         navigateToSendFile = { fileId ->
             navController.navigate(Screen.SendFile(userId, fileId)) {
+                popUpTo(Screen.FileOrFolderOptions.route) { inclusive = true }
+            }
+        },
+        navigateToOpenWith = { fileId ->
+            navController.navigate(Screen.OpenWith(userId, fileId)) {
                 popUpTo(Screen.FileOrFolderOptions.route) { inclusive = true }
             }
         },
@@ -1782,6 +1779,22 @@ fun NavGraphBuilder.addSendFile(navController: NavHostController) = dialog(
     }
 }
 
+fun NavGraphBuilder.addOpenWith(navController: NavHostController) = dialog(
+    route = Screen.OpenWith.route,
+    arguments = listOf(
+        navArgument(Screen.Files.USER_ID) { type = NavType.StringType },
+        navArgument(Screen.OpenWith.SHARE_ID) { type = NavType.StringType },
+        navArgument(Screen.OpenWith.FILE_ID) { type = NavType.StringType },
+    ),
+) {
+    OpenWithDialog {
+        navController.popBackStack(
+            route = Screen.OpenWith.route,
+            inclusive = true,
+        )
+    }
+}
+
 @ExperimentalAnimationApi
 fun NavGraphBuilder.addShareViaLink(navController: NavHostController) = composable(
     route = Screen.ShareViaLink.route,
@@ -2813,4 +2826,9 @@ private suspend fun CoroutineScope.announceScreen(
     }.onEach { (userId, route) ->
         announceEvent(userId, Event.Screen(source, route))
     }.launchIn(this)
+}
+
+/** Logs the routes on [this] back stack, named [name], each time it changes (debug logging). */
+internal fun NavController.backStackLog(name: String): Flow<String> = backStackRoutes.onEach { destinations ->
+    CoreLogger.d(DriveLogTag.UI, "$name current back stack: $destinations")
 }

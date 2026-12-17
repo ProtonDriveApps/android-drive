@@ -25,6 +25,7 @@ import me.proton.core.drive.base.domain.extension.bytes
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -43,6 +44,25 @@ interface ConfigurationProvider {
     val linkMaxNameLength: Int get() = 255
     val blockMaxSize: Bytes get() = 4.MiB
     val maxTextPreviewSize: Bytes get() = 2.MiB
+    /** Largest Markdown file rendered with formatting; larger ones fall back to the text preview. */
+    val maxMarkdownPreviewSize: Bytes get() = 512.KiB
+    /** Largest remote image of a Markdown preview, loaded through the image proxy or from its source. */
+    val maxMarkdownRemoteImageSize: Bytes get() = 10.MiB
+    /** Longest side, in pixels, a Markdown preview image is decoded to; smaller images are not upscaled. */
+    val maxMarkdownImageDimension: Int get() = 2048
+    /** Markdown preview images downloaded at the same time, and, separately, decoded at the same time. */
+    val maxConcurrentMarkdownImageLoads: Int get() = 4
+    /** Memory the decoded images of one Markdown preview may take together. */
+    val maxMarkdownImageMemory: Bytes get() = 64.MiB
+    /**
+     * Largest Markdown preview image source, in pixels (width × height from its header): a larger one
+     * is shown as too large to show and never decoded. It also bounds the memory a decoder needs.
+     */
+    val maxMarkdownImageSourcePixels: Long get() = 4_000_000L
+    /** How long the Markdown preview's text area must keep its size before its images are fitted to it again. */
+    val markdownImageAreaSettleDuration: Duration get() = 300.milliseconds
+    /** How long a Markdown preview image's decode request is kept after the image leaves the screen. */
+    val markdownImageReleaseDelay: Duration get() = 250.milliseconds
     val thumbnailDefault: Thumbnail get() = Thumbnail(
         maxWidth = 512,
         maxHeight = 512,
@@ -125,6 +145,8 @@ interface ConfigurationProvider {
     val sendPhotoTagsInCommit: Boolean get() = true
     val createFolderInParallel: Int get() = 16
     val sdkQueueTimeout: Duration get() = 30.seconds
+    val thumbnailBatchDelay: Duration get() = 50.milliseconds
+    val thumbnailBatchTimeout: Duration get() = 30.seconds
     val tabsLoadTimeout: Duration get() = 3.seconds
 
     data class Thumbnail(

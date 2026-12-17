@@ -18,9 +18,14 @@
 
 package me.proton.android.drive.extension
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import androidx.core.content.ContextCompat
+import androidx.core.os.UserManagerCompat
 import me.proton.core.drive.i18n.R as I18N
 
 val Context.deepLinkBaseUrl: String get() = getString(
@@ -37,4 +42,32 @@ fun Context.hasConnectivity(): Boolean {
 
     return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
             capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+}
+
+fun Context.runWhenUserUnlocked(block: () -> Unit) {
+    if (UserManagerCompat.isUserUnlocked(this)) {
+        block()
+        return
+    }
+    val receiver = object : BroadcastReceiver() {
+        private var hasRun = false
+
+        override fun onReceive(context: Context, intent: Intent) = runOnce()
+
+        fun runOnce() {
+            if (hasRun) return
+            hasRun = true
+            this@runWhenUserUnlocked.unregisterReceiver(this)
+            block()
+        }
+    }
+    ContextCompat.registerReceiver(
+        this,
+        receiver,
+        IntentFilter(Intent.ACTION_USER_UNLOCKED),
+        ContextCompat.RECEIVER_NOT_EXPORTED,
+    )
+    if (UserManagerCompat.isUserUnlocked(this)) {
+        receiver.runOnce()
+    }
 }

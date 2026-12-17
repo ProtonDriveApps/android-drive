@@ -23,10 +23,15 @@ android {
     namespace = "me.proton.core.drive.drivelink.device.domain"
 }
 
-driveModule(hilt = true) {
+driveModule(
+    hilt = true,
+    socialTest = true,
+) {
     api(project(":drive:device:domain"))
     api(project(":drive:drivelink:domain"))
     api(project(":drive:drivelink-crypto:domain"))
     api(project(":drive:drivelink-rename:domain"))
     api(project(":drive:event-manager:base:domain"))
+
+    testImplementation(project(":drive:device:data"))
 }

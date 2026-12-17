@@ -28,9 +28,9 @@ import me.proton.core.drive.drivelink.download.data.extension.toParentLinkDownlo
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadParentLink
 import me.proton.core.drive.drivelink.download.domain.repository.DownloadParentLinkRepository
 import me.proton.core.drive.link.data.api.entity.LinkDto
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.link.domain.extension.userId
-import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.core.drive.link.domain.extension.linkId
+import me.proton.core.drive.volume.domain.extension.volumeId
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class DownloadParentLinkRepositoryImpl @Inject constructor(
@@ -48,8 +48,8 @@ class DownloadParentLinkRepositoryImpl @Inject constructor(
     override suspend fun delete(id: Long) =
         dao.delete(id)
 
-    override suspend fun delete(volumeId: VolumeId, linkId: LinkId) =
-        dao.delete(linkId.userId, volumeId.id, linkId.shareId.id, linkId.id)
+    override suspend fun delete(userId: UserId, nodeUid: NodeUid) =
+        dao.delete(userId, nodeUid.volumeId.id, nodeUid.linkId)
 
     override suspend fun deleteAll(userId: UserId) =
         dao.deleteAll(userId)

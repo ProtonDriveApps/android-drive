@@ -21,35 +21,34 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
+import me.proton.core.account.data.entity.AccountEntity
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.data.db.Column.ID
+import me.proton.core.drive.base.data.db.Column
 import me.proton.core.drive.base.data.db.Column.LINK_ID
-import me.proton.core.drive.base.data.db.Column.SHARE_ID
 import me.proton.core.drive.base.data.db.Column.USER_ID
-import me.proton.core.drive.link.data.db.entity.LinkEntity
+import me.proton.core.drive.base.data.db.Column.VOLUME_ID
 
 @Entity(
-    primaryKeys = [USER_ID, SHARE_ID, LINK_ID],
+    primaryKeys = [USER_ID, VOLUME_ID, LINK_ID],
     foreignKeys = [
         ForeignKey(
-            entity = LinkEntity::class,
-            parentColumns = [USER_ID, SHARE_ID, ID],
-            childColumns = [USER_ID, SHARE_ID, LINK_ID],
+            entity = AccountEntity::class,
+            parentColumns = [Column.Core.USER_ID],
+            childColumns = [USER_ID],
             onDelete = ForeignKey.CASCADE
-        )
+        ),
     ],
     indices = [
         Index(value = [USER_ID]),
-        Index(value = [SHARE_ID]),
         Index(value = [LINK_ID]),
-        Index(value = [USER_ID, SHARE_ID, LINK_ID], unique = true),
+        Index(value = [USER_ID, VOLUME_ID, LINK_ID], unique = true),
     ]
 )
 data class LinkOfflineEntity(
     @ColumnInfo(name = USER_ID)
     val userId: UserId,
-    @ColumnInfo(name = SHARE_ID)
-    val shareId: String,
+    @ColumnInfo(name = VOLUME_ID)
+    val volumeId: String,
     @ColumnInfo(name = LINK_ID)
     val linkId: String,
 )

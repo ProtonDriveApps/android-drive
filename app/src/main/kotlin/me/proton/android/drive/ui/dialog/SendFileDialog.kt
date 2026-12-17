@@ -66,15 +66,7 @@ fun SendFileDialog(
     when (val state = downloadState) {
         is ShareState.Error -> onDismiss()
         is ShareState.Ready -> {
-            LocalContext.current.startActivity(
-                Intent.createChooser(
-                    Intent(Intent.ACTION_SEND)
-                        .setDataAndType(state.uri, state.mimeType)
-                        .putExtra(Intent.EXTRA_STREAM, state.uri)
-                        .setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-                    null
-                )
-            )
+            LocalContext.current.startActivity(state.toChooserIntent())
             onDismiss()
         }
         else -> if (state != null) {
@@ -87,6 +79,22 @@ fun SendFileDialog(
         }
     }
 }
+
+/**
+ * The share sheet for the file: shared read-only with its mime type, and also offered to the apps
+ * that accept [ShareState.Ready.alternativeMimeType], which receive it with that type.
+ */
+internal fun ShareState.Ready.toChooserIntent(): Intent = Intent.createChooser(sendIntent(mimeType), null).apply {
+    alternativeMimeType?.takeUnless { type -> type == mimeType }?.let { type ->
+        // The chooser merges these apps with the ones for the file's own type.
+        putExtra(Intent.EXTRA_ALTERNATE_INTENTS, arrayOf(sendIntent(type)))
+    }
+}
+
+private fun ShareState.Ready.sendIntent(mimeType: String): Intent = Intent(Intent.ACTION_SEND)
+    .setDataAndType(uri, mimeType)
+    .putExtra(Intent.EXTRA_STREAM, uri)
+    .setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
 @Composable
 internal fun ProgressDialog(

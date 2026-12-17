@@ -19,7 +19,6 @@
 
 package me.proton.core.drive.db.test
 
-import me.proton.android.drive.db.DriveDatabase
 import me.proton.core.account.data.entity.AccountEntity
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.link.domain.entity.FolderId
@@ -31,7 +30,7 @@ import me.proton.core.user.domain.entity.AddressId
 
 
 data class ShareContext(
-    val db: DriveDatabase,
+    val db: TestDatabase,
     val user: UserEntity,
     val account: AccountEntity,
     val volume: VolumeEntity,
@@ -46,7 +45,7 @@ suspend fun <T> VolumeContext.share(
     ),
     block: suspend ShareContext.() -> T,
 ): T {
-    db.shareDao.insertOrUpdate(shareEntity)
+    db.driveDatabase.shareDao.insertOrUpdate(shareEntity)
     return ShareContext(db, user, account, volume, shareEntity).block()
 }
 

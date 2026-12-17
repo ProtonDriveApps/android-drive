@@ -29,6 +29,7 @@ driveModule(
     room = true,
     socialTest = true,
     i18n = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:link-trash:domain"))
     api(libs.androidx.paging.common)
@@ -40,5 +41,3 @@ driveModule(
     testImplementation(project(":drive:message-queue:data"))
     testImplementation(project(":drive:trash:data-test"))
 }
-
-configureJacoco()

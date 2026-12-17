@@ -89,6 +89,20 @@ class BackupFileRepositoryImpl @Inject constructor(
             entity.toBackupFile()
         }
 
+    override suspend fun getUriStrings(
+        folderId: FolderId,
+        state: BackupFileState,
+        afterUriString: String?,
+        count: Int,
+    ): List<String> = db.backupFileDao.getUriStrings(
+        userId = folderId.userId,
+        shareId = folderId.shareId.id,
+        folderId = folderId.id,
+        state = state,
+        afterUriString = afterUriString,
+        limit = count,
+    )
+
     override fun getAllInFolderIdWithState(
         folderId: FolderId,
         state: BackupFileState,

@@ -18,52 +18,38 @@
 
 package me.proton.core.drive.drivelink.rename.domain.usecase
 
-import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.crypto.domain.usecase.link.CreateRenameInfo
-import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
+import me.proton.core.drive.base.domain.util.coRunCatchingException
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKPhotosUpdateAlbum
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
 import me.proton.core.drive.link.domain.entity.AlbumId
-import me.proton.core.drive.link.domain.extension.rootFolderId
 import me.proton.core.drive.link.domain.extension.userId
-import me.proton.core.drive.link.domain.usecase.GetLink
-import me.proton.core.drive.photo.domain.repository.AlbumRepository
-import me.proton.core.drive.share.crypto.domain.usecase.GetPhotoShare
 import me.proton.core.drive.volume.domain.entity.VolumeId
-import me.proton.core.drive.drivelink.rename.domain.extension.toUpdateAlbumInfo
-import me.proton.core.drive.link.domain.usecase.ValidateLinkNameSize
 import javax.inject.Inject
 
 class RenameAlbum @Inject constructor(
-    private val albumRepository: AlbumRepository,
-    private val updateEventAction: UpdateEventAction,
-    private val createRenameInfo: CreateRenameInfo,
-    private val getPhotoShare: GetPhotoShare,
-    private val getLink: GetLink,
-    private val validateLinkNameSize: ValidateLinkNameSize,
+    private val renameAlbumLegacy: RenameAlbumLegacy,
+    private val renameAlbumSdk: RenameAlbumSdk,
+    private val getFeatureFlag: GetFeatureFlag,
 ) {
 
     suspend operator fun invoke(
         volumeId: VolumeId,
         albumId: AlbumId,
         newName: String,
-    ) = coRunCatching {
-
-        val photoShare = getPhotoShare(albumId.userId).toResult().getOrThrow()
-        val photoShareRoot = getLink(photoShare.rootFolderId).toResult().getOrThrow()
-        val album = getLink(albumId).toResult().getOrThrow()
-        val renameInfo = createRenameInfo(
-            parentFolder = photoShareRoot,
-            link = album,
-            name = newName,
-            mimeType = album.mimeType,
-            nameValidator = { validateLinkNameSize(newName).getOrThrow() },
-        ).getOrThrow()
-        updateEventAction(albumId.userId, volumeId) {
-            albumRepository.updateAlbum(
+    ): Result<Unit> = coRunCatchingException {
+        if (getFeatureFlag(driveAndroidSDKPhotosUpdateAlbum(albumId.userId)).on) {
+            renameAlbumSdk(
                 volumeId = volumeId,
                 albumId = albumId,
-                updateAlbumInfo = renameInfo.toUpdateAlbumInfo(),
-            )
+                newName = newName,
+            ).getOrThrow()
+        } else {
+            renameAlbumLegacy(
+                volumeId = volumeId,
+                albumId = albumId,
+                newName = newName,
+            ).getOrThrow()
         }
     }
 }

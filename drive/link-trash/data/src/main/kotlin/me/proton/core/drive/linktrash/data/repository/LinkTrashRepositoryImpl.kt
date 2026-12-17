@@ -19,6 +19,7 @@ package me.proton.core.drive.linktrash.data.repository
 
 import me.proton.core.domain.arch.DataResult
 import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.base.data.db.DatabaseLimits.MAX_VARIABLE_NUMBER
 import me.proton.core.drive.base.domain.extension.asSuccess
 import me.proton.core.drive.link.data.extension.toLink
 import me.proton.core.drive.link.data.extension.toLinkWithProperties
@@ -33,6 +34,9 @@ import me.proton.core.drive.linktrash.domain.entity.TrashState
 import me.proton.core.drive.linktrash.domain.repository.LinkTrashRepository
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.core.drive.volume.domain.extension.volumeId
+import me.proton.core.drive.link.domain.extension.linkId
+import me.proton.drive.sdk.entity.NodeUid
 import java.util.UUID
 import javax.inject.Inject
 
@@ -42,13 +46,15 @@ class LinkTrashRepositoryImpl @Inject constructor(
 
     override suspend fun insertOrUpdateTrashState(volumeId: VolumeId, linkIds: List<LinkId>, trashState: TrashState) =
         db.linkTrashDao.insertOrUpdate(*linkIds.map { linkId ->
-            trashState.toLinkTrashStateEntity(volumeId, linkId.shareId, linkId.id)
+            trashState.toLinkTrashStateEntity(linkId.userId, volumeId, linkId.id)
         }.toTypedArray())
 
-    override suspend fun removeTrashState(linkIds: List<LinkId>) = linkIds
-        .groupBy({ linkId -> linkId.shareId }) { linkId -> linkId.id }
-        .forEach { (shareId, ids) ->
-            db.linkTrashDao.delete(shareId.userId, shareId.id, ids)
+    override suspend fun removeTrashState(volumeId: VolumeId, linkIds: List<LinkId>) = linkIds
+        .groupBy({ linkId -> linkId.userId }) { linkId -> linkId.id }
+        .forEach { (userId, ids) ->
+            ids.chunked(MAX_VARIABLE_NUMBER).forEach { chunk ->
+                db.linkTrashDao.deleteTrashState(userId, volumeId.id, chunk)
+            }
         }
 
     override suspend fun markTrashedLinkAsDeleted(userId: UserId, volumeId: VolumeId) {
@@ -105,11 +111,11 @@ class LinkTrashRepositoryImpl @Inject constructor(
     override suspend fun shouldInitiallyFetchTrashContent(userId: UserId, volumeId: VolumeId): Boolean =
         db.trashMetadataDao.get(userId, volumeId.id).hasNotFetchedTrashContent
 
-    override suspend fun isTrashed(linkId: LinkId): Boolean =
-        db.linkTrashDao.isTrashed(linkId.shareId.userId, linkId.shareId.id, linkId.id)
+    override suspend fun isTrashed(userId: UserId, nodeUid: NodeUid): Boolean =
+        db.linkTrashDao.isTrashed(userId, nodeUid.volumeId.id, nodeUid.linkId)
 
-    override suspend fun isAnyTrashed(linkIds: Set<LinkId>): Boolean =
-        db.linkTrashDao.isAnyTrashed(linkIds)
+    override suspend fun isAnyTrashed(userId: UserId, nodeUids: Set<NodeUid>): Boolean =
+        db.linkTrashDao.isAnyTrashed(userId, nodeUids)
 
     private val TrashMetadataEntity?.hasNotFetchedTrashContent: Boolean
         get() = this?.lastFetchTrashTimestamp == null

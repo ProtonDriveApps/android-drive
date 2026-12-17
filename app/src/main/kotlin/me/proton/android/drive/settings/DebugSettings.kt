@@ -35,6 +35,7 @@ import me.proton.core.drive.base.data.datastore.BaseDataStore
 import me.proton.core.drive.base.data.datastore.asFlow
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 class DebugSettings(
@@ -51,6 +52,7 @@ class DebugSettings(
     private val prefsUseVerifier = booleanPreferencesKey(USE_VERIFIER)
     private val prefsPhotosUpsellPhotoCount = intPreferencesKey(PHOTOS_UPSELL_PHOTO_COUNT)
     private val prefsSendPhotoTagsInCommit = booleanPreferencesKey(SENG_PHOTO_TAGS_IN_COMMIT)
+    private val prefsThumbnailBatchTimeout = longPreferencesKey(THUMBNAIL_BATCH_TIMEOUT)
     val baseUrlFlow: Flow<String> = prefsKeyBaseUrl.asFlow(
         dataStore = context.dataStore,
         default = buildConfig.baseUrl
@@ -86,6 +88,10 @@ class DebugSettings(
     val sendPhotoTagsInCommitFlow: Flow<Boolean> = prefsSendPhotoTagsInCommit.asFlow(
         dataStore = context.dataStore,
         default = buildConfig.sendPhotoTagsInCommit,
+    )
+    val thumbnailBatchTimeoutFlow: Flow<Long> = prefsThumbnailBatchTimeout.asFlow(
+        dataStore = context.dataStore,
+        default = buildConfig.thumbnailBatchTimeout.inWholeMilliseconds
     )
 
     override var baseUrl by Delegate(
@@ -153,6 +159,19 @@ class DebugSettings(
         key = prefsSendPhotoTagsInCommit,
         default = buildConfig.sendPhotoTagsInCommit,
     )
+    override val thumbnailBatchDelay: Duration get() = buildConfig.thumbnailBatchDelay
+    override var thumbnailBatchTimeout: Duration
+        get() = runBlocking {
+            prefsThumbnailBatchTimeout.asFlow(
+                context.dataStore,
+                buildConfig.thumbnailBatchTimeout.inWholeMilliseconds
+            ).first().milliseconds
+        }
+        set(value) = runBlocking {
+            context.dataStore.edit { preferences ->
+                preferences[prefsThumbnailBatchTimeout] = value.inWholeMilliseconds
+            }
+        }
 
     fun reset(coroutineScope: CoroutineScope) {
         coroutineScope.launch {
@@ -174,5 +193,6 @@ class DebugSettings(
         const val USE_VERIFIER = "use_verifier"
         const val PHOTOS_UPSELL_PHOTO_COUNT = "photos_upsell_photo_count"
         const val SENG_PHOTO_TAGS_IN_COMMIT = "seng_photo_tags_in_commit"
+        const val THUMBNAIL_BATCH_TIMEOUT = "thumbnail_batch_timeout"
     }
 }

@@ -28,6 +28,7 @@ driveModule(
     hilt = true,
     room = true,
     socialTest = true,
+    unitTestResources = true,
     workManager = true,
 ) {
     api(project(":drive:drivelink-shared:domain"))

@@ -24,7 +24,10 @@ android {
     namespace = "me.proton.core.drive.thumbnail.domain"
 }
 
-driveModule(hilt = true) {
+driveModule(
+    hilt = true,
+    socialTest = true,
+) {
     api(project(":drive:crypto:domain"))
     api(project(":drive:drivelink:domain"))
     api(project(":drive:link:domain"))

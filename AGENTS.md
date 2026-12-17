@@ -55,9 +55,11 @@ Android app, Gradle + Kotlin DSL, ~200 modules. `dev` is the default product fla
 ./gradlew :drive:backup:data:testDebugUnitTest
 ./gradlew :drive:link:data:testDebugUnitTest --tests "*LinkRepositoryImplTest"
 ./gradlew :drive:link:data:testDebugUnitTest --tests "*LinkRepositoryImplTest.empty"
+./gradlew buildSrc:test                                            # build logic tests (Gradle no longer runs them when it builds buildSrc)
+./gradlew unitTestCoverageReport -Pme.proton.drive.coverage=true -x :screenshot-tests:presentation:testDebugUnitTest  # line coverage total + Cobertura in build/reports/unit-test-coverage, as CI (coverage is off locally without the flag)
 
-./gradlew multiModuleDetekt --configuration-cache-problems=warn   # static analysis (all modules)
-./gradlew :app:lintDevDebug                                        # android lint (abortOnError = true)
+./gradlew multiModuleDetekt                                        # static analysis (all modules)
+./gradlew :app:lintDevDebug -Pme.proton.drive.lint.checkDependencies=true   # android lint (CI only)
 
 ./gradlew screenshot-tests:presentation:verifyPaparazziDebug       # screenshot tests (CI only)
 ./gradlew screenshot-tests:presentation:recordPaparazziDebug       # re-record snapshots (CI only)
@@ -74,6 +76,13 @@ TEST_ENV_DOMAIN=proton.me ./gradlew :baselineprofile:connectedDevBenchmarkReleas
     -Pandroid.testInstrumentationRunnerArguments.class=me.proton.android.drive.baselineprofile.StartupBenchmark \
     -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true  # cold start with and without the profile
 ```
+
+Android lint runs only in CI, in the `android lint` job of `.gitlab/analyze.yml`, which checks
+`:app` and every module it depends on and fails on any lint error. Agents never run lint locally,
+not even as a static check before review: it analyses the whole app and is slow. After pushing,
+check that job and fix the lint errors on the lines the change adds or changes, as the publish-mr
+skill describes; the full list is in its `app/build/reports/lint-results-devDebug.txt` artifact,
+since the job log shows only the first one.
 
 Local config (both git-ignored): `local.properties` needs `sdk.dir`. Optional `private.properties`
 at the repo root supplies `HOST` (dev backend, defaults to `proton.black`) and `PROXY_TOKEN`; the

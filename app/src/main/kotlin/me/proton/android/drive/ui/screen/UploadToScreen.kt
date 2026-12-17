@@ -38,7 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -48,6 +48,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import me.proton.android.drive.ui.component.FolderCreatedEffect
@@ -100,22 +101,7 @@ fun UploadToScreen(
         onConsumed = viewModel::consumeFolderCreated,
         action = { folderId -> folderHighlightState.scrollToId = folderId },
     )
-    val context = LocalContext.current
-    LaunchedEffect(viewModel, LocalContext.current) {
-        viewModel.snackbarEffect
-            .onEach { effect ->
-                when (effect) {
-                    is SnackbarEffect.ShowSnackbar -> snackbarHostState.showSnackbar(
-                        type = effect.type,
-                        message = when (effect) {
-                            is SnackbarEffect.ShowSnackbar.Message -> effect.message
-                            is SnackbarEffect.ShowSnackbar.Resource -> context.getString(effect.resource)
-                        }
-                    )
-                }
-            }
-            .launchIn(this)
-    }
+    UploadToSnackbarEffect(effects = viewModel.snackbarEffect, snackbarHostState = snackbarHostState)
     UploadTo(
         viewState = viewState,
         viewEvent = viewEvent,
@@ -130,6 +116,30 @@ fun UploadToScreen(
         exitApp = exitApp,
         modifier = modifier,
     )
+}
+
+/** Shows each snackbar [effects] emits, with its type, reading resource texts from the resources. */
+@Composable
+internal fun UploadToSnackbarEffect(
+    effects: Flow<SnackbarEffect>,
+    snackbarHostState: ProtonSnackbarHostState,
+) {
+    val resources = LocalResources.current
+    LaunchedEffect(effects, resources) {
+        effects
+            .onEach { effect ->
+                when (effect) {
+                    is SnackbarEffect.ShowSnackbar -> snackbarHostState.showSnackbar(
+                        type = effect.type,
+                        message = when (effect) {
+                            is SnackbarEffect.ShowSnackbar.Message -> effect.message
+                            is SnackbarEffect.ShowSnackbar.Resource -> resources.getString(effect.resource)
+                        }
+                    )
+                }
+            }
+            .launchIn(this)
+    }
 }
 
 @Composable

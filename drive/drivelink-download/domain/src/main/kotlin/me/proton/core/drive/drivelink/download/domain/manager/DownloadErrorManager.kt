@@ -19,7 +19,7 @@
 package me.proton.core.drive.drivelink.download.domain.manager
 
 import kotlinx.coroutines.flow.Flow
-import me.proton.core.drive.link.domain.entity.FileId
+import me.proton.core.drive.link.domain.entity.RevisionContext
 
 interface DownloadErrorManager {
     val errors: Flow<Error>
@@ -27,7 +27,7 @@ interface DownloadErrorManager {
     suspend fun post(error: Error)
 
     data class Error(
-        val fileId: FileId,
+        val revisionContext: RevisionContext,
         val throwable: Throwable,
         val isCancelledByUser: Boolean = false,
     )

@@ -17,9 +17,7 @@
  */
 package me.proton.core.drive.folder.data.api
 
-import me.proton.core.drive.folder.data.api.request.CreateFolderRequest
 import me.proton.core.drive.folder.data.api.request.DeleteFolderChildrenRequest
-import me.proton.core.drive.folder.data.api.response.CreateFolderResponse
 import me.proton.core.drive.folder.data.api.response.GetFolderChildrenResponse
 import me.proton.core.drive.link.data.api.response.LinkResponses
 import me.proton.core.network.data.protonApi.BaseRetrofitApi
@@ -39,12 +37,6 @@ interface FolderApi : BaseRetrofitApi {
         @Query("Sort") sortingBy: String,
         @Query("Desc") isDescending: Int
     ): GetFolderChildrenResponse
-
-    @POST("drive/shares/{enc_shareID}/folders")
-    suspend fun createFolder(
-        @Path("enc_shareID") shareId: String,
-        @Body request: CreateFolderRequest,
-    ): CreateFolderResponse
 
     @POST("drive/shares/{enc_shareID}/folders/{enc_linkID}/delete_multiple")
     suspend fun deleteFolderChildren(

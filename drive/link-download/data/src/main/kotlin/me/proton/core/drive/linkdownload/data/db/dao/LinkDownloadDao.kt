@@ -40,10 +40,10 @@ interface LinkDownloadDao : LinkDao {
     @Query("""
         SELECT EXISTS(
             SELECT * FROM LinkDownloadStateEntity WHERE
-                user_id = :userId AND share_id = :shareId AND link_id = :linkId AND revision_id = :revisionId
+                user_id = :userId AND volume_id = :volumeId AND link_id = :linkId AND revision_id = :revisionId
         )
     """)
-    suspend fun hasLinkDownloadStateEntity(userId: UserId, shareId: String, linkId: String, revisionId: String): Boolean
+    suspend fun hasLinkDownloadStateEntity(userId: UserId, volumeId: String, linkId: String, revisionId: String): Boolean
 
     @Update
     suspend fun update(vararg linkDownloadStateEntities: LinkDownloadStateEntity): Int
@@ -62,29 +62,34 @@ interface LinkDownloadDao : LinkDao {
 
     @Query("""
         DELETE FROM LinkDownloadStateEntity WHERE
-            user_id = :userId AND share_id = :shareId AND link_id = :linkId AND revision_id = :revisionId
+            user_id = :userId AND volume_id = :volumeId AND link_id = :linkId AND revision_id = :revisionId
     """)
-    suspend fun delete(userId: UserId, shareId: String, linkId: String, revisionId: String)
+    suspend fun delete(userId: UserId, volumeId: String, linkId: String, revisionId: String)
+
+    @Query("""
+        DELETE FROM LinkDownloadStateEntity WHERE user_id = :userId AND volume_id = :volumeId AND link_id IN (:linkIds)
+    """)
+    suspend fun deleteAll(userId: UserId, volumeId: String, linkIds: List<String>)
 
     @Query("""
         SELECT * FROM LinkDownloadStateEntity WHERE
-            user_id = :userId AND share_id = :shareId AND link_id = :linkId AND revision_id = :revisionId
+            user_id = :userId AND volume_id = :volumeId AND link_id = :linkId AND revision_id = :revisionId
     """)
-    fun getLinkDownloadStateFlow(userId: UserId, shareId: String, linkId: String, revisionId: String): Flow<LinkDownloadStateEntity?>
+    fun getLinkDownloadStateFlow(userId: UserId, volumeId: String, linkId: String, revisionId: String): Flow<LinkDownloadStateEntity?>
 
     // We cannot use "SELECT * FROM" here because otherwise room throws an exception
-    // java.lang.NullPointerException: Parameter specified as non-null is null: [...] parameter shareId
+    // java.lang.NullPointerException: Parameter specified as non-null is null: [...] parameter volumeId
     @Query("""
         SELECT * FROM LinkDownloadStateEntity
         WHERE
-            LinkDownloadStateEntity.user_id = :userId AND 
-            LinkDownloadStateEntity.share_id = :shareId AND 
+            LinkDownloadStateEntity.user_id = :userId AND
+            LinkDownloadStateEntity.volume_id = :volumeId AND
             LinkDownloadStateEntity.link_id = :linkId AND
             LinkDownloadStateEntity.revision_id = :revisionId
     """)
     fun getDownloadStateFlow(
         userId: UserId,
-        shareId: String,
+        volumeId: String,
         linkId: String,
         revisionId: String,
     ): Flow<LinkDownloadStateEntity?>
@@ -92,9 +97,9 @@ interface LinkDownloadDao : LinkDao {
     @Query("""
         SELECT COUNT(*) FROM LinkDownloadStateEntity
         WHERE
-            LinkDownloadStateEntity.user_id = :userId AND 
-            LinkDownloadStateEntity.state = 'DOWNLOADING' OR
-            LinkDownloadStateEntity.state = 'DOWNLOADED'
+            LinkDownloadStateEntity.user_id = :userId AND
+            (LinkDownloadStateEntity.state = 'DOWNLOADING' OR
+            LinkDownloadStateEntity.state = 'DOWNLOADED')
     """)
     fun getDownloadingCountFlow(
         userId: UserId,
@@ -102,18 +107,21 @@ interface LinkDownloadDao : LinkDao {
 
     @Transaction
     @Query("""
-        SELECT 
+        SELECT
             LinkDownloadStateEntity.state
-        FROM 
-            LinkEntity 
-        LEFT JOIN LinkDownloadStateEntity ON 
-            LinkDownloadStateEntity.user_id = LinkEntity.user_id AND 
-            LinkDownloadStateEntity.share_id = LinkEntity.share_id AND 
+        FROM
+            LinkEntity
+        JOIN ShareEntity ON
+            LinkEntity.user_id = ShareEntity.user_id AND
+            LinkEntity.share_id = ShareEntity.id
+        LEFT JOIN LinkDownloadStateEntity ON
+            LinkDownloadStateEntity.user_id = LinkEntity.user_id AND
+            LinkDownloadStateEntity.volume_id = ShareEntity.volume_id AND
             LinkDownloadStateEntity.link_id = LinkEntity.id
        ${LinkTrashDao.LINK_JOIN_STATEMENT}
         WHERE
-            LinkEntity.user_id = :userId AND 
-            LinkEntity.share_id = :shareId AND 
+            LinkEntity.user_id = :userId AND
+            ShareEntity.volume_id = :volumeId AND
             LinkEntity.parent_id = :folderId AND
             LinkEntity.mime_type NOT IN (:excludeMimeTypes) AND
             ${LinkTrashDao.NOT_TRASHED_CONDITION}
@@ -121,7 +129,7 @@ interface LinkDownloadDao : LinkDao {
     """)
     suspend fun getAllChildrenStates(
         userId: UserId,
-        shareId: String,
+        volumeId: String,
         folderId: String,
         excludeMimeTypes: Set<String>,
         limit: Int,
@@ -138,13 +146,16 @@ interface LinkDownloadDao : LinkDao {
             LinkEntity.user_id = AlbumPhotoListingEntity.user_id AND
             LinkEntity.share_id = AlbumPhotoListingEntity.share_id AND
             LinkEntity.id = AlbumPhotoListingEntity.id
+        JOIN ShareEntity ON
+            LinkEntity.user_id = ShareEntity.user_id AND
+            LinkEntity.share_id = ShareEntity.id
         LEFT JOIN LinkFilePropertiesEntity ON
             LinkFilePropertiesEntity.file_user_id = LinkEntity.user_id AND
             LinkFilePropertiesEntity.file_share_id = LinkEntity.share_id AND
             LinkFilePropertiesEntity.file_link_id = LinkEntity.id
         LEFT JOIN LinkDownloadStateEntity ON
             LinkDownloadStateEntity.user_id = LinkEntity.user_id AND
-            LinkDownloadStateEntity.share_id = LinkEntity.share_id AND
+            LinkDownloadStateEntity.volume_id = ShareEntity.volume_id AND
             LinkDownloadStateEntity.link_id = LinkEntity.id AND
             LinkDownloadStateEntity.revision_id = LinkFilePropertiesEntity.revision_id
         ${LinkTrashDao.LINK_JOIN_STATEMENT}
@@ -164,7 +175,7 @@ interface LinkDownloadDao : LinkDao {
     @Transaction
     suspend fun insertOrUpdate(
         userId: UserId,
-        shareId: String,
+        volumeId: String,
         linkId: String,
         revisionId: String,
         downloadState: DownloadState,
@@ -172,7 +183,7 @@ interface LinkDownloadDao : LinkDao {
         insertOrUpdate(
             LinkDownloadStateEntity(
                 userId = userId,
-                shareId = shareId,
+                volumeId = volumeId,
                 linkId = linkId,
                 revisionId = revisionId,
                 state = when (downloadState) {
@@ -189,7 +200,7 @@ interface LinkDownloadDao : LinkDao {
         const val LINK_JOIN_STATEMENT = """
             LEFT JOIN  LinkDownloadStateEntity ON
                 LinkEntity.user_id = LinkDownloadStateEntity.user_id AND
-                LinkEntity.share_id = LinkDownloadStateEntity.share_id AND
+                ShareEntity.volume_id = LinkDownloadStateEntity.volume_id AND
                 LinkEntity.id = LinkDownloadStateEntity.link_id AND
                 (LinkFilePropertiesEntity.revision_id = LinkDownloadStateEntity.revision_id OR
                 LinkFolderPropertiesEntity.folder_link_id IS NOT NULL OR

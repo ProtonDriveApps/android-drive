@@ -36,6 +36,7 @@ import me.proton.core.drive.documentsprovider.data.worker.WorkerKeys.KEY_USER_ID
 import me.proton.core.drive.documentsprovider.domain.usecase.GetFileUri
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.download.domain.extension.throwable
+import me.proton.core.drive.drivelink.download.domain.extension.revisionContext
 import me.proton.core.drive.drivelink.download.domain.usecase.GetFile
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
@@ -62,7 +63,7 @@ abstract class ExportCoroutineWorker(
         CoreLogger.d(LogTag.DOCUMENTS_PROVIDER, "Export ${downloadId.logId()} has ${driveLinks.size} file(s)")
         val succeeded = mutableListOf<DriveLink>()
         driveLinks.forEach { driveLink ->
-            getFile(driveLink, false)
+            getFile(driveLink.revisionContext, false)
                 .transform { state ->
                     when (state) {
                         is GetFile.State.Ready -> emit(kotlin.Result.success(Unit))

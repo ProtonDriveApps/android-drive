@@ -29,7 +29,7 @@ driveModule(
     hilt = true,
     showkase = true,
     buildConfig = true,
-    socialTest = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:base:domain"))
     api(libs.androidx.activity.compose)
@@ -54,5 +54,3 @@ driveModule(
     testImplementation(libs.androidx.compose.ui.test.junit)
     testImplementation(libs.androidx.compose.uiTestManifest)
 }
-
-configureJacoco()

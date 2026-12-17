@@ -43,28 +43,12 @@ abstract class FileDownloadDao : BaseDao<FileDownloadEntity>() {
         SELECT * FROM FileDownloadEntity WHERE
             user_id = :userId AND
             volume_id = :volumeId AND
-            share_id = :shareId AND
-            link_id = :fileId
-    """)
-    abstract suspend fun get(
-        userId: UserId,
-        volumeId: String,
-        shareId: String,
-        fileId: String,
-    ): FileDownloadEntity?
-
-    @Query("""
-        SELECT * FROM FileDownloadEntity WHERE
-            user_id = :userId AND
-            volume_id = :volumeId AND
-            share_id = :shareId AND
             link_id = :fileId AND
             revision_id = :revisionId
     """)
     abstract suspend fun get(
         userId: UserId,
         volumeId: String,
-        shareId: String,
         fileId: String,
         revisionId: String,
     ): FileDownloadEntity?
@@ -99,14 +83,12 @@ abstract class FileDownloadDao : BaseDao<FileDownloadEntity>() {
         DELETE FROM FileDownloadEntity WHERE
             user_id = :userId AND
             volume_id = :volumeId AND
-            share_id = :shareId AND
             link_id = :fileId AND
             revision_id = :revisionId
     """)
     abstract suspend fun delete(
         userId: UserId,
         volumeId: String,
-        shareId: String,
         fileId: String,
         revisionId: String,
     ): Int
@@ -125,14 +107,6 @@ abstract class FileDownloadDao : BaseDao<FileDownloadEntity>() {
         SELECT COUNT(*) FROM FileDownloadEntity WHERE user_id = :userId
     """)
     abstract suspend fun getCount(userId: UserId): Int
-
-    @Query("""
-        SELECT COUNT(*) FROM FileDownloadEntity WHERE
-            user_id = :userId AND
-            volume_id = :volumeId AND
-            parent_id = :linkId
-    """)
-    abstract suspend fun getCount(userId: UserId, volumeId: String, linkId: String): Int
 
     @Query("""
         SELECT COUNT(*) FROM FileDownloadEntity WHERE user_id = :userId

@@ -27,9 +27,16 @@ import me.proton.core.drive.upload.domain.resolver.UriResolver
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 import java.io.InputStream
+import java.util.Collections
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class TestUriResolver @Inject constructor() : UriResolver {
+
+    /** Every stream [inputStream] returned, in order. */
+    val inputStreams: MutableList<TestInputStream> = Collections.synchronizedList(mutableListOf())
+
     override suspend fun <T> useInputStream(
         uriString: String,
         block: suspend (InputStream) -> T,
@@ -37,9 +44,9 @@ class TestUriResolver @Inject constructor() : UriResolver {
 
     override suspend fun inputStream(uriString: String): InputStream? = when (uriString) {
         "test://missing" -> throw FileNotFoundException("Cannot found file with uri: $uriString")
-        "test://empty" -> ByteArrayInputStream(byteArrayOf())
-        else -> ByteArrayInputStream(uriString.toByteArray())
-    }
+        "test://empty" -> TestInputStream(byteArrayOf())
+        else -> TestInputStream(uriString.toByteArray())
+    }.also { inputStream -> inputStreams += inputStream }
 
     override suspend fun exists(uriString: String): Boolean = true
 
@@ -61,4 +68,15 @@ class TestUriResolver @Inject constructor() : UriResolver {
         mimeType = getMimeType(uriString),
         lastModified = getLastModified(uriString)
     )
+
+    /** A [ByteArrayInputStream] that records [close]. */
+    class TestInputStream(content: ByteArray) : ByteArrayInputStream(content) {
+        var closed: Boolean = false
+            private set
+
+        override fun close() {
+            closed = true
+            super.close()
+        }
+    }
 }

@@ -38,12 +38,12 @@ fun OperationAbortedException.getDefaultMessage(
 fun OperationAbortedException.log(
     tag: String,
     message: String? = null,
-    level: LoggerLevel? = LoggerLevel.ERROR,
+    level: LoggerLevel? = null,
 ): OperationAbortedException = also {
     val abortCause = cause
     if (abortCause is ProtonDriveSdkException) {
         abortCause.loggerLevel(level)
     } else {
-        level
+        level ?: LoggerLevel.ERROR
     }.log(tag, this, message)
 }

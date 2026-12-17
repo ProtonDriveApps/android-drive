@@ -45,7 +45,7 @@ class SetOrRemoveTrashState @Inject constructor(
 
     suspend operator fun invoke(volumeId: VolumeId, linkIds: List<LinkId>, state: TrashState?) {
         if (state == null) {
-            removeTrashState(linkIds)
+            removeTrashState(volumeId, linkIds)
         } else {
             setTrashState(volumeId, linkIds, state)
         }

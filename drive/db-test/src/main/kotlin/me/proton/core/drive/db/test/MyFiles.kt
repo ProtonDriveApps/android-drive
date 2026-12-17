@@ -18,7 +18,6 @@
 
 package me.proton.core.drive.db.test
 
-import me.proton.android.drive.db.DriveDatabase
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.share.data.api.ShareDto
 
@@ -28,7 +27,7 @@ suspend fun DriveDatabaseRule.myFiles(
 
 val mainRootId = FolderId(mainShareId, "root-id")
 
-suspend fun DriveDatabase.myFiles(
+suspend fun TestDatabase.myFiles(
     block: suspend FolderContext.() -> Unit,
 ): FolderId = user {
     withKey()

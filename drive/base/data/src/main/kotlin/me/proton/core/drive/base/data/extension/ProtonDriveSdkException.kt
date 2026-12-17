@@ -62,17 +62,21 @@ private val ProtonSdkError.isNameConflict: Boolean get() =
 fun ProtonDriveSdkException.log(
     tag: String,
     message: String? = null,
-    level: LoggerLevel? = LoggerLevel.ERROR,
+    level: LoggerLevel? = null,
 ): ProtonDriveSdkException = also {
     loggerLevel(level).log(tag, this, message)
 }
 
-internal fun ProtonDriveSdkException.loggerLevel(default: LoggerLevel? = null): LoggerLevel? =
+/** A given level wins, except ERROR which, like null, defers to the level of the error domain. */
+internal fun ProtonDriveSdkException.loggerLevel(level: LoggerLevel? = null): LoggerLevel =
+    level?.takeUnless { it == LoggerLevel.ERROR } ?: domainLoggerLevel() ?: LoggerLevel.ERROR
+
+private fun ProtonDriveSdkException.domainLoggerLevel(): LoggerLevel? =
     when(error?.domain) {
         ProtonSdkError.ErrorDomain.Serialization -> LoggerLevel.ERROR
         ProtonSdkError.ErrorDomain.Api -> error?.secondaryCode?.toInt()?.httpCodeLoggerLevel()
         ProtonSdkError.ErrorDomain.Network,
         ProtonSdkError.ErrorDomain.Transport,
         ProtonSdkError.ErrorDomain.SuccessfulCancellation, -> LoggerLevel.DEBUG
-        else -> default
+        else -> null
     }

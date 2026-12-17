@@ -128,6 +128,27 @@ abstract class BackupFileDao : BaseDao<BackupFileEntity>() {
 
     @Query(
         """
+        SELECT uri FROM BackupFileEntity WHERE
+            user_id = :userId AND
+            share_id = :shareId AND
+            parent_id = :folderId AND
+            state = :state AND
+            (:afterUriString IS NULL OR uri > :afterUriString)
+        ORDER BY uri
+        LIMIT :limit
+        """
+    )
+    abstract suspend fun getUriStrings(
+        userId: UserId,
+        shareId: String,
+        folderId: String,
+        state: BackupFileState,
+        afterUriString: String?,
+        limit: Int,
+    ): List<String>
+
+    @Query(
+        """
         SELECT * FROM BackupFileEntity 
         WHERE 
             user_id = :userId AND

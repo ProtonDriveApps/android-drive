@@ -20,7 +20,6 @@ import com.android.build.api.dsl.TestExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.api.artifacts.dsl.DependencyHandler
-import org.gradle.kotlin.dsl.apply
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 
@@ -28,8 +27,6 @@ fun Project.driveTestModule(
     targetProjectPath: String,
     dependencies: DependencyHandler.() -> Unit = {},
 ) {
-    apply(plugin = "kotlin-android")
-
     extensions.configure<TestExtension> {
         compileSdk = Config.compileSdk
         this.targetProjectPath = targetProjectPath
@@ -38,10 +35,6 @@ fun Project.driveTestModule(
             minSdk = Config.minSdk
             targetSdk = Config.targetSdk
             testInstrumentationRunner = Config.testInstrumentationRunner
-        }
-
-        sourceSets {
-            getByName("main").java.srcDirs("src/main/kotlin")
         }
 
         compileOptions {

@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.withLock
 import me.proton.core.drive.base.domain.log.LogTag.UploadTag.logTag
 import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
 import me.proton.core.drive.base.domain.provider.ProtonPhotosClientProvider
+import me.proton.core.drive.base.domain.util.tryFinally
 import me.proton.core.drive.link.domain.entity.NodeContext
 import me.proton.core.drive.upload.domain.exception.UploadNotFoundException
 import me.proton.core.util.kotlin.CoreLogger
@@ -117,8 +118,7 @@ class UploadSdkManager @Inject constructor(
             )
 
             mutex.withLock {
-                controller?.close()
-                uploader?.close()
+                uploader.use { controller?.close() }
             }
         }
     }
@@ -133,18 +133,14 @@ class UploadSdkManager @Inject constructor(
                         "controller: ${controller != null}"
             )
             mutex.withLock {
-                controller?.apply {
-                    cancel()
-                    dispose()
-                    close()
-                }
-                uploader?.apply {
-                    cancel()
-                    close()
-                }
+                tryFinally({ controller?.cancelDisposeAndClose() }) { uploader?.cancelAndClose() }
             }
         }
     }
+
+    private suspend fun UploadController.cancelDisposeAndClose() = use { tryFinally({ cancel() }) { dispose() } }
+
+    private suspend fun Uploader.cancelAndClose() = use { cancel() }
 
     private fun Long.state(): UploadState =
         states.computeIfAbsent(this) {

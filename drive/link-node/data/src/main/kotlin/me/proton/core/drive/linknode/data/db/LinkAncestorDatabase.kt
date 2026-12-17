@@ -21,4 +21,5 @@ import me.proton.core.data.room.db.Database
 
 interface LinkAncestorDatabase : Database {
     val linkAncestorDao: LinkAncestorDao
+    val nodeContextAncestorDao: NodeContextAncestorDao
 }

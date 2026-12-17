@@ -39,6 +39,7 @@ import me.proton.core.drive.linkupload.domain.entity.UploadBulk
 import me.proton.core.drive.linkupload.domain.extension.userId
 import me.proton.core.drive.linkupload.domain.usecase.DeleteUploadBulk
 import me.proton.core.drive.linkupload.domain.usecase.GetUploadBulk
+import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.upload.data.manager.enqueueUpload
 import me.proton.core.drive.upload.data.usecase.BroadcastFilesBeingUploaded
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_FOLDER_NAME
@@ -47,6 +48,7 @@ import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_UPLOAD_BULK_ID
 import me.proton.core.drive.upload.domain.usecase.AnnounceUploadEvent
 import me.proton.core.drive.upload.domain.usecase.CreateUploadFile
 import me.proton.core.drive.upload.domain.usecase.HasEnoughAvailableSpace
+import me.proton.core.drive.upload.domain.usecase.ReleaseUploadUri
 import me.proton.core.util.kotlin.CoreLogger
 import me.proton.core.drive.i18n.R as I18N
 
@@ -58,6 +60,7 @@ class CreateUploadFileLinkWorker @AssistedInject constructor(
     private val createUploadFile: CreateUploadFile,
     private val getUploadBulk: GetUploadBulk,
     private val deleteUploadBulk: DeleteUploadBulk,
+    private val releaseUploadUri: ReleaseUploadUri,
     private val hasEnoughAvailableSpace: HasEnoughAvailableSpace,
     private val announceEvent: AnnounceEvent,
     private val announceUploadEvent: AnnounceUploadEvent,
@@ -90,6 +93,17 @@ class CreateUploadFileLinkWorker @AssistedInject constructor(
                     }
                     if (!hasEnoughSpace) {
                         logWorkState("Cannot upload files, not enough space")
+                        // Nothing reads a bulk again, so drop it and hand back what it was holding.
+                        deleteUploadBulk(uploadBulkId).onFailure { error ->
+                            error.log(UPLOAD_BULK, "Cannot delete abandoned upload bulk: $uploadBulkId")
+                        }
+                        this@with.uploadFileDescriptions
+                            .mapNotNull { description -> description.permissionUriString }
+                            .distinct()
+                            .forEach { permissionUri ->
+                                releaseUploadUri(permissionUri)
+                                    .getOrNull(UPLOAD_BULK, "Cannot release uri")
+                            }
                         return@with
                     }
                     val uploadFileLinks = createUploadFile(

@@ -15,16 +15,16 @@
  * You should have received a copy of the GNU General Public License
  * along with Proton Core.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package me.proton.core.drive.linkoffline.domain.usecase
 
-import me.proton.core.drive.link.domain.entity.LinkId
+import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.linkoffline.domain.repository.LinkOfflineRepository
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class IsMarkedAsOffline @Inject constructor(
     private val repository: LinkOfflineRepository,
 ) {
-    suspend operator fun invoke(linkId: LinkId): Boolean =
-        repository.isMarkedOffline(linkId)
+    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid): Boolean =
+        repository.isMarkedOffline(userId, nodeUid)
 }

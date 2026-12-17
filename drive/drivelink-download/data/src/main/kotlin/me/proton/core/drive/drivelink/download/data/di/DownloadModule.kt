@@ -28,7 +28,6 @@ import dagger.hilt.components.SingletonComponent
 import me.proton.core.drive.base.domain.log.ItemLifecycle
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
 import me.proton.core.drive.drivelink.download.data.manager.DownloadManagerImpl
 import me.proton.core.drive.drivelink.download.data.manager.PipelineManagerImpl
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadErrorManager
@@ -63,7 +62,6 @@ object DownloadModule {
         areAllFilesDownloaded: AreAllFilesDownloaded,
         setDownloadState: SetDownloadState,
         getDescendants: GetDescendants,
-        getDriveLink: GetDriveLink,
         isMarkedAsOffline: IsMarkedAsOffline,
         getAllAlbumChildren: GetAllAlbumChildren,
         areAllAlbumPhotosDownloaded: AreAllAlbumPhotosDownloaded,
@@ -82,7 +80,6 @@ object DownloadModule {
         areAllFilesDownloaded,
         setDownloadState,
         getDescendants,
-        getDriveLink,
         isMarkedAsOffline,
         configurationProvider,
         getAllAlbumChildren,

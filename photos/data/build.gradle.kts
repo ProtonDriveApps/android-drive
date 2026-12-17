@@ -37,4 +37,6 @@ driveModule(
     implementation(libs.androidx.dataStore.preferences)
     implementation(libs.androidx.exif)
     testImplementation(project(":drive:db-test"))
+    testImplementation(project(":drive:db"))
+    testImplementation(project(":drive:stats:data"))
 }

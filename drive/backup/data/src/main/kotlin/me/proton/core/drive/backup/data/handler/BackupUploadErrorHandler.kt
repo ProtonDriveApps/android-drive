@@ -19,7 +19,6 @@
 package me.proton.core.drive.backup.data.handler
 
 import kotlinx.coroutines.flow.first
-import me.proton.android.drive.verifier.domain.exception.VerifierException
 import me.proton.core.crypto.common.pgp.exception.CryptoException
 import me.proton.core.drive.backup.data.extension.isMissingMediaLocationPermission
 import me.proton.core.drive.backup.data.extension.toBackupError
@@ -170,7 +169,6 @@ private fun Throwable.hasEffectOnBackup(): Boolean {
         is NoSuchElementException,
         is SecurityException,
         is UploadAbortedException,
-        is VerifierException,
         -> true
 
         is UnsupportedOperationException -> isMissingMediaLocationPermission

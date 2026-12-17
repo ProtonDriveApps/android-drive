@@ -24,7 +24,6 @@ import me.proton.core.drive.base.data.extension.hasConnectivity
 import me.proton.core.drive.base.domain.log.LogTag.TRACKING
 import me.proton.core.drive.drivelink.download.domain.handler.DownloadErrorHandler
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadErrorManager
-import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.linkdownload.domain.manager.DownloadSpeedManager
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
@@ -39,7 +38,7 @@ class DownloadSpeedErrorHandler @Inject constructor(
             && !context.hasConnectivity()
         ) {
             CoreLogger.v(TRACKING, "Pausing, no network to download")
-            downloadSpeedManager.pause(downloadError.fileId.userId)
+            downloadSpeedManager.pause(downloadError.revisionContext.userId)
         }
     }
 }

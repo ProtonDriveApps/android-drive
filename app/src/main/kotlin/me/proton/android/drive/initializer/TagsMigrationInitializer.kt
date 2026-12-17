@@ -41,13 +41,11 @@ import me.proton.core.accountmanager.presentation.onAccountReady
 import me.proton.core.accountmanager.presentation.onAccountRemoved
 import me.proton.core.domain.arch.mapSuccessValueOrNull
 import me.proton.core.drive.base.domain.coroutines.UserSupervisorIOScopes
-import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag.PHOTO
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
 import me.proton.core.drive.drivelink.download.domain.entity.NetworkType
-import me.proton.core.drive.drivelink.download.domain.usecase.Download
+import me.proton.core.drive.drivelink.download.domain.usecase.DownloadActiveRevision
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.drivePhotosTagsMigrationDisabled
 import me.proton.core.drive.feature.flag.domain.extension.on
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlagFlow
@@ -124,8 +122,8 @@ class TagsMigrationInitializer : Initializer<Unit> {
                         .onEach { fileId ->
                             coRunCatching {
                                 CoreLogger.d(PHOTO, "Starting download for ${fileId.id.logId()}")
-                                download(
-                                    driveLink = getDriveLink(fileId).toResult().getOrThrow(),
+                                downloadActiveRevision(
+                                    fileId = fileId,
                                     retryable = true,
                                     networkType = NetworkType.UNMETERED,
                                 ).getOrThrow()
@@ -182,11 +180,10 @@ class TagsMigrationInitializer : Initializer<Unit> {
         val getLatestTagsMigrationFile: GetLatestTagsMigrationFile
         val getTagsMigrationDownloadedFile: GetTagsMigrationDownloadedFile
         val getOldestActiveVolume: GetOldestActiveVolume
-        val getDriveLink: GetDriveLink
         val continueTagsMigrationAfterDownload: ContinueTagsMigrationAfterDownload
         val startTagsMigration: StartTagsMigration
         val stopTagsMigration: StopTagsMigration
         val getFeatureFlagFlow: GetFeatureFlagFlow
-        val download: Download
+        val downloadActiveRevision: DownloadActiveRevision
     }
 }

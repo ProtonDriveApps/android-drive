@@ -25,6 +25,7 @@ fun UploadFileDescription.toUploadBulkUriStringEntity(uploadBulkId: Long) =
     UploadBulkUriStringEntity(
         uploadBulkId = uploadBulkId,
         uri = uri,
+        permissionUri = permissionUriString,
         name = properties?.name,
         mimeType = properties?.mimeType,
         size = properties?.size?.value,

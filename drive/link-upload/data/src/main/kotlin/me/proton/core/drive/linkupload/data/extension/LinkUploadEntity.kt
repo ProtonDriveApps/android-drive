@@ -49,6 +49,7 @@ fun LinkUploadEntity.toUploadFileLink() =
         size = size?.bytes,
         lastModified = lastModified?.let { TimestampMs(lastModified) },
         uriString = uri,
+        permissionUriString = permissionUri,
         shouldDeleteSourceUri = shouldDeleteSourceUri,
         mediaResolution = takeIf { mediaResolutionWidth != null && mediaResolutionHeight != null }?.let {
             MediaResolution(

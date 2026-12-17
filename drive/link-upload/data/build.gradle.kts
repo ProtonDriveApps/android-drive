@@ -28,9 +28,12 @@ driveModule(
     hilt = true,
     room = true,
     buildConfig = true,
+    socialTest = true,
 ) {
     api(project(":drive:link:data"))
     api(project(":drive:link-upload:domain"))
     api(project(":drive:share:data"))
     implementation(project(":drive:volume:data"))
+    testImplementation(project(":drive:db-test"))
+    testImplementation(project(":drive:db"))
 }

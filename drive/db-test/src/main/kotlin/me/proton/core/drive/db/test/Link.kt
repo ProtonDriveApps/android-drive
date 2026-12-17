@@ -18,7 +18,6 @@
 
 package me.proton.core.drive.db.test
 
-import me.proton.android.drive.db.DriveDatabase
 import me.proton.core.account.data.entity.AccountEntity
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.link.data.api.entity.LinkDto
@@ -38,7 +37,7 @@ import me.proton.core.drive.volume.data.db.VolumeEntity
 import me.proton.core.user.data.entity.UserEntity
 
 data class FolderContext(
-    val db: DriveDatabase,
+    val db: TestDatabase,
     val user: UserEntity,
     val account: AccountEntity,
     val volume: VolumeEntity,
@@ -48,7 +47,7 @@ data class FolderContext(
 ) : BaseContext()
 
 data class FileContext(
-    val db: DriveDatabase,
+    val db: TestDatabase,
     val user: UserEntity,
     val account: AccountEntity,
     val volume: VolumeEntity,
@@ -59,7 +58,7 @@ data class FileContext(
 ) : BaseContext()
 
 data class AlbumContext(
-    val db: DriveDatabase,
+    val db: TestDatabase,
     val user: UserEntity,
     val account: AccountEntity,
     val volume: VolumeEntity,
@@ -90,8 +89,8 @@ suspend fun ShareContext.folder(
     properties: LinkFolderPropertiesEntity,
     block: suspend FolderContext.() -> Unit,
 ) {
-    db.driveLinkDao.insertOrUpdate(link)
-    db.driveLinkDao.insertOrUpdate(properties)
+    db.driveDatabase.driveLinkDao.insertOrUpdate(link)
+    db.driveDatabase.driveLinkDao.insertOrUpdate(properties)
     FolderContext(db, user, account, volume, share, link).block()
 }
 
@@ -120,8 +119,8 @@ suspend fun FolderContext.folder(
     ),
     block: suspend FolderContext.() -> Unit,
 ): FolderId {
-    db.driveLinkDao.insertOrUpdate(link)
-    db.driveLinkDao.insertOrUpdate(properties)
+    db.driveDatabase.driveLinkDao.insertOrUpdate(link)
+    db.driveDatabase.driveLinkDao.insertOrUpdate(properties)
     FolderContext(db, user, account, volume, share, link, this.link).block()
     return FolderId(ShareId(user.userId, share.id), link.id)
 }
@@ -149,10 +148,10 @@ suspend fun FolderContext.file(
     tags: List<Long> = emptyList(),
     block: suspend FileContext.() -> Unit = {},
 ): FileId {
-    db.driveLinkDao.insertOrUpdate(link)
-    db.driveLinkDao.insertOrUpdate(properties)
+    db.driveDatabase.driveLinkDao.insertOrUpdate(link)
+    db.driveDatabase.driveLinkDao.insertOrUpdate(properties)
     if (share.type == ShareDto.TYPE_PHOTO) {
-        db.photoListingDao.insertOrUpdate(
+        db.driveDatabase.photoListingDao.insertOrUpdate(
             PhotoListingEntity(
                 userId = user.userId,
                 volumeId = volume.id,
@@ -164,7 +163,7 @@ suspend fun FolderContext.file(
             )
         )
     }
-    db.driveLinkDao.insertTags(*tags.map { tag ->
+    db.driveDatabase.driveLinkDao.insertTags(*tags.map { tag ->
         LinkTagEntity(userId, share.id, link.id, tag)
     }.toTypedArray())
     FileContext(
@@ -232,8 +231,8 @@ suspend fun FolderContext.album(
     ),
     block: suspend AlbumContext.() -> Unit,
 ): AlbumId {
-    db.driveLinkDao.insertOrUpdate(link)
-    db.driveLinkDao.insertOrUpdate(properties)
+    db.driveDatabase.driveLinkDao.insertOrUpdate(link)
+    db.driveDatabase.driveLinkDao.insertOrUpdate(properties)
     AlbumContext(db, user, account, volume, share, link, this.link).block()
     return AlbumId(ShareId(user.userId, share.id), link.id)
 }

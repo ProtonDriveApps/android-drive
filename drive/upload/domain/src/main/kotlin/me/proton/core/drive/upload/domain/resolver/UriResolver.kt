@@ -33,7 +33,9 @@ interface UriResolver {
     suspend fun getLastModified(uriString: String): TimestampMs?
     suspend fun getUriInfo(uriString: String): UriInfo?
     suspend fun getParentName(uriString: String): String?
+    suspend fun acquire(uriString: String) { /* do nothing */ }
     suspend fun release(uriString: String) { /* do nothing */ }
+    suspend fun permissionUriString(uriString: String): String? = null
 
     data class UriInfo(
         val name: String?,

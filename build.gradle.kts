@@ -25,15 +25,8 @@ buildscript {
         }
         google()
         mavenCentral()
-        // R8 releases repo: needed to override the R8 bundled with AGP (see classpath below).
-        maven("https://storage.googleapis.com/r8-releases/raw")
     }
     dependencies {
-        // AGP 8.9.1 bundles R8 8.9.32, which is too old to parse Kotlin 2.2 metadata and fails
-        // dexing (D8) with "error occurred when parsing kotlin metadata". Kotlin 2.2 requires
-        // R8 >= 8.10.21. See https://developer.android.com/studio/build/kotlin-d8-r8-versions
-        // TODO: remove this override once AGP is upgraded to a version bundling R8 >= 8.10.21.
-        classpath("com.android.tools:r8:8.10.21")
         classpath(libs.gradle.plugin.android)
         classpath(libs.gradle.plugin.kotlin)
         classpath(libs.gradle.plugin.hilt.android)
@@ -83,6 +76,7 @@ subprojects {
     configurations.all {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-android-extensions-runtime")
     }
+    loadByteBuddyAgentAtStartup()
     // Robolectric downloads its android-all jars itself at test time, from Maven Central unless
     // told otherwise; CI points it at an internal mirror.
     providers.environmentVariable("ROBOLECTRIC_DEPENDENCY_REPO_URL").orNull?.let { repoUrl ->
@@ -97,10 +91,11 @@ tasks.register("clean", Delete::class) {
 }
 
 tasks.register("deleteTest", Delete::class) {
-    delete(rootProject.files("screenshot-tests"))
+    delete(rootProject.files("screenshot-tests", "buildSrc/src/test"))
 }
 
 plugins {
+    id("me.proton.drive.unit-test-coverage")
     alias(libs.plugins.proton.detekt)
     alias(libs.plugins.paparazzi) apply false
 }
@@ -114,4 +109,8 @@ afterEvaluate {
             autoCorrect = false
         }
     }
+}
+
+tasks.matching { it.name == "convertToGitlabFormat" }.configureEach {
+    notCompatibleWithConfigurationCache("Proton detekt plugin 1.3.1 reads Task.project when the task runs")
 }

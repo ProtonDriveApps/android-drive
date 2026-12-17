@@ -17,30 +17,37 @@
  */
 package me.proton.core.drive.linkoffline.data.repository
 
-import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.link.domain.extension.userId
+import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.base.data.db.DatabaseLimits.MAX_VARIABLE_NUMBER
+import me.proton.core.drive.link.domain.extension.linkId
 import me.proton.core.drive.linkoffline.data.db.LinkOfflineDao
-import me.proton.core.drive.linkoffline.data.db.LinkOfflineEntity
 import me.proton.core.drive.linkoffline.domain.repository.LinkOfflineRepository
+import me.proton.core.drive.volume.domain.extension.volumeId
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class LinkOfflineRepositoryImpl @Inject constructor(
     private val db: LinkOfflineDao,
 ) : LinkOfflineRepository {
 
-    override suspend fun isMarkedOffline(linkId: LinkId): Boolean =
-        db.hasLinkOfflineEntity(linkId.userId, linkId.shareId.id, linkId.id)
+    override suspend fun isMarkedOffline(userId: UserId, nodeUid: NodeUid): Boolean =
+        db.hasLinkOfflineEntity(userId, nodeUid.volumeId.id, nodeUid.linkId)
 
-    override suspend fun isAnyMarkedOffline(linkIds: Set<LinkId>): Boolean =
-        db.hasAnyLinkOfflineEntity(linkIds)
+    override suspend fun isAnyMarkedOffline(userId: UserId, nodeUids: Set<NodeUid>): Boolean =
+        db.hasAnyLinkOfflineEntity(userId, nodeUids)
 
-    override suspend fun addOffline(linkId: LinkId) =
-        db.insertOrIgnore(LinkOfflineEntity(linkId.userId, linkId.shareId.id, linkId.id))
+    override suspend fun addOffline(userId: UserId, nodeUid: NodeUid) =
+        db.insertOrIgnore(userId, nodeUid)
 
-    override suspend fun removeOffline(linkId: LinkId) =
-        db.delete(LinkOfflineEntity(linkId.userId, linkId.shareId.id, linkId.id))
+    override suspend fun removeOffline(userId: UserId, nodeUid: NodeUid) =
+        db.delete(userId, nodeUid.volumeId.id, nodeUid.linkId)
 
-    override suspend fun isPartOfAnOfflineAlbum(fileId: FileId): Boolean =
-        db.isPartOfAnOfflineAlbum(fileId.userId, fileId.shareId.id, fileId.id)
+    override suspend fun removeOffline(userId: UserId, nodeUids: List<NodeUid>) = nodeUids
+        .groupBy({ nodeUid -> nodeUid.volumeId.id }) { nodeUid -> nodeUid.linkId }
+        .forEach { (volumeId, linkIds) ->
+            linkIds.chunked(MAX_VARIABLE_NUMBER).forEach { chunk -> db.deleteOffline(userId, volumeId, chunk) }
+        }
+
+    override suspend fun isPartOfAnOfflineAlbum(userId: UserId, nodeUid: NodeUid): Boolean =
+        db.isPartOfAnOfflineAlbum(userId, nodeUid.volumeId.id, nodeUid.linkId)
 }

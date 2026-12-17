@@ -41,6 +41,7 @@ import me.proton.core.drive.base.data.db.Column.NAME
 import me.proton.core.drive.base.data.db.Column.NETWORK_TYPE_PROVIDER_TYPE
 import me.proton.core.drive.base.data.db.Column.ORIENTATION
 import me.proton.core.drive.base.data.db.Column.PARENT_ID
+import me.proton.core.drive.base.data.db.Column.PERMISSION_URI
 import me.proton.core.drive.base.data.db.Column.PRIORITY
 import me.proton.core.drive.base.data.db.Column.SHARE_ID
 import me.proton.core.drive.base.data.db.Column.SHOULD_ANNOUNCE_EVENT
@@ -73,6 +74,7 @@ import me.proton.core.drive.linkupload.domain.entity.UploadState
         Index(value = [LINK_ID]),
         Index(value = [PARENT_ID]),
         Index(value = [URI]),
+        Index(value = [PERMISSION_URI]),
         Index(value = [USER_ID, SHARE_ID, PARENT_ID]),
     ]
 )
@@ -104,6 +106,8 @@ data class LinkUploadEntity(
     val lastModified: Long? = null,
     @ColumnInfo(name = URI, defaultValue = "NULL")
     val uri: String? = null,
+    @ColumnInfo(name = PERMISSION_URI, defaultValue = "NULL")
+    val permissionUri: String? = null,
     @ColumnInfo(name = SHOULD_DELETE_SOURCE_URI, defaultValue = "false")
     val shouldDeleteSourceUri: Boolean = false,
     @ColumnInfo(name = MEDIA_RESOLUTION_WIDTH, defaultValue = "NULL")

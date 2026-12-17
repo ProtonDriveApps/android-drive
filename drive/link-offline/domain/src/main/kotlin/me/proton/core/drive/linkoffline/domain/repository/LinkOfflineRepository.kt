@@ -17,33 +17,35 @@
  */
 package me.proton.core.drive.linkoffline.domain.repository
 
-import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.entity.LinkId
+import me.proton.core.domain.entity.UserId
+import me.proton.drive.sdk.entity.NodeUid
 
 interface LinkOfflineRepository {
 
     /**
-     * Check if given link is marked as offline
+     * Check if given node is marked as offline
      */
-    suspend fun isMarkedOffline(linkId: LinkId): Boolean
+    suspend fun isMarkedOffline(userId: UserId, nodeUid: NodeUid): Boolean
 
     /**
-     * Check if any from the given link set is marked as offline
+     * Check if any from the given node set is marked as offline
      */
-    suspend fun isAnyMarkedOffline(linkIds: Set<LinkId>): Boolean
+    suspend fun isAnyMarkedOffline(userId: UserId, nodeUids: Set<NodeUid>): Boolean
 
     /**
-     * Mark given link as offline
+     * Mark given node as offline
      */
-    suspend fun addOffline(linkId: LinkId)
+    suspend fun addOffline(userId: UserId, nodeUid: NodeUid)
 
     /**
-     * Unmarked given link as offline
+     * Unmarked given node as offline
      */
-    suspend fun removeOffline(linkId: LinkId)
+    suspend fun removeOffline(userId: UserId, nodeUid: NodeUid)
+
+    suspend fun removeOffline(userId: UserId, nodeUids: List<NodeUid>)
 
     /**
      * Check if given file is part of an offline album
      */
-    suspend fun isPartOfAnOfflineAlbum(fileId: FileId): Boolean
+    suspend fun isPartOfAnOfflineAlbum(userId: UserId, nodeUid: NodeUid): Boolean
 }

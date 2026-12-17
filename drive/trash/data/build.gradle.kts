@@ -27,9 +27,10 @@ android {
 driveModule(
     hilt = true,
     room = true,
-    serialization = true,
     workManager = true,
     i18n = true,
+    socialTest = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:base:data"))
     api(project(":drive:link:data"))
@@ -40,7 +41,4 @@ driveModule(
     implementation(project(":drive:event-manager:base:domain"))
     implementation(project(":drive:event-manager:domain"))
     implementation(libs.androidx.lifecycle.livedata.ktx)
-    implementation(libs.retrofit)
-
-    testImplementation(project(":drive:test"))
 }

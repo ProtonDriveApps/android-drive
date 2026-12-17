@@ -40,6 +40,7 @@ import io.sentry.SentryEvent
 object PiiScrubber {
 
     private const val REDACTED = "<redacted>"
+    private const val IMAGE_PROXY_PATH = "core/v4/images"
     private const val REDACTED_PROTON_EMAIL = "<redacted_proton_email>"
     private const val REDACTED_EXTERNAL_EMAIL = "<redacted_external_email>"
 
@@ -101,10 +102,34 @@ object PiiScrubber {
     )
 
     /**
+     * The image URL in a request to Proton's image proxy (`core/v4/images?Url=…`): it tells which
+     * image hosts a user's file links to. Core's request and response lines (every build) and the
+     * debug and alpha network logs print full request URLs (see [scrubImageProxyUrl]). Keeps the
+     * key, redacts the (percent-encoded) value.
+     */
+    private val IMAGE_PROXY_URL = Regex("""(?i)([?&]Url=)[^\s&"')]+""")
+
+    /**
+     * Core's log line for an API error of the image proxy (it names `core/v4/images`): the
+     * server's error message, details and body can repeat the image URL or its host, so the line
+     * is redacted from its first `error=` to its end. The HTTP status and the Proton error code
+     * before it are kept.
+     */
+    private val IMAGE_PROXY_ERROR = Regex("""(?im)^(?=.*core/v4/images)(.*?\berror=).*$""")
+
+    private val ERROR_KEY = Regex("""(?i)\berror=""")
+
+    /**
      * Absolute paths and content URIs that embed user filenames (customer
      * content). Internal app paths under `/data/data` are left alone.
      */
     private val CONTENT_URI = Regex("""content://[^\s"')]+""")
+
+    /** Picked folder path, mid-uri so [redactFilename] cannot reach it. */
+    private val TREE_SEGMENT = Regex("""/tree/[^/\s"')]+""")
+
+    /** Document id, also mid-uri in a `/document/<id>/children` query. */
+    private val DOCUMENT_SEGMENT = Regex("""/document/[^/\s"')]+""")
     private val STORAGE_PATH = Regex("""/(?:storage/emulated/\d+|sdcard|mnt/sdcard)/[^\s"')]+""")
 
     private val WRAPPED_SECRET =
@@ -122,6 +147,31 @@ object PiiScrubber {
 
     private val GOOGLE_ORDER_ID = Regex("""\bGPA\.[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{5}(?:\.\.[0-9]++)?""")
 
+    /**
+     * Redacts a whole log message that names the image proxy (`core/v4/images`) from its first
+     * `error=` to its end, line breaks included: Core prints the server's error text before the
+     * request URL, so the per-line rule of [scrubText] cannot reach it when that text spans lines.
+     * Used on each message before it reaches the in-app log (`UserLogger`) and Timber (`DriveLogger`);
+     * other messages are returned unchanged. A throwable's stack trace is not cut.
+     */
+    fun scrubImageProxyError(message: String): String {
+        if (!message.contains(IMAGE_PROXY_PATH, ignoreCase = true)) return message
+        val error = ERROR_KEY.find(message) ?: return message
+        return message.substring(0, error.range.last + 1) + REDACTED
+    }
+
+    /**
+     * Redacts the image URL in a log message that names the image proxy (`core/v4/images`), as
+     * [scrubText] does for error reports: Core's request and response lines (every build) and
+     * OkHttp's (debug and alpha) carry the full request URL. Used on each message before it reaches
+     * Timber (`DriveLogger`), so the messages in logcat and the debug log file do not hold it; other
+     * messages are returned unchanged. A throwable's stack trace is not scrubbed.
+     */
+    fun scrubImageProxyUrl(message: String): String {
+        if (!message.contains(IMAGE_PROXY_PATH, ignoreCase = true)) return message
+        return message.replace(IMAGE_PROXY_URL) { "${it.groupValues[1]}$REDACTED" }
+    }
+
     /** Redact PII / secrets from a free-text string. Safe to call on any log line. */
     fun scrubText(text: String): String =
         text
@@ -134,10 +184,12 @@ object PiiScrubber {
             .replace(GOOGLE_ORDER_ID, REDACTED)
             .replace(PAYMENT_TOKEN_PATH) { "${it.groupValues[1]}$REDACTED" }
             .replace(URL_TOKEN) { "${it.groupValues[1]}$REDACTED" }
+            .replace(IMAGE_PROXY_URL) { "${it.groupValues[1]}$REDACTED" }
+            .replace(IMAGE_PROXY_ERROR) { "${it.groupValues[1]}$REDACTED" }
             .replace(PERSONAL_FIELD) { "${it.groupValues[1]}${it.groupValues[2]}$REDACTED${it.groupValues[2]}" }
             .replace(LABEL_PATH_FIELD) { "${it.groupValues[1]}${it.groupValues[2]}$REDACTED${it.groupValues[2]}" }
             .replace(EMAIL) { redactEmail(it.value) }
-            .replace(CONTENT_URI) { redactFilename(it.value) }
+            .replace(CONTENT_URI) { redactContentUri(it.value) }
             .replace(STORAGE_PATH) { redactFilename(it.value) }
 
     /** Proton account email vs external contact email — different token, no value kept. */
@@ -146,6 +198,12 @@ object PiiScrubber {
         val isProton = PROTON_EMAIL_DOMAINS.any { domain == it || domain.endsWith(".$it") }
         return if (isProton) REDACTED_PROTON_EMAIL else REDACTED_EXTERNAL_EMAIL
     }
+
+    /** Keep the authority, redact the folder path and filename. */
+    private fun redactContentUri(uri: String): String =
+        redactFilename(uri)
+            .replace(TREE_SEGMENT, "/tree/$REDACTED")
+            .replace(DOCUMENT_SEGMENT, "/document/$REDACTED")
 
     /** Keep the directory (useful for debugging), redact only the filename (customer content). */
     private fun redactFilename(path: String): String {

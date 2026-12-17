@@ -17,7 +17,6 @@
  */
 plugins {
     id("com.android.library")
-    id("kotlin-android")
 }
 
 android {
@@ -31,8 +30,24 @@ android {
 driveModule(
     room = true,
 ) {
-    api(project(":drive:db"))
-    api(libs.androidx.test.core.ktx)
+    implementation(project(":drive:db"))
+    api(libs.core.account.data)
+    api(libs.core.contact.data)
+    api(libs.core.key.data) {
+        isTransitive = false
+    }
+    api(libs.core.user.data) {
+        exclude("me.proton.core", "key-data")
+        exclude("me.proton.core", "payment-domain")
+    }
+    api(project(":drive:entitlement:data"))
+    api(project(":drive:link:data"))
+    api(project(":drive:link-download:data"))
+    api(project(":drive:photo:data"))
+    api(project(":drive:share:data"))
+    api(project(":drive:share-user:data"))
+    api(project(":drive:volume:data"))
+    implementation(libs.androidx.test.core.ktx)
     api(libs.junit) {
         exclude("org.hamcrest", "hamcrest-core")
         exclude("org.hamcrest", "hamcrest-library")

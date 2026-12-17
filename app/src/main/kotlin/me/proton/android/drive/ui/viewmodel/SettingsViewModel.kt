@@ -27,13 +27,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.proton.android.drive.BuildConfig
 import me.proton.android.drive.extension.getDefaultMessage
 import me.proton.android.drive.extension.log
@@ -48,7 +53,9 @@ import me.proton.core.drive.base.domain.log.LogTag.VIEW_MODEL
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
 import me.proton.core.drive.base.domain.usecase.ClearCacheFolder
+import me.proton.core.drive.base.domain.usecase.GetCacheFolderSize
 import me.proton.core.drive.base.domain.usecase.SignOutAndResetEnvironment
+import me.proton.core.drive.base.domain.util.CacheFolderLock
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag
@@ -62,19 +69,31 @@ import me.proton.core.drive.settings.presentation.event.DebugSettingsViewEvent
 import me.proton.core.drive.settings.presentation.event.SettingsViewEvent
 import me.proton.core.drive.settings.presentation.state.DebugSettingsViewState
 import me.proton.core.drive.settings.presentation.state.LegalLink
+import me.proton.core.drive.settings.presentation.state.LocalCacheSize
 import me.proton.core.drive.settings.presentation.state.SettingsViewState
 import me.proton.drive.android.settings.domain.entity.ThemeStyle
 import me.proton.drive.android.settings.domain.usecase.GetThemeStyle
 import me.proton.drive.android.settings.domain.usecase.UpdateThemeStyle
 import javax.inject.Inject
 import kotlin.system.exitProcess
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidMarkdownPreview
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.remote.image.domain.usecase.GetLoadRemoteImagesAutomaticallyFlow
+import me.proton.core.drive.remote.image.domain.usecase.SetLoadRemoteImagesAutomatically
 import me.proton.core.drive.base.domain.extension.combine as baseCombine
 import me.proton.core.drive.i18n.R as I18N
 import me.proton.core.presentation.R as CorePresentation
 
 @HiltViewModel
 @Suppress("StaticFieldLeak", "LongParameterList")
+@OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val debugSettings: DebugSettings,
@@ -86,12 +105,16 @@ class SettingsViewModel @Inject constructor(
     getAutoLockDuration: GetAutoLockDuration,
     private val hasEnableAppLockTimestamp: HasEnableAppLockTimestamp,
     private val clearCacheFolder: ClearCacheFolder,
+    private val getCacheFolderSize: GetCacheFolderSize,
+    private val cacheFolderLock: CacheFolderLock,
     private val signOutAndResetEnvironment: SignOutAndResetEnvironment,
     private val broadcastMessages: BroadcastMessages,
     private val configurationProvider: ConfigurationProvider,
     private val sendDebugLog: SendDebugLog,
     getFeatureFlagFlow: GetFeatureFlagFlow,
     isPhotosEnabled: IsPhotosEnabled,
+    getLoadRemoteImagesAutomaticallyFlow: GetLoadRemoteImagesAutomaticallyFlow,
+    private val setLoadRemoteImagesAutomatically: SetLoadRemoteImagesAutomatically,
 ) : ViewModel(), UserViewModel by UserViewModel(savedStateHandle) {
 
     private val _errorMessage = MutableSharedFlow<String>()
@@ -100,6 +123,18 @@ class SettingsViewModel @Inject constructor(
         featureFlagId = driveAndroidUserLogDisabled(userId),
         emitNotFoundInitially = false,
     ).stateIn(viewModelScope, SharingStarted.Eagerly, FeatureFlag(driveAndroidUserLogDisabled(userId), NOT_FOUND))
+
+    private val cacheFolderSize = MutableStateFlow<LocalCacheSize>(LocalCacheSize.Calculating)
+    private var cacheFolderSizeJob: Job? = null
+
+    /** The Markdown preview's remote image setting, `null` (hidden) while the preview is off. */
+    private val loadRemoteImagesAutomatically: Flow<Boolean?> = getFeatureFlagFlow(
+        driveAndroidMarkdownPreview(userId),
+    ).map { featureFlag -> featureFlag.on }
+        .distinctUntilChanged()
+        .flatMapLatest { isMarkdownPreviewEnabled ->
+            if (isMarkdownPreviewEnabled) getLoadRemoteImagesAutomaticallyFlow(userId) else flowOf(null)
+        }
 
     private val debugSettingsViewEvent = object : DebugSettingsViewEvent {
         override val onUpdateAppVersionHeader = { header: String -> debugSettings.appVersionHeader = header }
@@ -160,6 +195,12 @@ class SettingsViewModel @Inject constructor(
         override val onToggleSendPhotoTagsInCommit = { sendPhotoTagsInCommit: Boolean ->
             debugSettings.sendPhotoTagsInCommit = sendPhotoTagsInCommit
         }
+        override val onUpdateThumbnailBatchTimeout = { thumbnailBatchTimeout: String ->
+            val millis = thumbnailBatchTimeout.toLongOrNull()
+            if (millis != null && millis > 0) {
+                debugSettings.thumbnailBatchTimeout = millis.milliseconds
+            }
+        }
     }
 
     private val debugSettingsFlow = baseCombine(debugSettings.baseUrlFlow,
@@ -171,6 +212,7 @@ class SettingsViewModel @Inject constructor(
         debugSettings.featureFlagFreshDurationFlow,
         debugSettings.useVerifierFlow,
         debugSettings.sendPhotoTagsInCommitFlow,
+        debugSettings.thumbnailBatchTimeoutFlow
     ) {
             baseUrl,
             host,
@@ -180,7 +222,8 @@ class SettingsViewModel @Inject constructor(
             allowBackupDeletedFilesEnabled,
             featureFlagFreshDuration,
             useVerifier,
-            sendPhotoTagsInCommit
+            sendPhotoTagsInCommit,
+            thumbnailBatchTimeout
         ->
         getDebugSettings(
             host = host,
@@ -192,6 +235,7 @@ class SettingsViewModel @Inject constructor(
             featureFlagFreshDuration = featureFlagFreshDuration.toString(),
             useVerifier = useVerifier,
             sendPhotoTagsInCommit = sendPhotoTagsInCommit,
+            thumbnailBatchTimeout = thumbnailBatchTimeout.toString()
         )
     }
 
@@ -203,7 +247,19 @@ class SettingsViewModel @Inject constructor(
         isPhotosEnabled(userId),
         getDefaultEnabledDynamicHomeTab(userId),
         userLogKillSwitch,
-    ) {  debugSettings, themeStyle, enabled, autoLockDuration, isBackupEnabled, dynamicHomeTab, userLogKillSwitch ->
+        cacheFolderSize.onStart { updateCacheFolderSize() },
+        loadRemoteImagesAutomatically,
+    ) {
+            debugSettings,
+            themeStyle,
+            enabled,
+            autoLockDuration,
+            isBackupEnabled,
+            dynamicHomeTab,
+            userLogKillSwitch,
+            cacheFolderSize,
+            loadRemoteImagesAutomatically,
+        ->
         SettingsViewState(
             navigationIcon = CorePresentation.drawable.ic_arrow_back,
             navigationContentDescription = context.getString(I18N.string.common_back_action),
@@ -229,6 +285,8 @@ class SettingsViewModel @Inject constructor(
             photosBackupSubtitleResId = getPhotosBackupSubtitleResId(isBackupEnabled),
             defaultHomeTabResId = dynamicHomeTab.titleResId,
             isLogSettingVisible = userLogKillSwitch.off,
+            localCacheSize = cacheFolderSize,
+            loadRemoteImagesAutomatically = loadRemoteImagesAutomatically,
         )
     }.shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
 
@@ -267,8 +325,12 @@ class SettingsViewModel @Inject constructor(
             navigateToAutoLockDurations()
         },
         onClearLocalCache = {
+            cacheFolderSizeJob?.cancel()
+            cacheFolderSize.value = LocalCacheSize.Calculating
             viewModelScope.launch {
-                clearCacheFolder()
+                // Once tapped, the clear and its message happen even if Settings is closed meanwhile:
+                // withContext(NonCancellable) keeps the dispatcher, so it is not cancelled on exit either.
+                withContext(NonCancellable) { cacheFolderLock.withLock { clearCacheFolder() } }
                     .onSuccess {
                         broadcastMessages(
                             userId = userId,
@@ -284,6 +346,7 @@ class SettingsViewModel @Inject constructor(
                             type = BroadcastMessage.Type.ERROR,
                         )
                     }
+                updateCacheFolderSize()
             }
         },
         onPhotosBackup = {
@@ -294,8 +357,36 @@ class SettingsViewModel @Inject constructor(
         },
         onShowLog = {
             navigateToLog()
-        }
+        },
+        onLoadRemoteImagesAutomatically = ::onLoadRemoteImagesAutomatically,
     )
+
+    private fun updateCacheFolderSize() {
+        cacheFolderSizeJob?.cancel()
+        cacheFolderSize.value = LocalCacheSize.Calculating
+        cacheFolderSizeJob = viewModelScope.launch {
+            cacheFolderSize.value = cacheFolderLock.withLock { getCacheFolderSize() }.fold(
+                onSuccess = { size -> LocalCacheSize.Known(size) },
+                onFailure = { error ->
+                    error.log(VIEW_MODEL, "Failed to get cache folder size")
+                    LocalCacheSize.Unknown
+                }
+            )
+        }
+    }
+
+    private fun onLoadRemoteImagesAutomatically(value: Boolean) {
+        viewModelScope.launch {
+            setLoadRemoteImagesAutomatically(userId, value).onFailure { error ->
+                error.log(VIEW_MODEL, "Failed to update the remote image setting")
+                broadcastMessages(
+                    userId = userId,
+                    message = error.getDefaultMessage(context, configurationProvider.useExceptionMessage),
+                    type = BroadcastMessage.Type.ERROR,
+                )
+            }
+        }
+    }
 
     private suspend fun getAppAccessSubtitleResId(isAppLockEnabled: Boolean): Int = when {
         isAppLockEnabled -> I18N.string.app_lock_option_system
@@ -333,6 +424,7 @@ class SettingsViewModel @Inject constructor(
         featureFlagFreshDuration: String,
         useVerifier: Boolean,
         sendPhotoTagsInCommit: Boolean,
+        thumbnailBatchTimeout: String
     ): DebugSettingsStateAndEvent? =
         (BuildConfig.DEBUG || BuildConfig.FLAVOR == BuildConfig.FLAVOR_ALPHA)
             .takeIf { isDebug -> isDebug }
@@ -348,6 +440,7 @@ class SettingsViewModel @Inject constructor(
                         featureFlagFreshDuration = featureFlagFreshDuration,
                         useVerifier = useVerifier,
                         sendPhotoTagsInCommit = sendPhotoTagsInCommit,
+                        thumbnailBatchTimeout = thumbnailBatchTimeout
                     ),
                     viewEvent = debugSettingsViewEvent
                 )

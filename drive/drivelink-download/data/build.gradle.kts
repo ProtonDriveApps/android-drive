@@ -51,4 +51,5 @@ driveModule(
     implementation(libs.core.presentation)
 
     testImplementation(testFixtures(project(":drive:files:presentation")))
+    testImplementation(project(":drive:db"))
 }

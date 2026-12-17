@@ -20,13 +20,13 @@
   <!-- tag(q1campaign) -->
   <string name="promo_storage_title">1TBストレージ：現在のプランの200倍</string>
   <!-- tag(q1campaign) -->
-  <string name="promo_claim_offer_button">Claim offer</string>
+  <string name="promo_claim_offer_button">オファーを受ける</string>
   <!-- tag(q1campaign)
         Variable %1$s is price per month
         Example:
             "only $6.99"
     -->
-  <string name="promo_offer_per_month_details">only %1$s</string>
+  <string name="promo_offer_per_month_details">たったの%1$s</string>
   <!-- tag(q4campaign2026) Side menu item and badge title for the Black Friday 2026 promo -->
   <string name="promo_black_friday_2026_special_offer_title">ブラックフライデー</string>
   <!-- tag(q4campaign2026) Content description of the header image, which shows the discount, the campaign name and its tagline -->

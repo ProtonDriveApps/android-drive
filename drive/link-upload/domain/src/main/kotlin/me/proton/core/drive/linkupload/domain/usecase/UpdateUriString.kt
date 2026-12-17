@@ -28,15 +28,22 @@ class UpdateUriString @Inject constructor(
     suspend operator fun invoke(
         uploadFileLinkId: Long,
         uriString: String,
+        permissionUri: String?,
     ): Result<UploadFileLink> = getUploadFileLinkAfterOperation(uploadFileLinkId) {
-        linkUploadRepository.updateUploadFileLinkUri(uploadFileLinkId, uriString)
+        linkUploadRepository.updateUploadFileLinkUri(uploadFileLinkId, uriString, permissionUri)
     }
 
     suspend operator fun invoke(
         uploadFileLinkId: Long,
         uriString: String,
+        permissionUri: String?,
         shouldDeleteSourceUri: Boolean,
     ): Result<UploadFileLink> = getUploadFileLinkAfterOperation(uploadFileLinkId) {
-        linkUploadRepository.updateUploadFileLinkUri(uploadFileLinkId, uriString, shouldDeleteSourceUri)
+        linkUploadRepository.updateUploadFileLinkUri(
+            uploadFileLinkId = uploadFileLinkId,
+            uriString = uriString,
+            permissionUri = permissionUri,
+            shouldDeleteSourceUri = shouldDeleteSourceUri,
+        )
     }
 }

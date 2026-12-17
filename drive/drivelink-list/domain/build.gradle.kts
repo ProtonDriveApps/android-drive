@@ -28,5 +28,5 @@ driveModule(hilt = true) {
     api(project(":drive:folder:domain"))
     api(project(":drive:drivelink:domain"))
     api(project(":drive:drivelink-paged:domain"))
-    api(project(":drive:drivelink-sorting"))
+    api(project(":drive:drivelink-sorting:domain"))
 }

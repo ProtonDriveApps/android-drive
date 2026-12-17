@@ -34,14 +34,18 @@ import me.proton.core.drive.backup.data.worker.WorkerKeys.KEY_SHARE_ID
 import me.proton.core.drive.backup.data.worker.WorkerKeys.KEY_TIMESTAMP
 import me.proton.core.drive.backup.data.worker.WorkerKeys.KEY_UPLOAD_PRIORITY
 import me.proton.core.drive.backup.data.worker.WorkerKeys.KEY_USER_ID
+import me.proton.core.drive.backup.domain.entity.BackupError
 import me.proton.core.drive.backup.domain.entity.BackupFolder
 import me.proton.core.drive.backup.domain.usecase.AddBackupError
 import me.proton.core.drive.backup.domain.usecase.ScanFolder
+import me.proton.core.drive.backup.domain.usecase.StopBackup
+import me.proton.core.drive.base.data.extension.isRetryable
 import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.data.workmanager.addTags
 import me.proton.core.drive.base.domain.entity.TimestampS
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
 import me.proton.core.drive.base.domain.log.toBase36
+import me.proton.core.drive.key.domain.exception.BuildNodeKeyException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
@@ -54,6 +58,7 @@ class BackupScanFolderWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val scanFolder: ScanFolder,
     private val addBackupError: AddBackupError,
+    private val stopBackup: StopBackup,
 ) : CoroutineWorker(context, workerParams) {
 
     private val userId = UserId(requireNotNull(inputData.getString(KEY_USER_ID)))
@@ -76,7 +81,14 @@ class BackupScanFolderWorker @AssistedInject constructor(
             uploadPriority
         ).onFailure { error ->
             error.log(BACKUP, "Cannot scan bucket: $bucketId")
-            addBackupError(folderId, error.toBackupError(folderId))
+            // Without the folder key every sync fails the same way until the user acts
+            if (error is BuildNodeKeyException && !error.hasRetryableCause) {
+                stopBackup(folderId, BackupError.Other(retryable = false)).onFailure { stopError ->
+                    stopError.log(BACKUP, "Cannot stop backup after failing to build the folder key")
+                }
+            } else {
+                addBackupError(folderId, error.toBackupError(folderId))
+            }
             return Result.failure()
         }.onSuccess { files ->
             val min = files.minByOrNull { file -> file.date }?.date
@@ -122,3 +134,7 @@ class BackupScanFolderWorker @AssistedInject constructor(
             .build()
     }
 }
+
+// Key building wraps fetch errors more than once, e.g. GetShareKey's DataResult error
+private val Throwable.hasRetryableCause: Boolean
+    get() = generateSequence(this) { throwable -> throwable.cause }.any { throwable -> throwable.isRetryable }

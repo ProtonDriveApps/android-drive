@@ -22,8 +22,6 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.usecase.GetCacheFolder
 import me.proton.core.drive.base.domain.usecase.GetPermanentFolder
 import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.drivelink.domain.entity.DriveLink
-import me.proton.core.drive.drivelink.domain.extension.revisionUid
 import me.proton.core.drive.file.base.domain.extension.moveTo
 import me.proton.core.drive.link.domain.extension.decryptedFileName
 import me.proton.core.drive.link.domain.extension.nodeUid
@@ -38,8 +36,6 @@ class MoveFileIfExists @Inject constructor(
     private val getPermanentFolder: GetPermanentFolder,
     private val isLinkOrAnyAncestorMarkedAsOffline: IsLinkOrAnyAncestorMarkedAsOffline,
 ) {
-    suspend operator fun invoke(driveLink: DriveLink.File): Result<File> =
-        invoke(driveLink.id.userId, driveLink.revisionUid)
 
     suspend operator fun invoke(
         userId: UserId,

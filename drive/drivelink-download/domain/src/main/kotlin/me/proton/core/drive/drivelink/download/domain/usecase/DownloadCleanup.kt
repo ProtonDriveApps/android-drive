@@ -17,30 +17,31 @@
  */
 package me.proton.core.drive.drivelink.download.domain.usecase
 
-import kotlinx.coroutines.flow.flowOf
 import me.proton.core.drive.base.domain.extension.getOrNull
-import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag
+import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.usecase.GetDownloadStagingTempFolder
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadSdkManager
 import me.proton.core.drive.file.base.domain.usecase.MoveToCache
 import me.proton.core.drive.folder.domain.usecase.GetDescendants
-import me.proton.core.drive.link.domain.entity.Link
-import me.proton.core.drive.link.domain.entity.LinkId
+import me.proton.core.drive.link.domain.entity.AlbumContext
+import me.proton.core.drive.link.domain.entity.FileContext
+import me.proton.core.drive.link.domain.entity.FolderContext
+import me.proton.core.drive.link.domain.entity.NodeContext
+import me.proton.core.drive.link.domain.entity.RevisionContext
 import me.proton.core.drive.link.domain.extension.decryptedFileName
-import me.proton.core.drive.link.domain.extension.revisionUid
-import me.proton.core.drive.link.domain.extension.userId
-import me.proton.core.drive.link.domain.usecase.GetLink
+import me.proton.core.drive.link.domain.extension.linkId
+import me.proton.core.drive.link.domain.extension.revisionId
+import me.proton.core.drive.linkdownload.domain.extension.downloadStateContext
 import me.proton.core.drive.linkdownload.domain.usecase.RemoveDownloadState
 import me.proton.core.drive.linkoffline.domain.usecase.IsLinkOrAnyAncestorMarkedAsOffline
 import me.proton.core.drive.photo.domain.usecase.GetAllAlbumDirectChildren
-import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.core.drive.volume.domain.extension.volumeId
 import java.io.File
 import javax.inject.Inject
 
 class DownloadCleanup @Inject constructor(
-    private val getLink: GetLink,
     private val isLinkOrAnyAncestorMarkedAsOffline: IsLinkOrAnyAncestorMarkedAsOffline,
     private val moveToCache: MoveToCache,
     private val removeDownloadState: RemoveDownloadState,
@@ -49,83 +50,64 @@ class DownloadCleanup @Inject constructor(
     private val getDownloadStagingTempFolder: GetDownloadStagingTempFolder,
     private val downloadSdkManager: DownloadSdkManager,
 ) {
-    suspend operator fun invoke(volumeId: VolumeId, linkId: LinkId): Result<Unit> = coRunCatching {
-        cleanup(
-            volumeId = volumeId,
-            link = getLink(linkId, flowOf(false)).toResult().getOrThrow(),
-            includingDescendants = true,
-        )
+    suspend operator fun invoke(nodeContext: NodeContext): Result<Unit> = coRunCatching {
+        cleanup(nodeContext, includingDescendants = true)
     }
 
-    private suspend fun cleanup(
-        volumeId: VolumeId,
-        link: Link,
-        includingDescendants: Boolean,
-    ) {
-        if (!isLinkOrAnyAncestorMarkedAsOffline(link.id)) {
-            when (link) {
-                is Link.Folder -> folderCleanup(volumeId, link, includingDescendants)
-                is Link.File -> fileCleanup(volumeId, link)
-                is Link.Album -> albumCleanup(volumeId, link, includingDescendants)
-            }
+    private suspend fun cleanup(nodeContext: NodeContext, includingDescendants: Boolean) {
+        if (isLinkOrAnyAncestorMarkedAsOffline(nodeContext.userId, nodeContext.nodeUid)) {
+            return
+        }
+        when (nodeContext) {
+            is RevisionContext -> fileCleanup(nodeContext)
+            is FolderContext -> folderCleanup(nodeContext, includingDescendants)
+            is AlbumContext -> albumCleanup(nodeContext, includingDescendants)
+            is FileContext -> error(
+                "Cleaning up a file needs a revision, got FileContext for ${nodeContext.nodeUid.linkId.logId()}"
+            )
         }
     }
 
-    private suspend fun fileCleanup(
-        volumeId: VolumeId,
-        fileLink: Link.File,
-    ) {
-        val revisionUid = fileLink.revisionUid(volumeId)
+    private suspend fun fileCleanup(revisionContext: RevisionContext) = with(revisionContext) {
         downloadSdkManager.cancel(revisionUid)
-        removeDownloadState(fileLink)
+        removeDownloadState(revisionContext)
         File(
-            getDownloadStagingTempFolder(
-                userId = fileLink.userId,
-                revisionUid = revisionUid,
-            ),
-            fileLink.id.decryptedFileName,
+            getDownloadStagingTempFolder(userId = userId, revisionUid = revisionUid),
+            revisionUid.decryptedFileName,
         ).delete()
-
-        moveToCache(fileLink.id.userId, volumeId, fileLink.activeRevisionId)
+        moveToCache(userId, nodeUid.volumeId, revisionUid.revisionId)
     }
 
     private suspend fun folderCleanup(
-        volumeId: VolumeId,
-        folderLink: Link.Folder,
+        folderContext: FolderContext,
         includingDescendants: Boolean,
     ) {
-        removeDownloadState(folderLink)
+        removeDownloadState(folderContext.downloadStateContext)
         if (includingDescendants) {
             getDescendants(
-                folderLink = folderLink,
+                folderContext = folderContext,
                 refresh = false,
+                includeProtonCloudFiles = false,
             )
-                .onSuccess { descendants ->
-                    descendants.forEach { link ->
-                        cleanup(
-                            volumeId = volumeId,
-                            link = link,
-                            includingDescendants = false
-                        )
-                    }
+                .getOrNull(LogTag.DOWNLOAD, "Failed to get descendants to clean up")
+                ?.forEach { descendant ->
+                    cleanup(descendant, includingDescendants = false)
                 }
         }
     }
 
     private suspend fun albumCleanup(
-        volumeId: VolumeId,
-        albumLink: Link.Album,
+        albumContext: AlbumContext,
         includingDescendants: Boolean,
     ) {
-        removeDownloadState(albumLink)
+        removeDownloadState(albumContext.downloadStateContext)
         if (includingDescendants) {
-            getAllAlbumDirectChildren(volumeId, albumLink.id)
+            getAllAlbumDirectChildren(albumContext)
                 .onSuccess { children ->
-                    children.forEach { fileId ->
-                        invoke(
-                            volumeId = volumeId,
-                            linkId = fileId,
-                        ).getOrNull(LogTag.DOWNLOAD, "Failed to cleanup file $fileId")
+                    children.forEach { child ->
+                        coRunCatching {
+                            cleanup(child, includingDescendants = false)
+                        }.getOrNull(LogTag.DOWNLOAD, "Failed to cleanup ${child.nodeUid.linkId.logId()}")
                     }
                 }
         }

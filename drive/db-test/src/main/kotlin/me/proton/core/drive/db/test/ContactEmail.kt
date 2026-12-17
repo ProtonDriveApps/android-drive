@@ -40,13 +40,13 @@ suspend fun UserContext.contactEmail(
 suspend fun UserContext.contactEmail(
     contactEmailEntity: ContactEmailEntity,
 ) {
-    db.contactDao().insertOrUpdate(
+    db.driveDatabase.contactDao().insertOrUpdate(
         NullableContactEntity(
             contactId = contactEmailEntity.contactId,
             name = contactEmailEntity.name
         )
     )
-    db.contactEmailDao().insertOrUpdate(contactEmailEntity)
+    db.driveDatabase.contactEmailDao().insertOrUpdate(contactEmailEntity)
 }
 
 @Suppress("FunctionName")

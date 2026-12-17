@@ -44,7 +44,9 @@ import me.proton.core.drive.files.presentation.entry.RemoveFromAlbumFileEntry
 import me.proton.core.drive.files.presentation.entry.RemoveMeEntry
 import me.proton.core.drive.files.presentation.entry.RenameFileEntry
 import me.proton.core.drive.files.presentation.entry.SaveSharePhotoEntry
+import me.proton.core.drive.files.presentation.entry.OpenWithEntry
 import me.proton.core.drive.files.presentation.entry.SendFileEntry
+import me.proton.core.drive.linkdownload.domain.entity.DownloadState
 import me.proton.core.drive.files.presentation.entry.SetAsAlbumCoverEntry
 import me.proton.core.drive.files.presentation.entry.ShareMultiplePhotosEntry
 import me.proton.core.drive.files.presentation.entry.ShareViaInvitationsEntry
@@ -322,6 +324,20 @@ sealed class Option(
             navigateToSendFile: (fileId: FileId) -> Unit,
         ) = SendFileEntry { driveLink ->
             runAction { navigateToSendFile(driveLink.id) }
+        } as FileOptionEntry<DriveLink>
+    }
+
+    data object OpenWith : Option(
+        ApplicableQuantity.Single,
+        ApplicableTo.ANY_DOWNLOADABLE_FILE,
+        setOf(State.NOT_TRASHED) + State.ANY_SHARED,
+    ) {
+        @Suppress("UNCHECKED_CAST")
+        fun build(
+            runAction: RunAction,
+            navigateToOpenWith: (fileId: FileId) -> Unit,
+        ) = OpenWithEntry { driveLink ->
+            runAction { navigateToOpenWith(driveLink.id) }
         } as FileOptionEntry<DriveLink>
     }
 
@@ -645,6 +661,7 @@ fun Iterable<Option>.filterPermissions(
         Option.SaveSharePhoto -> permissions.isViewerOrEditorOnly
         Option.ScanDocument -> permissions.canWrite
         Option.SendFile -> permissions.canRead
+        Option.OpenWith -> permissions.canRead
         Option.SetAsAlbumCover -> permissions.isAdmin
         Option.ShareViaInvitations -> canManageSharing
         Option.ShareMultiplePhotos -> permissions.isAdmin
@@ -655,6 +672,17 @@ fun Iterable<Option>.filterPermissions(
         Option.UploadFolder -> permissions.canWrite
     }
 }
+
+/**
+ * Open with is only offered, with the feature enabled, for a file available offline: kept offline
+ * ([isKeptOffline]: itself, or through a folder or album) with its current version downloaded.
+ * Only offline copies are stored permanently; cached copies can be removed at any time.
+ */
+fun Iterable<Option>.filterOpenWith(isEnabled: Boolean, driveLink: DriveLink, isKeptOffline: Boolean) =
+    filter { option ->
+        option != Option.OpenWith ||
+            isEnabled && isKeptOffline && driveLink is DriveLink.File && driveLink.downloadState is DownloadState.Ready
+    }
 
 fun Iterable<Option>.filterProtonSheets(isEnabled: Boolean) = filter { option ->
     when (option) {

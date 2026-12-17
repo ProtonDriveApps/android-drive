@@ -17,8 +17,16 @@
  */
 
 import com.android.build.api.dsl.VariantDimension
+import org.gradle.api.Project
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
 import java.io.File
 import java.io.IOException
+import java.io.StringReader
+import java.util.Properties
 import java.util.concurrent.TimeUnit
 
 fun String.runCommand(
@@ -37,6 +45,44 @@ fun String.runCommand(
             throw IOException(error)
         }
         inputStream.bufferedReader().readText().trim()
+    }
+
+// A configuration cache input when obtained at configuration time; wired into a task input property, it is a task input.
+abstract class CommandValueSource : ValueSource<String, CommandValueSource.Parameters> {
+    interface Parameters : ValueSourceParameters {
+        val command: Property<String>
+        val workingDir: DirectoryProperty
+    }
+
+    override fun obtain(): String = parameters.command.get().runCommand(parameters.workingDir.get().asFile)
+}
+
+fun Project.commandOutput(command: String): Provider<String> =
+    providers.of(CommandValueSource::class.java) {
+        parameters.command.set(command)
+        parameters.workingDir.set(rootDir)
+    }
+
+// Coverage instrumentation costs every local app edit and unit test run; CI always reports it.
+val Project.isCoverageEnabled: Boolean
+    get() = isCoverageEnabled(
+        ci = providers.environmentVariable("CI").isPresent,
+        property = providers.gradleProperty(COVERAGE_PROPERTY).orNull,
+    )
+
+const val COVERAGE_PROPERTY = "me.proton.drive.coverage"
+
+internal fun isCoverageEnabled(ci: Boolean, property: String?) = ci || property.toBoolean()
+
+// Outside buildSrc, so a version bump does not change the build logic classpath.
+val Project.appVersionName: String
+    get() {
+        val file = layout.projectDirectory.file("app-version.properties")
+        val text = requireNotNull(providers.fileContents(file).asText.orNull) { "$file not found" }
+        val versionName = Properties().apply { load(StringReader(text)) }.getProperty("versionName")?.trim().orEmpty()
+        require(versionName.isNotEmpty()) { "versionName missing from $file" }
+        require(versionName.none(Char::isWhitespace)) { "versionName in $file contains whitespace: \"$versionName\"" }
+        return versionName
     }
 
 fun File.findModules(recursive: Boolean = false): Iterable<String> {

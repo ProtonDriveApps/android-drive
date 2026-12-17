@@ -25,6 +25,7 @@ android {
 
 driveModule(
     hilt = true,
+    socialTest = true,
     i18n = true,
 ) {
     api(project(":drive:crypto:domain"))

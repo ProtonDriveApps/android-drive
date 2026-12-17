@@ -53,7 +53,7 @@ import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_USER_ID
 import me.proton.core.drive.upload.domain.manager.UploadErrorManager
 import me.proton.core.drive.upload.domain.manager.UploadSdkManager
 import me.proton.core.drive.upload.domain.provider.FileProvider
-import me.proton.core.drive.upload.domain.resolver.UriResolver
+import me.proton.core.drive.upload.domain.usecase.ReleaseUploadUri
 import me.proton.core.drive.upload.domain.usecase.AnnounceUploadEvent
 import me.proton.core.drive.upload.domain.usecase.RemoveUploadFile
 import me.proton.core.drive.worker.domain.usecase.WorkerRuns
@@ -73,7 +73,7 @@ class UploadCleanupWorker @AssistedInject constructor(
     uploadErrorManager: UploadErrorManager,
     private val updateUploadState: UpdateUploadState,
     private val removeUploadFile: RemoveUploadFile,
-    private val uriResolver: UriResolver,
+    private val releaseUploadUri: ReleaseUploadUri,
     private val announceUploadEvent: AnnounceUploadEvent,
     private val uploadSdkManager: UploadSdkManager,
     private val fileProvider: FileProvider,
@@ -134,9 +134,11 @@ class UploadCleanupWorker @AssistedInject constructor(
             outcome = if (isCancelled) ItemLifecycle.Outcome.CANCELLED else ItemLifecycle.Outcome.FAILED,
         )
         uploadSdkManager.cancel(uploadFileLink.id)
-        uploadFileLink.uriString?.let { uriResolver.release(it) }
         removeUploadFile(uploadFileLink).onFailure { error ->
             error.log(uploadFileLink.logTag(), "Cannot remove file")
+        }
+        uploadFileLink.uriString?.let { uriString ->
+            releaseUploadUri(uriString).getOrNull(uploadFileLink.logTag(), "Cannot release uri")
         }
         return Result.success()
     }

@@ -37,12 +37,15 @@ import me.proton.core.drive.base.data.extension.isRetryable
 import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.data.workmanager.addTags
 import me.proton.core.drive.base.domain.extension.getOrNull
+import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag.UPLOAD
 import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.NetworkTypeProviderType
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.entity.UploadState
 import me.proton.core.drive.linkupload.domain.extension.parentLinkId
+import me.proton.core.drive.linkupload.domain.usecase.GetUploadFileLink
 import me.proton.core.drive.linkupload.domain.usecase.GetUploadFileLinksWithUriByPriority
 import me.proton.core.drive.linkupload.domain.usecase.UpdateUploadState
 import me.proton.core.drive.upload.data.extension.logTag
@@ -63,6 +66,7 @@ class UploadThrottleWorker @AssistedInject constructor(
     private val cleanupWorkers: CleanupWorkers,
     private val getUploadFileLinksWithUriByPriority: GetUploadFileLinksWithUriByPriority,
     private val removeUploadFile: RemoveUploadFile,
+    private val getUploadFileLink: GetUploadFileLink,
 ) : CoroutineWorker(appContext, workerParams) {
     private val userId =
         UserId(requireNotNull(inputData.getString(WorkerKeys.KEY_USER_ID)) { "User id is required" })
@@ -76,12 +80,21 @@ class UploadThrottleWorker @AssistedInject constructor(
             )
         }.forEach { uploadFileLink ->
             if (uploadFileLink.isNotEnqueued()) {
-                uploadFileLink.enqueueWithSdk()
+                coRunCatchingException { uploadFileLink.enqueueWithSdk() }.onFailure { error ->
+                    // Cancelling an upload removes it while this batch is being queued; its
+                    // cleanup step then fails to find it. Skip it and queue the others.
+                    if (!uploadFileLink.wasRemoved()) throw error
+                    CoreLogger.d(
+                        tag = uploadFileLink.logTag(),
+                        message = "UploadThrottleWorker($runAttemptCount) skips upload removed while queueing",
+                    )
+                    return@forEach
+                }
                 updateUploadState(uploadFileLink.id, UploadState.IDLE)
                 CoreLogger.d(
                     tag = uploadFileLink.logTag(),
                     message = """
-                        UploadThrottleWorker($runAttemptCount) enqueue ${uploadFileLink.uriString} 
+                        UploadThrottleWorker($runAttemptCount) enqueue upload ${uploadFileLink.id} 
                         size ${uploadFileLink.size}
                         priority ${uploadFileLink.priority}
                     """.trimIndent().replace("\n", " "),
@@ -90,7 +103,7 @@ class UploadThrottleWorker @AssistedInject constructor(
                 CoreLogger.w(
                     tag = uploadFileLink.logTag(),
                     message = """
-                        UploadThrottleWorker($runAttemptCount) was already enqueued ${uploadFileLink.uriString} 
+                        UploadThrottleWorker($runAttemptCount) was already enqueued upload ${uploadFileLink.id} 
                         size ${uploadFileLink.size}
                         priority ${uploadFileLink.priority}
                     """.trimIndent().replace("\n", " "),
@@ -131,6 +144,11 @@ class UploadThrottleWorker @AssistedInject constructor(
                 ).await()
             }
     }
+
+    // GetUploadFileLink reports a missing link as NoSuchElementException, which toResult wraps.
+    private suspend fun UploadFileLink.wasRemoved(): Boolean =
+        generateSequence(getUploadFileLink(id).toResult().exceptionOrNull()) { error -> error.cause }
+            .any { error -> error is NoSuchElementException }
 
     private suspend fun cleanupOrphanedUploadFileLinks() = coRunCatching {
         getUploadFileLinksWithUriByPriority(

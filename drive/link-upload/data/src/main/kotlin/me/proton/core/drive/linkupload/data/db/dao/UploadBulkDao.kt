@@ -44,6 +44,15 @@ interface UploadBulkDao {
     )
     suspend fun delete(uploadBulkId: Long, uriStrings: List<String>)
 
+    @Query(
+        """
+            SELECT EXISTS(
+                SELECT 1 FROM UploadBulkUriStringEntity WHERE permission_uri = :permissionUri
+            )
+        """
+    )
+    suspend fun hasPermissionUri(permissionUri: String): Boolean
+
     @Transaction
     @Query(
         """

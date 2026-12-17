@@ -65,7 +65,7 @@ class SendToTrash @Inject constructor(
     ) = coRunCatching {
         trashRepository.insertOrUpdateTrashState(volumeId, linkIds, TrashState.TRASHING)
         trashManager.trash(userId, volumeId, linkIds).onFailure {
-            trashRepository.removeTrashState(linkIds)
+            trashRepository.removeTrashState(volumeId, linkIds)
         }
     }
 

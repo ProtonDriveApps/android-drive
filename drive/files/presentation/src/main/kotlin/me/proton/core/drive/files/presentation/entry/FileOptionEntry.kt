@@ -207,6 +207,16 @@ class SendFileEntry(
     override fun getLabel(): String = stringResource(id = I18N.string.files_send_file_action)
 }
 
+class OpenWithEntry(
+    override val onClick: (DriveLink.File) -> Unit,
+) : FileOptionEntry.SimpleEntry<DriveLink.File> {
+
+    override val icon: Int = CorePresentation.drawable.ic_proton_arrow_out_square
+
+    @Composable
+    override fun getLabel(): String = stringResource(id = I18N.string.open_with_action)
+}
+
 class StopSharingEntry(
     override val onClick: (DriveLink) -> Unit,
 ) : FileOptionEntry.SimpleEntry<DriveLink> {

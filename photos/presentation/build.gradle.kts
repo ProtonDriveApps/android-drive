@@ -30,6 +30,7 @@ driveModule(
     i18n = true,
     showkase = true,
     buildConfig = true,
+    unitTestResources = true,
 ) {
     api(project(":photos:domain"))
     api(project(":photos:data"))

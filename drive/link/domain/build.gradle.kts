@@ -36,4 +36,5 @@ driveModule(
     testImplementation(project(":drive:db-test"))
     testImplementation(project(":drive:link:data"))
     testImplementation(project(":drive:link:domain"))
+    testImplementation(project(":drive:db"))
 }

@@ -32,4 +32,5 @@ driveModule(
     api(project(":drive:base:domain"))
 
     testImplementation(project(":drive:volume:data"))
+    testImplementation(project(":drive:db"))
 }

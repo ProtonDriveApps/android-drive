@@ -35,4 +35,5 @@ driveModule(
     api(project(":drive:base:data"))
     api(project(":drive:notification:domain"))
     api(project(":drive:worker:domain"))
+    testImplementation(project(":drive:db"))
 }

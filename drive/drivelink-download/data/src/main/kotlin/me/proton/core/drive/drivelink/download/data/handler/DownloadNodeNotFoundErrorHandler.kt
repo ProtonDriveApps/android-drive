@@ -18,33 +18,29 @@
 
 package me.proton.core.drive.drivelink.download.data.handler
 
-import kotlinx.coroutines.flow.flowOf
-import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.drivelink.download.domain.handler.DownloadErrorHandler
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadErrorManager
 import me.proton.core.drive.link.domain.extension.isNodeNotFound
-import me.proton.core.drive.link.domain.extension.nodeUid
 import me.proton.core.drive.link.domain.handler.LinkNotFoundHandler
-import me.proton.core.drive.share.domain.usecase.GetShare
+import me.proton.core.drive.link.domain.usecase.FindLinkIdsByNodeUid
 import javax.inject.Inject
 
 /**
  * Removes a file locally when its download fails because the backend no longer has it.
  *
  * Only an SDK error naming the file counts: a bare not-exists error from a download can also mean
- * that the cached revision was replaced while the file still exists. The file's volume comes from
- * its cached share; without it nothing is removed.
+ * that the cached revision was replaced while the file still exists.
  */
 class DownloadNodeNotFoundErrorHandler @Inject constructor(
     private val linkNotFoundHandler: LinkNotFoundHandler,
-    private val getShare: GetShare,
+    private val findLinkIdsByNodeUid: FindLinkIdsByNodeUid,
 ) : DownloadErrorHandler {
     override suspend fun onError(downloadError: DownloadErrorManager.Error) {
-        val fileId = downloadError.fileId
-        val volumeId = getShare(fileId.shareId, refresh = flowOf(false)).toResult().getOrNull()?.volumeId
-            ?: return
-        if (downloadError.throwable.isNodeNotFound(fileId.nodeUid(volumeId))) {
-            linkNotFoundHandler.onLinkNotFound(fileId)
+        val revisionContext = downloadError.revisionContext
+        if (downloadError.throwable.isNodeNotFound(revisionContext.nodeUid)) {
+            findLinkIdsByNodeUid(revisionContext.userId, revisionContext.nodeUid)
+                .getOrNull()
+                ?.forEach(linkNotFoundHandler::onLinkNotFound)
         }
     }
 }

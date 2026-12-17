@@ -36,5 +36,5 @@ driveModule(
 
     implementation(project(":drive:link-trash:data"))
     testImplementation(project(":drive:db-test"))
+    testImplementation(project(":drive:db"))
 }
-

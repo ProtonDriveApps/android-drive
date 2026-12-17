@@ -28,6 +28,21 @@ dependencies {
     implementation(libs.gradle.plugin.pitest)
     implementation(libs.gradle.plugin.baselineprofile)
     implementation("com.squareup:javapoet:1.13.0") // https://github.com/google/dagger/issues/3068#issuecomment-999118496
+
+    testImplementation(libs.junit)
+}
+
+gradlePlugin {
+    plugins {
+        create("deleteTest") {
+            id = "me.proton.drive.delete-test"
+            implementationClass = "DeleteTestPlugin"
+        }
+        create("unitTestCoverage") {
+            id = "me.proton.drive.unit-test-coverage"
+            implementationClass = "UnitTestCoveragePlugin"
+        }
+    }
 }
 
 repositories {

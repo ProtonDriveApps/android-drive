@@ -18,34 +18,39 @@
 
 package me.proton.core.drive.drivelink.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
+import me.proton.core.drive.base.domain.util.coRunCatchingException
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKPhotosUpdateAlbum
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.extension.userId
-import me.proton.core.drive.photo.domain.entity.UpdateAlbumInfo
-import me.proton.core.drive.photo.domain.repository.AlbumRepository
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import javax.inject.Inject
 
 class UpdateAlbumCover @Inject constructor(
-    private val albumRepository: AlbumRepository,
-    private val updateEventAction: UpdateEventAction,
+    private val updateAlbumCoverLegacy: UpdateAlbumCoverLegacy,
+    private val updateAlbumCoverSdk: UpdateAlbumCoverSdk,
+    private val getFeatureFlag: GetFeatureFlag,
 ) {
 
     suspend operator fun invoke(
         volumeId: VolumeId,
         albumId: AlbumId,
         newCoverFileId: FileId,
-    ) = coRunCatching {
-        updateEventAction(albumId.userId, volumeId) {
-            albumRepository.updateAlbum(
+    ): Result<Unit> = coRunCatchingException {
+        if (getFeatureFlag(driveAndroidSDKPhotosUpdateAlbum(albumId.userId)).on) {
+            updateAlbumCoverSdk(
                 volumeId = volumeId,
                 albumId = albumId,
-                updateAlbumInfo = UpdateAlbumInfo(
-                    coverLinkId = newCoverFileId,
-                ),
-            )
+                newCoverFileId = newCoverFileId,
+            ).getOrThrow()
+        } else {
+            updateAlbumCoverLegacy(
+                volumeId = volumeId,
+                albumId = albumId,
+                newCoverFileId = newCoverFileId,
+            ).getOrThrow()
         }
     }
 }

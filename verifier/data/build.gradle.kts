@@ -23,14 +23,6 @@ android {
     namespace = "me.proton.android.drive.verifier.data"
 }
 
-driveModule(
-    hilt = true,
-    serialization = true,
-) {
+driveModule {
     api(project(":verifier:domain"))
-    implementation(project(":drive:base:data"))
-    implementation(project(":drive:crypto:domain"))
-    implementation(project(":drive:i18n"))
-    implementation(libs.retrofit)
-    testImplementation(project(":drive:base:data-test"))
 }

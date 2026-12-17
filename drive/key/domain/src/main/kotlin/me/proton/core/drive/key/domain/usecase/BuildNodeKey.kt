@@ -23,6 +23,7 @@ import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.cryptobase.domain.usecase.DecryptNestedPrivateKey
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.entity.NodeKey
+import me.proton.core.drive.key.domain.exception.BuildNodeKeyException
 import me.proton.core.drive.key.domain.extension.keyHolder
 import me.proton.core.drive.key.domain.extension.keyId
 import me.proton.core.drive.key.domain.extension.nestedPrivateKey
@@ -42,19 +43,30 @@ class BuildNodeKey @Inject constructor(
 ) {
     suspend operator fun invoke(link: Link): Result<Key.Node> = coRunCatching {
         var key: Key.Node? = null
-        val error = IllegalStateException("Key is null after building process")
-        getLinkNode(link.id).toResult().getOrThrow().withAncestorsFromRoot { link ->
-            keyRepository.getKey(link.id.userId, link.keyId)?.let { nodeKey ->
-                key = nodeKey as? Key.Node
-            } ?: buildKey(key, link)
-                .onSuccess { nodeKey -> key = nodeKey }
-                .onFailure {
-                    key = null
-                    error.addSuppressed(it)
-                    return@withAncestorsFromRoot
+        var failure: BuildNodeKeyException? = null
+        var depth = 0
+        getLinkNode(link.id).toResult().getOrThrow().withAncestorsFromRoot { ancestor ->
+            val cachedKey = keyRepository.getKey(ancestor.id.userId, ancestor.keyId) as? Key.Node
+            if (cachedKey != null) {
+                key = cachedKey
+                failure = null
+            } else {
+                // Only a cached key below the failed ancestor can recover, building from nothing would bury the cause
+                failure?.let { throw it }
+                key = buildKey(key, ancestor).getOrElse { error ->
+                    failure = BuildNodeKeyException(
+                        linkId = link.id,
+                        failedLinkId = ancestor.id,
+                        depth = depth,
+                        cause = error,
+                    )
+                    null
                 }
+            }
+            depth++
         }
-        key ?: throw error
+        failure?.let { throw it }
+        key ?: error("Key is null after building process")
     }
 
     private suspend fun buildKey(parentKey: Key?, link: Link): Result<Key.Node> =

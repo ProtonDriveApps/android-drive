@@ -28,12 +28,12 @@ suspend fun ShareContext.userInvitation(id: String) {
 }
 
 suspend fun ShareContext.userInvitationId(userInvitationIdEntity: UserInvitationIdEntity) {
-    db.userInvitationIdDao.insertOrIgnore(userInvitationIdEntity)
+    db.driveDatabase.userInvitationIdDao.insertOrIgnore(userInvitationIdEntity)
 }
 
 
 suspend fun ShareContext.userInvitationDetails(userInvitationDetailsEntity: UserInvitationDetailsEntity) {
-    db.userInvitationDetailsDao.insertOrIgnore(userInvitationDetailsEntity)
+    db.driveDatabase.userInvitationDetailsDao.insertOrIgnore(userInvitationDetailsEntity)
 }
 
 @Suppress("FunctionName")

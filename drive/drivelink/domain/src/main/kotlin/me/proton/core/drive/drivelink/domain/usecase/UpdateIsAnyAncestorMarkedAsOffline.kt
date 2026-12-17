@@ -18,6 +18,8 @@
 package me.proton.core.drive.drivelink.domain.usecase
 
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
+import me.proton.core.drive.link.domain.extension.userId
+import me.proton.core.drive.link.domain.extension.nodeUid
 import me.proton.core.drive.linkoffline.domain.usecase.IsLinkOrAnyAncestorMarkedAsOffline
 import javax.inject.Inject
 
@@ -27,7 +29,15 @@ class UpdateIsAnyAncestorMarkedAsOffline @Inject constructor(
     suspend operator fun invoke(driveLinks: List<DriveLink>): List<DriveLink> {
         val parentsMarkedOffline = driveLinks
             .groupBy { driveLink -> driveLink.parentId }
-            .keys.filterNotNull().associateBy({ it }, { isLinkOrAnyAncestorMarkedAsOffline(it) })
+            .mapNotNull { (parentId, links) ->
+                parentId?.let {
+                    parentId to isLinkOrAnyAncestorMarkedAsOffline(
+                        parentId.userId,
+                        parentId.nodeUid(links.first().volumeId),
+                    )
+                }
+            }
+            .toMap()
         return driveLinks.map { driveLink ->
             when (driveLink) {
                 is DriveLink.File -> driveLink.copy(

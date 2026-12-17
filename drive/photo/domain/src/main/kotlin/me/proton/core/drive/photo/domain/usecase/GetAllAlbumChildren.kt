@@ -18,23 +18,61 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
+import kotlinx.coroutines.flow.flowOf
+import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.function.pagedList
+import me.proton.core.drive.base.domain.log.LogTag
+import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.link.domain.entity.AlbumContext
 import me.proton.core.drive.link.domain.entity.AlbumId
+import me.proton.core.drive.link.domain.entity.NodeContext
+import me.proton.core.drive.link.domain.extension.linkId
+import me.proton.core.drive.link.domain.extension.nodeContext
 import me.proton.core.drive.link.domain.extension.userId
+import me.proton.core.drive.link.domain.usecase.FindLinkIdsByNodeUid
+import me.proton.core.drive.link.domain.usecase.GetLink
 import me.proton.core.drive.photo.domain.entity.PhotoListing
 import me.proton.core.drive.photo.domain.repository.AlbumRepository
 import me.proton.core.drive.share.domain.usecase.GetShare
 import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.core.drive.volume.domain.extension.volumeId
 import javax.inject.Inject
 
 class GetAllAlbumChildren @Inject constructor(
     private val albumRepository: AlbumRepository,
     private val getShare: GetShare,
     private val configurationProvider: ConfigurationProvider,
+    private val findLinkIdsByNodeUid: FindLinkIdsByNodeUid,
+    private val getLink: GetLink,
 ) {
+    /** Photos resolve to their active revision. A missing link is fetched only when [refresh]. */
+    suspend operator fun invoke(
+        albumContext: AlbumContext,
+        refresh: Boolean = false,
+        onlyDirectChildren: Boolean = false,
+    ): Result<List<NodeContext>> = coRunCatching {
+        val volumeId = albumContext.nodeUid.volumeId
+        invoke(volumeId, albumContext.albumId(), refresh, onlyDirectChildren)
+            .getOrThrow()
+            .mapNotNull { fileId ->
+                val link = if (refresh) getLink(fileId) else getLink(fileId, flowOf(false))
+                link.toResult()
+                    .getOrNull(LogTag.PHOTO, "No cached album child ${fileId.id.logId()}")
+                    ?.nodeContext(volumeId, albumContext.volumeType)
+            }
+    }
+
+    /** Any share exposing the album gives the same children, so the first one answers. */
+    private suspend fun AlbumContext.albumId(): AlbumId =
+        findLinkIdsByNodeUid(userId, nodeUid)
+            .getOrThrow()
+            .filterIsInstance<AlbumId>()
+            .firstOrNull()
+            ?: error("No cached album for ${nodeUid.linkId.logId()}")
+
     suspend operator fun invoke(
         albumId: AlbumId,
         refresh: Boolean = false,

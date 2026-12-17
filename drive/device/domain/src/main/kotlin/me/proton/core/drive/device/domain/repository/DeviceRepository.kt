@@ -34,6 +34,4 @@ interface DeviceRepository {
     suspend fun fetchAndStoreDevices(userId: UserId): List<Device>
 
     fun getDeviceFlow(userId: UserId, deviceId: DeviceId): Flow<Device?>
-
-    suspend fun renameDevice(userId: UserId, deviceId: DeviceId, name: String)
 }

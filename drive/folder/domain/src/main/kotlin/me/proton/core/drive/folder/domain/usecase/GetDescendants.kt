@@ -17,12 +17,29 @@
  */
 package me.proton.core.drive.folder.domain.usecase
 
+import kotlinx.coroutines.flow.flowOf
+import me.proton.core.drive.base.domain.extension.getOrNull
+import me.proton.core.drive.base.domain.extension.toResult
+import me.proton.core.drive.base.domain.log.LogTag
+import me.proton.core.drive.base.domain.log.logId
+import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.base.domain.util.coRunCatchingException
+import me.proton.core.drive.link.domain.entity.FolderContext
+import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.entity.Link
+import me.proton.core.drive.link.domain.entity.NodeContext
+import me.proton.core.drive.link.domain.extension.isProtonCloudFile
+import me.proton.core.drive.link.domain.extension.linkId
+import me.proton.core.drive.link.domain.extension.nodeContext
+import me.proton.core.drive.link.domain.usecase.FindLinkIdsByNodeUid
+import me.proton.core.drive.link.domain.usecase.GetLink
+import me.proton.core.drive.volume.domain.extension.volumeId
 import javax.inject.Inject
 
 class GetDescendants @Inject constructor(
     private val getAllFolderChildren: GetAllFolderChildren,
+    private val findLinkIdsByNodeUid: FindLinkIdsByNodeUid,
+    private val getLink: GetLink,
 ) {
     suspend operator fun invoke(
         folderLink: Link.Folder,
@@ -59,4 +76,27 @@ class GetDescendants @Inject constructor(
         }
         descendants
     }
+
+    /** A context carries no mime type, so proton cloud files can only be dropped here. */
+    suspend operator fun invoke(
+        folderContext: FolderContext,
+        refresh: Boolean? = null,
+        includeProtonCloudFiles: Boolean = true,
+    ): Result<List<NodeContext>> = coRunCatching {
+        val volumeId = folderContext.nodeUid.volumeId
+        invoke(folderContext.folderLink(), refresh)
+            .getOrThrow()
+            .filter { link -> includeProtonCloudFiles || !link.isProtonCloudFile }
+            .map { link -> link.nodeContext(volumeId, folderContext.volumeType) }
+    }
+
+    /** Any share exposing the folder gives the same children, so the first cached one answers. */
+    private suspend fun FolderContext.folderLink(): Link.Folder =
+        findLinkIdsByNodeUid(userId, nodeUid)
+            .getOrThrow()
+            .filterIsInstance<FolderId>()
+            .firstNotNullOfOrNull { folderId ->
+                getLink(folderId, flowOf(false)).toResult().getOrNull(LogTag.FOLDER)
+            }
+            ?: error("No cached folder for ${nodeUid.linkId.logId()}")
 }

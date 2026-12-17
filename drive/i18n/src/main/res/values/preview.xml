@@ -30,4 +30,30 @@
     <string name="proton_docs_option_take_photo">@string/folder_option_take_a_photo</string>
     <string name="proton_docs_unsupported_file_type">Only inserting images is supported for now</string>
     <string name="proton_docs_load_error">Loading document failed</string>
+    <!-- Title of the dialog asking the user to confirm opening a link tapped in a Markdown file -->
+    <string name="preview_markdown_open_link_title">Open link?</string>
+    <!-- Message of the dialog asking the user to confirm opening a link tapped in a Markdown file. %1$s is where the link goes: the website's domain, e.g. example.com, or an email address. The full link is shown below this message. -->
+    <string name="preview_markdown_open_link_message">This will open %1$s in another app.</string>
+    <!-- Button confirming that the link tapped in a Markdown file should be opened -->
+    <string name="preview_markdown_open_link_action">Open</string>
+    <!-- Error shown when no installed app can open a link tapped in a Markdown file -->
+    <string name="preview_markdown_open_link_no_app">No installed app can open this link</string>
+    <!-- Title of the setting, in Settings and in the banner of a Markdown preview, that loads images from the internet when a Markdown file is opened -->
+    <string name="preview_markdown_images_load_automatically">Load remote images automatically</string>
+    <!-- Explanation below the "Load remote images automatically" setting, in Settings and in the banner of a Markdown preview: what the proxy protects, and that images from the internet can still tell their sites when a file is opened -->
+    <string name="preview_markdown_images_load_automatically_hint">Images load through Proton\'s proxy, which hides your IP address. They can still be used to track when a file is opened.</string>
+    <!-- Button in the banner of a Markdown file that loads its images from the internet, once, without changing the setting -->
+    <string name="preview_markdown_images_load_action">Load images in this file once</string>
+    <!-- Placeholder of one image from the internet in a Markdown file that is not loaded; tapping it loads the image -->
+    <string name="preview_markdown_image_tap_to_load">Tap to load</string>
+    <!-- Button on the placeholder of an image of a Markdown file that Proton's image proxy could not load: loads it directly from the site that hosts it -->
+    <string name="preview_markdown_image_load_from_source">Load from source</string>
+    <!-- Placeholder of an image of a Markdown file that could not be loaded -->
+    <string name="preview_markdown_image_failed">Image couldn\'t be loaded</string>
+    <!-- Placeholder of an image of a Markdown file that is too large to show: its file or its size in pixels is over the app's limit, or the device ran out of memory showing it -->
+    <string name="preview_markdown_image_too_large">Image too large to show</string>
+    <!-- Placeholder of an image of a Markdown file whose data is not an image the app can show -->
+    <string name="preview_markdown_image_invalid">Invalid image</string>
+    <!-- Accessibility description of the progress indicator of an image of a Markdown file that is loading -->
+    <string name="preview_markdown_image_loading">Loading image</string>
 </resources>

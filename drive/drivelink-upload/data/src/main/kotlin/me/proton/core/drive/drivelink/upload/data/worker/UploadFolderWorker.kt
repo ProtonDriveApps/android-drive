@@ -30,6 +30,8 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.base.data.extension.isRetryable
@@ -53,6 +55,7 @@ import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
 import me.proton.core.drive.notification.domain.entity.NotificationId
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.upload.data.extension.getDefaultMessage
+import me.proton.core.drive.upload.domain.usecase.ReleaseUploadUri
 import me.proton.core.drive.worker.data.LimitedRetryCoroutineWorker
 import me.proton.core.drive.worker.data.usecase.TransferDataNotifier
 import me.proton.core.drive.worker.domain.usecase.WorkerRuns
@@ -68,6 +71,7 @@ class UploadFolderWorker @AssistedInject constructor(
     private val createFolderTreeAndScheduleUpload: CreateFolderTreeAndScheduleUpload,
     private val getDecryptedDriveLink: GetDecryptedDriveLink,
     private val broadcastMessages: BroadcastMessages,
+    private val releaseUploadUri: ReleaseUploadUri,
 ) : LimitedRetryCoroutineWorker(appContext, workerParams, workerRuns) {
     override val userId = UserId(
         requireNotNull(inputData.getString(KEY_USER_ID)) { "User id is required" }
@@ -91,6 +95,7 @@ class UploadFolderWorker @AssistedInject constructor(
     override suspend fun doLimitedRetryWork(): Result {
         CoreLogger.i(logTag, "Start upload folder worker for uri=$uriString")
         setForeground()
+        var willRetry = false
         return try {
             createFolderTreeAndScheduleUpload(
                 folder = getDecryptedDriveLink(userId, folderId).toResult().getOrThrow(),
@@ -102,6 +107,7 @@ class UploadFolderWorker @AssistedInject constructor(
                     val isRetryable = error.isRetryable && canRetry()
                     error.log(LogTag.UPLOAD, "UploadFolder failed, retryable=$isRetryable")
                     if (isRetryable) {
+                        willRetry = true
                         Result.retry()
                     } else {
                         broadcastMessages(
@@ -114,6 +120,12 @@ class UploadFolderWorker @AssistedInject constructor(
                 }
             )
         } finally {
+            // A folder with no file leaves nothing to release the grant later.
+            if (!willRetry && !isStopped) {
+                withContext(NonCancellable) {
+                    releaseUploadUri(uriString).getOrNull(logTag, "Cannot release uri")
+                }
+            }
             transferDataNotification.getOrNull(LogTag.UPLOAD)
                 ?.first
                 ?.let { notificationId ->

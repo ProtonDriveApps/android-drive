@@ -21,11 +21,15 @@ package me.proton.core.drive.thumbnail.domain.usecase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.withIndex
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.coroutines.unhandledErrorHandler
 import me.proton.core.drive.base.domain.log.LogTag.THUMBNAIL
+import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.util.RequestBatcher
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.file.base.domain.entity.ThumbnailType
@@ -34,17 +38,17 @@ import me.proton.core.drive.link.domain.provider.ProtonSdkClientProvider
 import me.proton.core.drive.volume.domain.entity.Volume
 import me.proton.core.util.kotlin.CoreLogger
 import me.proton.drive.sdk.entity.NodeUid
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
 import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import me.proton.drive.sdk.entity.ThumbnailType as SdkThumbnailType
 
 @Singleton
 class GetThumbnailSdk @Inject constructor(
     private val protonSdkClientProvider: ProtonSdkClientProvider,
+    configurationProvider: ConfigurationProvider
 ) {
     private data class BatchKey(
         val userId: UserId,
@@ -60,8 +64,8 @@ class GetThumbnailSdk @Inject constructor(
 
     private val batcher = RequestBatcher<BatchKey, NodeUid, InputStream>(
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + unhandledErrorHandler(THUMBNAIL)),
-        delay = 50.milliseconds,
-        timeout = 30.seconds,
+        delay = configurationProvider.thumbnailBatchDelay,
+        timeout = configurationProvider.thumbnailBatchTimeout
     ) { key, uids ->
         val batchId = batchCounter.getAndIncrement()
         fun logThumbnail(message: String) {
@@ -90,18 +94,25 @@ class GetThumbnailSdk @Inject constructor(
             }
     }
 
+    /** A batch that times out fails with [java.util.concurrent.TimeoutException], not a cancellation. */
     suspend operator fun invoke(
         revisionContext: RevisionContext,
         thumbnailType: ThumbnailType,
     ): Result<InputStream> = coRunCatching {
-        batcher.enqueue(
-            key = BatchKey(
-                userId = revisionContext.userId,
-                type = thumbnailType.toSdkType(),
-                volumeType = revisionContext.volumeType,
-            ),
-            item = revisionContext.nodeUid,
-        )
+        try {
+            batcher.enqueue(
+                key = BatchKey(
+                    userId = revisionContext.userId,
+                    type = thumbnailType.toSdkType(),
+                    volumeType = revisionContext.volumeType
+                ),
+                item = revisionContext.nodeUid
+            )
+        } catch (timeout: TimeoutCancellationException) {
+            // Only a timeout of the batch, not of this caller, becomes a failure.
+            currentCoroutineContext().ensureActive()
+            throw TimeoutException("Thumbnail batch timed out").apply { initCause(timeout) }
+        }
     }
 }
 

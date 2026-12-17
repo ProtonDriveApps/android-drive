@@ -46,14 +46,17 @@ class NotificationManagerImpl @Inject constructor(
     @ApplicationContext private val appContext: Context,
 ) : NotificationManager {
 
-    override fun notify(notificationId: NotificationId, events: List<Event>) =
-        runIfPermissionGranted {
+    override fun notify(notificationId: NotificationId, events: List<Event>) {
+        if (Build.VERSION.SDK_INT < TIRAMISU ||
+            ContextCompat.checkSelfPermission(appContext, POST_NOTIFICATIONS) == PERMISSION_GRANTED
+        ) {
             notificationManagerCompat.notify(
                 notificationId.tag,
                 notificationId.id,
                 notificationBuilderProvider.get(notificationId, events).build(),
             )
         }
+    }
 
     override fun cancel(notificationId: NotificationId) =
         notificationManagerCompat.cancel(
@@ -128,16 +131,6 @@ class NotificationManagerImpl @Inject constructor(
             }
         }
         .getOrThrow()
-
-    private fun runIfPermissionGranted(block: () -> Unit) {
-        if (Build.VERSION.SDK_INT < TIRAMISU || (Build.VERSION.SDK_INT >= TIRAMISU && ContextCompat.checkSelfPermission(
-                appContext,
-                POST_NOTIFICATIONS,
-            ) == PERMISSION_GRANTED)
-        ) {
-            block()
-        }
-    }
 
     companion object {
         const val APP_GROUP_ID = "app_group_id"

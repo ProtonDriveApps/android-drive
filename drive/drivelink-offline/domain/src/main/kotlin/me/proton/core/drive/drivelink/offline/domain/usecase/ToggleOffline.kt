@@ -22,6 +22,10 @@ import me.proton.core.drive.announce.event.domain.usecase.AnnounceEvent
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
+import me.proton.core.drive.drivelink.domain.extension.nodeUid
+import me.proton.core.drive.drivelink.download.domain.extension.downloadContext
+import me.proton.core.drive.drivelink.domain.extension.revisionUid
+import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.drivelink.download.domain.usecase.CancelDownload
 import me.proton.core.drive.drivelink.download.domain.usecase.Download
 import me.proton.core.drive.drivelink.download.domain.usecase.MoveFileIfExists
@@ -43,18 +47,20 @@ class ToggleOffline @Inject constructor(
     private val announceEvent: AnnounceEvent,
 ) {
     suspend operator fun invoke(driveLink: DriveLink, isRetryable: Boolean = true) = coRunCatching {
-        val isAvailableOffline = !isLinkOrAnyAncestorMarkedAsOffline(driveLink.id)
-        toggleOffline(driveLink.id)
+        val userId = driveLink.id.userId
+        val nodeUid = driveLink.nodeUid
+        val isAvailableOffline = !isLinkOrAnyAncestorMarkedAsOffline(userId, nodeUid)
+        toggleOffline(userId, nodeUid)
         if (driveLink is DriveLink.File) {
-            moveFileIfExists(driveLink).getOrThrow()
+            moveFileIfExists(userId, driveLink.revisionUid).getOrThrow()
         }
         if (isAvailableOffline) {
             if (driveLink.downloadState == DownloadState.Ready) {
                 announceEvent(driveLink.id.userId, Event.RecentlyAccessed.MarkedAsOffline(driveLink.id))
             }
-            download(driveLink, isRetryable).getOrThrow()
+            download(driveLink.downloadContext, isRetryable).getOrThrow()
         } else {
-            val isAnyAncestorMarkedAsOffline = isAnyAncestorMarkedAsOffline(driveLink.id)
+            val isAnyAncestorMarkedAsOffline = isAnyAncestorMarkedAsOffline(userId, nodeUid)
                 .onFailure { error ->
                     CoreLogger.w(
                         tag = LogTag.DEFAULT,
@@ -64,7 +70,7 @@ class ToggleOffline @Inject constructor(
                 }
                 .getOrDefault(false)
             if (!isAnyAncestorMarkedAsOffline) {
-                cancelDownload(driveLink)
+                cancelDownload(driveLink.downloadContext)
             }
         }
     }

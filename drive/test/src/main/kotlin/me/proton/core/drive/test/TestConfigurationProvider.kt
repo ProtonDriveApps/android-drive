@@ -23,6 +23,7 @@ import me.proton.core.drive.base.domain.extension.MiB
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 
 @Singleton
 class TestConfigurationProvider @Inject constructor() : ConfigurationProvider {
@@ -34,8 +35,22 @@ class TestConfigurationProvider @Inject constructor() : ConfigurationProvider {
 
     override var apiPageSize: Int = 150
     override var backupLeftSpace: Bytes = 25.MiB
+    override var maxMarkdownRemoteImageSize: Bytes = super.maxMarkdownRemoteImageSize
+    override var maxMarkdownImageDimension: Int = super.maxMarkdownImageDimension
+    override var maxConcurrentMarkdownImageLoads: Int = super.maxConcurrentMarkdownImageLoads
+    override var maxMarkdownImageMemory: Bytes = super.maxMarkdownImageMemory
+    override var maxMarkdownImageSourcePixels: Long = super.maxMarkdownImageSourcePixels
     override var uploadLimitThreshold: Int = Int.MAX_VALUE
     override var disableFeatureFlagInDevelopment: Boolean = false
+
+    override var useExceptionMessage: Boolean = super.useExceptionMessage
+    override var thumbnailBatchDelay: Duration = super.thumbnailBatchDelay
+    override var thumbnailBatchTimeout: Duration = super.thumbnailBatchTimeout
+
+    override var sdkQueueTimeout: Duration = super.sdkQueueTimeout
+
+    // Tests observe the item lifecycle through TestItemLifecycle.
+    override var itemLifecycleLogEnabled: Boolean = true
 
     companion object {
         lateinit var testBaseUrl: String

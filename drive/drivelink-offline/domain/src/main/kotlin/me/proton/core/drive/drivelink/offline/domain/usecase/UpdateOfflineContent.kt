@@ -21,6 +21,7 @@ package me.proton.core.drive.drivelink.offline.domain.usecase
 import kotlinx.coroutines.flow.first
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag.DOWNLOAD
+import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
@@ -30,14 +31,17 @@ import me.proton.core.drive.drivelink.download.domain.usecase.Download
 import me.proton.core.drive.file.base.domain.usecase.MoveToCache
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.extension.userId
-import me.proton.core.drive.linkoffline.domain.usecase.GetFirstMarkedOfflineLink
+import me.proton.core.drive.drivelink.domain.extension.nodeUid
+import me.proton.core.drive.drivelink.download.domain.extension.downloadContext
+import me.proton.core.drive.link.domain.extension.linkId
+import me.proton.core.drive.linkoffline.domain.usecase.GetFirstMarkedOfflineNode
 import me.proton.core.util.kotlin.CoreLogger
 import me.proton.core.util.kotlin.takeIfNotEmpty
 import javax.inject.Inject
 
 class UpdateOfflineContent @Inject constructor(
     private val moveToCache: MoveToCache,
-    private val getFirstMarkedOfflineLink: GetFirstMarkedOfflineLink,
+    private val getFirstMarkedOfflineNode: GetFirstMarkedOfflineNode,
     private val getDriveLinks: GetDriveLinks,
     private val getDriveLink: GetDriveLink,
     private val download: Download,
@@ -57,19 +61,23 @@ class UpdateOfflineContent @Inject constructor(
 
     suspend operator fun invoke(driveLinks: List<DriveLink>) = coRunCatching {
         driveLinks.forEach { driveLink ->
-            val firstMarkedOfflineLink = getFirstMarkedOfflineLink(driveLink.id)
-            if (firstMarkedOfflineLink != null) {
-                getDriveLink(firstMarkedOfflineLink.id).toResult().onSuccess { parent ->
-                    download(parent).getOrThrow()
-                }.onFailure { error ->
-                    CoreLogger.w(
-                        DOWNLOAD,
-                        error,
-                        "Cannot get drive link for ${firstMarkedOfflineLink.id.id}"
-                    )
-                }
+            val firstMarkedOfflineNode = getFirstMarkedOfflineNode(
+                userId = driveLink.id.userId,
+                nodeUid = driveLink.nodeUid,
+            )
+            if (firstMarkedOfflineNode != null) {
+                getDriveLink(driveLink.id.userId, firstMarkedOfflineNode).toResult()
+                    .onSuccess { parent ->
+                        download(parent.downloadContext).getOrThrow()
+                    }.onFailure { error ->
+                        CoreLogger.w(
+                            DOWNLOAD,
+                            error,
+                            "Cannot get drive link for ${firstMarkedOfflineNode.linkId.logId()}"
+                        )
+                    }
             } else if (driveLink is DriveLink.File) {
-                cancelDownload(driveLink)
+                cancelDownload(driveLink.downloadContext)
                 moveToCache(driveLink.id.userId, driveLink.volumeId, driveLink.activeRevisionId)
             }
         }

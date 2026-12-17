@@ -29,6 +29,7 @@ android {
 driveModule(
     hilt = true,
     room = true,
+    unitTestResources = true,
 ) {
     api(libs.core.account.data)
     api(libs.core.challenge.data)

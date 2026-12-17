@@ -38,19 +38,19 @@ suspend fun UserContext.withKey(
     publicAddressInfoEntity: PublicAddressInfoEntity = NullablePublicAddressInfoEntity(),
     publicAddressKeyDataEntity: PublicAddressKeyDataEntity = NullablePublicAddressKeyDataEntity(),
 ) {
-    db.userKeyDao().insertOrUpdate(userKey)
-    db.addressWithKeysDao().insertOrUpdate(address)
-    db.addressKeyDao().insertOrUpdate(addressKey)
-    db.publicAddressInfoDao().insertOrUpdate(publicAddressInfoEntity)
-    db.publicAddressKeyDataDao().insertOrUpdate(publicAddressKeyDataEntity)
+    db.driveDatabase.userKeyDao().insertOrUpdate(userKey)
+    db.driveDatabase.addressWithKeysDao().insertOrUpdate(address)
+    db.driveDatabase.addressKeyDao().insertOrUpdate(addressKey)
+    db.driveDatabase.publicAddressInfoDao().insertOrUpdate(publicAddressInfoEntity)
+    db.driveDatabase.publicAddressKeyDataDao().insertOrUpdate(publicAddressKeyDataEntity)
 }
 
 suspend fun ShareContext.withKey(
     address: AddressEntity = NullableAddressEntity(),
     addressKey: AddressKeyEntity = NullableAddressKeyEntity(),
 ) {
-    db.addressWithKeysDao().insertOrUpdate(address)
-    db.addressKeyDao().insertOrUpdate(addressKey)
+    db.driveDatabase.addressWithKeysDao().insertOrUpdate(address)
+    db.driveDatabase.addressKeyDao().insertOrUpdate(addressKey)
 }
 
 fun UserContext.NullableUserKeyEntity(

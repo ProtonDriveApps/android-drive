@@ -20,12 +20,10 @@ package me.proton.core.drive.folder.domain.repository
 import kotlinx.coroutines.flow.Flow
 import me.proton.core.domain.arch.DataResult
 import me.proton.core.drive.base.domain.entity.SaveAction
-import me.proton.core.drive.folder.domain.entity.FolderInfo
 import me.proton.core.drive.folder.domain.entity.Sorting
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.entity.Link
 import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.share.domain.entity.ShareId
 
 interface FolderRepository {
 
@@ -55,11 +53,6 @@ interface FolderRepository {
     ): Result<Pair<List<Link>, SaveAction>>
 
     /**
-     * Creates new folder
-     */
-    suspend fun createFolder(shareId: ShareId, folderInfo: FolderInfo): Result<FolderId>
-
-    /**
      * Deletes given links from folder
      */
     suspend fun deleteFolderChildren(folderId: FolderId, linkIds: List<LinkId>): Result<Unit>
@@ -68,6 +61,4 @@ interface FolderRepository {
      * Checks if folder children were already fetched
      */
     suspend fun shouldInitiallyFetchFolderChildren(folderId: FolderId): Boolean
-
-    suspend fun hasFolderChildrenWithHash(folderId: FolderId, hash: String): Boolean
 }

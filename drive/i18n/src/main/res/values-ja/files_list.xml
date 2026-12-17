@@ -62,9 +62,9 @@
   <string name="files_confirm_empty_trash_title">ごみ箱を空にしますか？</string>
   <string name="files_confirm_empty_trash_message">ごみ箱内のアイテムは永久に削除されます。この操作を元に戻すことはできません。</string>
   <string name="files_confirm_empty_trash_confirm_action">ごみ箱を空にする</string>
-  <string name="files_confirm_remove_all_offline_title">Remove all from offline?</string>
-  <string name="files_confirm_remove_all_offline_message">Files will no longer be available offline.</string>
-  <string name="files_confirm_remove_all_offline_confirm_action">Remove all</string>
+  <string name="files_confirm_remove_all_offline_title">すべてのファイルをオフラインから削除しますか？</string>
+  <string name="files_confirm_remove_all_offline_message">ファイルはオフラインで利用できなくなります。</string>
+  <string name="files_confirm_remove_all_offline_confirm_action">すべてを削除</string>
   <string name="files_display_file_info_action">ファイル詳細</string>
   <string name="files_display_folder_info_action">フォルダ詳細</string>
 </resources>

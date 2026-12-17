@@ -68,6 +68,7 @@ import me.proton.core.drive.base.presentation.viewmodel.onLoadState
 import me.proton.core.drive.drivelink.crypto.domain.usecase.GetDecryptedDriveLink
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.extension.isNameEncrypted
+import me.proton.core.drive.drivelink.download.domain.extension.revisionContext
 import me.proton.core.drive.drivelink.download.domain.usecase.GetDownloadProgress
 import me.proton.core.drive.drivelink.offline.domain.usecase.GetOfflineDriveLinksCount
 import me.proton.core.drive.drivelink.offline.domain.usecase.GetPagedOfflineDriveLinksList
@@ -273,7 +274,7 @@ class OfflineViewModel @Inject constructor(
         get() = _listEffect.asSharedFlow()
 
     fun getDownloadProgressFlow(driveLink: DriveLink): Flow<Percentage>? = if (driveLink is DriveLink.File) {
-        getDownloadProgress(driveLink)
+        getDownloadProgress(driveLink.revisionContext)
     } else {
         null
     }

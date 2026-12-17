@@ -22,6 +22,7 @@ import android.app.Activity
 import android.content.Context
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
+import com.google.mlkit.common.sdkinternal.MlKitContext
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanner
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
@@ -37,6 +38,7 @@ import me.proton.android.drive.document.scanner.domain.provider.DocumentScannerP
 import me.proton.core.drive.base.data.entity.LoggerLevel
 import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.domain.log.LogTag
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -66,8 +68,9 @@ class GmsDocumentScannerProvider @Inject constructor(
                 if (scanner != null) {
                     return@launch
                 }
+                val documentScanner = getOrCreateScanner(activity) ?: return@launch
                 val isAvailable = suspendCoroutine { continuation ->
-                    getOrCreateScanner()
+                    documentScanner
                         .getStartScanIntent(activity)
                         .addOnSuccessListener {
                             CoreLogger.i(
@@ -95,14 +98,23 @@ class GmsDocumentScannerProvider @Inject constructor(
             .getInstance()
             .isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
 
-    private fun getOrCreateScanner(): GmsDocumentScanner =
-        scanner ?: createScanner().also { scanner = it }
+    private fun getOrCreateScanner(context: Context): GmsDocumentScanner? =
+        scanner ?: createScanner(context)?.also { scanner = it }
 
-    private fun createScanner() = GmsDocumentScanning.getClient(
-        GmsDocumentScannerOptions.Builder().apply {
-            setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
-            setGalleryImportAllowed(false)
-            setScannerOptions(ScannerOptions.default)
-        }.build()
-    )
+    private fun createScanner(context: Context): GmsDocumentScanner? = coRunCatchingException {
+        MlKitContext.initializeIfNeeded(context.applicationContext)
+        GmsDocumentScanning.getClient(
+            GmsDocumentScannerOptions.Builder().apply {
+                setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+                setGalleryImportAllowed(false)
+                setScannerOptions(ScannerOptions.default)
+            }.build()
+        )
+    }.onFailure { error ->
+        error.log(
+            tag = LogTag.DOCUMENT_SCANNER,
+            message = "Creating document scanner failed",
+            level = LoggerLevel.INFO
+        )
+    }.getOrNull()
 }

@@ -20,6 +20,7 @@ package me.proton.android.drive.ui.screen
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import kotlinx.coroutines.launch
 import me.proton.android.drive.ui.component.FolderCreatedEffect
 import me.proton.android.drive.ui.component.rememberFolderHighlightState
 import me.proton.android.drive.ui.effect.HandleHomeEffect
+import me.proton.android.drive.ui.effect.OpenFolderActionEffect
 import me.proton.android.drive.ui.viewmodel.FilesViewModel
 import me.proton.android.drive.ui.viewstate.HomeScaffoldState
 import me.proton.core.drive.base.presentation.component.ProtonPullToRefresh
@@ -86,6 +88,14 @@ fun FilesScreen(
             lifecycle,
         )
     }
+    DisposableEffect(viewEvent) {
+        onDispose { viewModel.releaseViewEvent(viewEvent) }
+    }
+    OpenFolderActionEffect(
+        navigateToFiles = navigateToFiles,
+        register = viewModel::registerOpenFolder,
+        unregister = viewModel::unregisterOpenFolder,
+    )
     BackHandler(enabled = inMultiselect) { viewEvent.onBack() }
     LaunchedEffect(Unit) {
         homeScaffoldState.topAppBar.value = {

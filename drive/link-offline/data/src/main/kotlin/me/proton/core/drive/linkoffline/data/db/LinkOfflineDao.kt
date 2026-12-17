@@ -18,15 +18,15 @@
 package me.proton.core.drive.linkoffline.data.db
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.link.data.db.LinkDao
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.link.domain.extension.userId
+import me.proton.drive.sdk.entity.NodeUid
+import me.proton.core.drive.link.domain.extension.linkId
+import me.proton.core.drive.volume.domain.extension.volumeId
 
 @Dao
 interface LinkOfflineDao : LinkDao {
@@ -34,23 +34,26 @@ interface LinkOfflineDao : LinkDao {
     @Query(
         """
         SELECT EXISTS(SELECT * FROM LinkOfflineEntity
-            WHERE user_id = :userId AND share_id = :shareId AND link_id = :linkId)
+            WHERE user_id = :userId AND volume_id = :volumeId AND link_id = :linkId)
     """
     )
-    suspend fun hasLinkOfflineEntity(userId: UserId, shareId: String, linkId: String): Boolean
+    suspend fun hasLinkOfflineEntity(userId: UserId, volumeId: String, linkId: String): Boolean
 
     @Query("""
         SELECT EXISTS (SELECT * FROM LinkOfflineEntity
-            WHERE user_id = :userId AND share_id = :shareId AND link_id IN (:linkIds))
+            WHERE user_id = :userId AND volume_id = :volumeId AND link_id IN (:linkIds))
     """)
-    suspend fun hasAnyLinkOfflineEntity(userId: UserId, shareId: String, linkIds: List<String>): Boolean
+    suspend fun hasAnyLinkOfflineEntity(userId: UserId, volumeId: String, linkIds: List<String>): Boolean
 
     @Transaction
     @Query("""
         SELECT EXISTS (SELECT * FROM AlbumListingEntity
+            LEFT JOIN ShareEntity ON
+                AlbumListingEntity.user_id = ShareEntity.user_id AND
+                AlbumListingEntity.share_id = ShareEntity.id
             LEFT JOIN LinkOfflineEntity ON
                 AlbumListingEntity.user_id = LinkOfflineEntity.user_id AND
-                AlbumListingEntity.share_id = LinkOfflineEntity.share_id AND
+                ShareEntity.volume_id = LinkOfflineEntity.volume_id AND
                 AlbumListingEntity.id = LinkOfflineEntity.link_id
             LEFT JOIN AlbumPhotoListingEntity ON
                 AlbumListingEntity.user_id = AlbumPhotoListingEntity.user_id AND
@@ -58,36 +61,50 @@ interface LinkOfflineDao : LinkDao {
                 AlbumListingEntity.id = AlbumPhotoListingEntity.album_id
             WHERE
                 AlbumListingEntity.user_id = :userId AND
-                AlbumListingEntity.share_id = :shareId AND
+                ShareEntity.volume_id = :volumeId AND
                 AlbumPhotoListingEntity.id = :fileId AND
                 LinkOfflineEntity.link_id IS NOT NULL
         )
     """)
-    suspend fun isPartOfAnOfflineAlbum(userId: UserId, shareId: String, fileId: String): Boolean
+    suspend fun isPartOfAnOfflineAlbum(userId: UserId, volumeId: String, fileId: String): Boolean
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertOrIgnore(vararg linkOfflineEntities: LinkOfflineEntity)
 
-    @Delete
-    suspend fun delete(vararg linkOfflineEntities: LinkOfflineEntity)
+    @Query("""
+        DELETE FROM LinkOfflineEntity
+            WHERE user_id = :userId AND volume_id = :volumeId AND link_id = :linkId
+    """)
+    suspend fun delete(userId: UserId, volumeId: String, linkId: String)
+
+    @Query("""
+        DELETE FROM LinkOfflineEntity
+            WHERE user_id = :userId AND volume_id = :volumeId AND link_id IN (:linkIds)
+    """)
+    suspend fun deleteOffline(userId: UserId, volumeId: String, linkIds: List<String>)
+
+    suspend fun insertOrIgnore(userId: UserId, nodeUid: NodeUid) =
+        insertOrIgnore(
+            LinkOfflineEntity(
+                userId = userId,
+                volumeId = nodeUid.volumeId.id,
+                linkId = nodeUid.linkId,
+            )
+        )
 
     @Transaction
-    suspend fun hasAnyLinkOfflineEntity(linkIds: Set<LinkId>): Boolean =
-        linkIds
-            .groupBy { linkId -> linkId.userId }
-            .any { (userId, list) ->
-                list
-                    .groupBy { linkId -> linkId.shareId }
-                    .any { (shareId, list) ->
-                        hasAnyLinkOfflineEntity(userId, shareId.id, list.map { linkId -> linkId.id })
-                    }
-                }
+    suspend fun hasAnyLinkOfflineEntity(userId: UserId, nodeUids: Set<NodeUid>): Boolean =
+        nodeUids
+            .groupBy { nodeUid -> nodeUid.volumeId }
+            .any { (volumeId, uids) ->
+                hasAnyLinkOfflineEntity(userId, volumeId.id, uids.map { uid -> uid.linkId })
+            }
 
     companion object {
         const val LINK_JOIN_STATEMENT = """
             LEFT JOIN LinkOfflineEntity ON
                 LinkEntity.user_id = LinkOfflineEntity.user_id AND
-                LinkEntity.share_id = LinkOfflineEntity.share_id AND
+                ShareEntity.volume_id = LinkOfflineEntity.volume_id AND
                 LinkEntity.id = LinkOfflineEntity.link_id
         """
 

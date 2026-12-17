@@ -34,5 +34,3 @@ driveModule(
     api(project(":drive:user:domain"))
     api(libs.core.key) // Needed for the User object from Core
 }
-
-configureJacoco()

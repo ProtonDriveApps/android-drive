@@ -27,4 +27,5 @@ data class DebugSettingsViewState(
     val featureFlagFreshDuration: String,
     val useVerifier: Boolean,
     val sendPhotoTagsInCommit: Boolean,
+    val thumbnailBatchTimeout: String
 )

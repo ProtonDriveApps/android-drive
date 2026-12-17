@@ -20,7 +20,6 @@ import studio.forface.easygradle.dsl.testImplementation
 plugins {
     id("com.android.library")
 }
-apply(plugin = "kotlin-android")
 apply(plugin = "com.google.devtools.ksp")
 apply(plugin = "kotlinx-serialization")
 
@@ -52,49 +51,51 @@ extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtensi
 
 dependencies {
     api(libs.core.domain)
-    api(libs.core.account.dagger)
-    api(libs.core.accountManager.dagger) {
+    api(libs.core.featureFlag.data)
+    implementation(libs.core.account.dagger)
+    implementation(libs.core.accountManager.dagger) {
         exclude("me.proton.core", "notification-dagger")
         exclude("me.proton.core", "notification-presentation")
         exclude("me.proton.core", "account-recovery-presentation-compose")
         exclude("me.proton.core", "auth-presentation")
     }
-    api(libs.core.accountRecovery.dagger)
-    api(libs.core.crypto.dagger)
-    api(libs.core.featureFlag.dagger)
-    api(libs.core.key.dagger)
-    api(libs.core.user.dagger)
-    api(libs.core.userSettings.dagger) {
+    implementation(libs.core.accountRecovery.dagger)
+    implementation(libs.core.crypto.dagger)
+    implementation(libs.core.featureFlag.dagger)
+    implementation(libs.core.key.dagger)
+    implementation(libs.core.user.dagger)
+    implementation(libs.core.userSettings.dagger) {
         exclude("me.proton.core", "account-manager-presentation")
         exclude("me.proton.core", "user-settings-presentation")
     }
-    api(libs.core.utilAndroidDatetime) {
+    implementation(libs.core.utilAndroidDatetime) {
         exclude("me.proton.core", "presentation")
     }
-    api(libs.core.observability.dagger)
-    api(libs.core.telemetry)
-    api(libs.core.test.kotlin)
+    implementation(libs.core.observability.dagger)
+    implementation(libs.core.telemetry)
+    implementation(libs.core.test.kotlin)
     api(libs.mockwebserver)
-    api(libs.androidx.work.runtime.ktx)
-    api(libs.androidx.work.testing)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.work.testing)
     api(libs.kotlinx.serialization.json)
     api(project(":drive:base:domain"))
-    api(project(":drive:crypto:data"))
-    api(project(":drive:crypto-base:data"))
-    api(project(":drive:event-manager:data"))
-    api(project(":drive:entitlement:data"))
-    api(project(":drive:user:data"))
-    api(project(":drive:trash:data"))
+    implementation(project(":drive:crypto:data"))
+    implementation(project(":drive:crypto-base:data"))
+    implementation(project(":drive:event-manager:data"))
+    implementation(project(":drive:entitlement:data"))
+    implementation(project(":drive:user:data"))
+    implementation(project(":drive:trash:data"))
     api(project(":drive:db-test"))
-    api(project(":drive:key:data"))
-    api(project(":drive:observability:data"))
+    implementation(project(":drive:db"))
+    implementation(project(":drive:key:data"))
+    implementation(project(":drive:observability:data"))
 
     implementation(libs.dagger.hilt.android)
     implementation(libs.dagger.hilt.android.testing)
     add("ksp", libs.dagger.hilt.compiler)
     add("ksp", libs.androidx.hilt.compiler)
 
-    api(libs.androidx.test.core.ktx)
+    implementation(libs.androidx.test.core.ktx)
     api(libs.junit)
 
     testImplementation(libs.robolectric)

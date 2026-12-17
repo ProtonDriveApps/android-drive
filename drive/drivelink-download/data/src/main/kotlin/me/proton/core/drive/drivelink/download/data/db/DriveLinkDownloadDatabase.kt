@@ -204,5 +204,91 @@ interface DriveLinkDownloadDatabase : Database {
             }
         }
 
+
+        /** Keys a queued download on its node. Drops `parent_id`, which nothing ever wrote. */
+        val MIGRATION_3 = object : DatabaseMigration {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `FileDownloadEntity_new` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `link_id` TEXT NOT NULL,
+                    `user_id` TEXT NOT NULL, `volume_id` TEXT NOT NULL,
+                    `revision_id` TEXT NOT NULL, `priority` INTEGER NOT NULL,
+                    `retryable` INTEGER NOT NULL, `state` TEXT NOT NULL,
+                    `number_of_retries` INTEGER NOT NULL, `run_at` INTEGER,
+                    `network_type` TEXT NOT NULL, `volume_type` INTEGER NOT NULL,
+                    FOREIGN KEY(`user_id`) REFERENCES `AccountEntity`(`userId`)
+                        ON UPDATE NO ACTION ON DELETE CASCADE )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    """
+                    INSERT INTO `FileDownloadEntity_new` (
+                    `id`,`link_id`,`user_id`,`volume_id`,`revision_id`,`priority`,
+                    `retryable`,`state`,`number_of_retries`,`run_at`,`network_type`,`volume_type`
+                    ) SELECT
+                    `id`,`link_id`,`user_id`,`volume_id`,`revision_id`,`priority`,
+                    `retryable`,`state`,`number_of_retries`,`run_at`,`network_type`,`volume_type`
+                    FROM `FileDownloadEntity`
+                    WHERE `id` IN (
+                        SELECT MIN(`f`.`id`) FROM `FileDownloadEntity` `f`
+                        WHERE EXISTS (
+                            SELECT 1 FROM `ShareEntity`
+                            WHERE `ShareEntity`.`user_id` = `f`.`user_id`
+                              AND `ShareEntity`.`id` = `f`.`share_id`
+                        )
+                        GROUP BY `f`.`user_id`, `f`.`volume_id`, `f`.`link_id`, `f`.`revision_id`
+                    )
+                    """.trimIndent()
+                )
+                database.execSQL("DROP TABLE `FileDownloadEntity`")
+                database.execSQL("ALTER TABLE `FileDownloadEntity_new` RENAME TO `FileDownloadEntity`")
+                listOf(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_FileDownloadEntity_user_id_volume_id_link_id_revision_id` ON `FileDownloadEntity` (`user_id`, `volume_id`, `link_id`, `revision_id`)",
+                    "CREATE INDEX IF NOT EXISTS `index_FileDownloadEntity_user_id` ON `FileDownloadEntity` (`user_id`)",
+                    "CREATE INDEX IF NOT EXISTS `index_FileDownloadEntity_priority` ON `FileDownloadEntity` (`priority`)",
+                    "CREATE INDEX IF NOT EXISTS `index_FileDownloadEntity_user_id_state` ON `FileDownloadEntity` (`user_id`, `state`)",
+                ).forEach(database::execSQL)
+
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `ParentLinkDownloadEntity_new` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `link_id` TEXT NOT NULL,
+                    `user_id` TEXT NOT NULL, `volume_id` TEXT NOT NULL,
+                    `volume_type` INTEGER NOT NULL, `type` INTEGER NOT NULL,
+                    `priority` INTEGER NOT NULL, `retryable` INTEGER NOT NULL,
+                    FOREIGN KEY(`user_id`) REFERENCES `AccountEntity`(`userId`)
+                        ON UPDATE NO ACTION ON DELETE CASCADE )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    """
+                    INSERT INTO `ParentLinkDownloadEntity_new` (
+                    `id`,`link_id`,`user_id`,`volume_id`,`volume_type`,`type`,`priority`,`retryable`
+                    ) SELECT
+                    `id`,`link_id`,`user_id`,`volume_id`,`volume_type`,`type`,`priority`,`retryable`
+                    FROM `ParentLinkDownloadEntity`
+                    WHERE `id` IN (
+                        SELECT MIN(`p`.`id`) FROM `ParentLinkDownloadEntity` `p`
+                        WHERE EXISTS (
+                            SELECT 1 FROM `ShareEntity`
+                            WHERE `ShareEntity`.`user_id` = `p`.`user_id`
+                              AND `ShareEntity`.`id` = `p`.`share_id`
+                        )
+                        GROUP BY `p`.`user_id`, `p`.`volume_id`, `p`.`link_id`
+                    )
+                    """.trimIndent()
+                )
+                database.execSQL("DROP TABLE `ParentLinkDownloadEntity`")
+                database.execSQL(
+                    "ALTER TABLE `ParentLinkDownloadEntity_new` RENAME TO `ParentLinkDownloadEntity`"
+                )
+                listOf(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_ParentLinkDownloadEntity_user_id_volume_id_link_id` ON `ParentLinkDownloadEntity` (`user_id`, `volume_id`, `link_id`)",
+                    "CREATE INDEX IF NOT EXISTS `index_ParentLinkDownloadEntity_user_id` ON `ParentLinkDownloadEntity` (`user_id`)",
+                ).forEach(database::execSQL)
+            }
+        }
+
     }
 }

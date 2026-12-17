@@ -25,11 +25,11 @@ import me.proton.android.drive.db.DriveDatabase
 import org.junit.rules.ExternalResource
 
 class DriveDatabaseRule : ExternalResource() {
-    lateinit var db: DriveDatabase
+    lateinit var db: TestDatabase
 
     override fun before() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        db = Room.inMemoryDatabaseBuilder(context, DriveDatabase::class.java).build()
+        db = TestDatabase(Room.inMemoryDatabaseBuilder(context, DriveDatabase::class.java).build())
     }
     override fun after() {
         db.close()

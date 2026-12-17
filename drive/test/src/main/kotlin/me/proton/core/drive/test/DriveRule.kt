@@ -30,6 +30,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import me.proton.android.drive.db.DriveDatabase
+import me.proton.core.drive.db.test.TestDatabase
 import me.proton.core.drive.test.api.DriveDispatcher
 import me.proton.core.drive.test.log.PrintStreamLogger
 import me.proton.core.util.kotlin.CoreLogger
@@ -42,8 +43,12 @@ import org.junit.runners.model.Statement
 @OptIn(ExperimentalCoroutinesApi::class)
 class DriveRule(testInstance: Any) : ExternalResource() {
 
-    lateinit var db: DriveDatabase
+    lateinit var db: TestDatabase
+
+    /** The [CoreLogger] of the test; its [PrintStreamLogger.loggedThrowables] shows what was logged. */
+    val logger = PrintStreamLogger()
     val server = MockWebServer()
+
     private var hiltRule = HiltAndroidRule(testInstance)
 
     override fun apply(base: Statement, description: Description): Statement {
@@ -53,7 +58,7 @@ class DriveRule(testInstance: Any) : ExternalResource() {
 
     override fun before() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        CoreLogger.set(PrintStreamLogger())
+        CoreLogger.set(logger)
 
         server.start()
         server.dispatcher = DriveDispatcher()
@@ -61,7 +66,7 @@ class DriveRule(testInstance: Any) : ExternalResource() {
 
         hiltRule.inject()
         with(EntryPointAccessors.fromApplication<DriveRuleEntryPoint>(context)) {
-            db = driveDatabase
+            db = TestDatabase(driveDatabase)
             Dispatchers.setMain(dispatcherProvider.Main)
         }
     }

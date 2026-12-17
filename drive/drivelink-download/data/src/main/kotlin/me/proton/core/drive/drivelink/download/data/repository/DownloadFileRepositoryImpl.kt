@@ -28,10 +28,14 @@ import me.proton.core.drive.drivelink.download.data.extension.toFileDownloadEnti
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadFileLink
 import me.proton.core.drive.drivelink.download.domain.entity.NetworkType
 import me.proton.core.drive.drivelink.download.domain.repository.DownloadFileRepository
-import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.link.domain.extension.userId
-import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.core.drive.drivelink.download.domain.entity.nodeUid
+import me.proton.core.drive.drivelink.download.domain.entity.revisionUid
+import me.proton.core.drive.drivelink.download.domain.entity.userId
+import me.proton.core.drive.drivelink.download.domain.entity.volumeId
+import me.proton.core.drive.link.domain.extension.linkId
+import me.proton.core.drive.link.domain.extension.revisionId
+import me.proton.core.drive.volume.domain.extension.volumeId
+import me.proton.core.drive.link.domain.entity.RevisionContext
 import javax.inject.Inject
 
 class DownloadFileRepositoryImpl @Inject constructor(
@@ -59,34 +63,31 @@ class DownloadFileRepositoryImpl @Inject constructor(
     }
 
     override suspend fun add(downloadFileLink: DownloadFileLink) {
+        val volumeId = downloadFileLink.volumeId.id
+        val linkId = downloadFileLink.nodeUid.linkId
+        val revisionId = downloadFileLink.revisionUid.revisionId
         db.inTransaction {
+            val entity = downloadFileLink.toFileDownloadEntity()
             dao.get(
-                userId = downloadFileLink.fileId.userId,
-                volumeId = downloadFileLink.volumeId.id,
-                shareId = downloadFileLink.fileId.shareId.id,
-                fileId = downloadFileLink.fileId.id,
-                revisionId = downloadFileLink.revisionId,
-            )?.let { entity ->
-                dao.update(
-                    downloadFileLink.toFileDownloadEntity().copy(
-                        id = entity.id,
-                        state = entity.state,
-                    )
-                )
-            } ?: dao.insertOrIgnore(downloadFileLink.toFileDownloadEntity())
+                userId = downloadFileLink.userId,
+                volumeId = volumeId,
+                fileId = linkId,
+                revisionId = revisionId,
+            )?.let { existing ->
+                dao.update(entity.copy(id = existing.id, state = existing.state))
+            } ?: dao.insertOrIgnore(entity)
         }
     }
 
     override suspend fun delete(id: Long): Boolean =
         dao.delete(id) > 0
 
-    override suspend fun delete(volumeId: VolumeId, fileId: FileId, revisionId: String): Boolean =
+    override suspend fun delete(revisionContext: RevisionContext): Boolean =
         dao.delete(
-            userId = fileId.userId,
-            volumeId = volumeId.id,
-            shareId = fileId.shareId.id,
-            fileId = fileId.id,
-            revisionId = revisionId,
+            userId = revisionContext.userId,
+            volumeId = revisionContext.nodeUid.volumeId.id,
+            fileId = revisionContext.nodeUid.linkId,
+            revisionId = revisionContext.revisionUid.revisionId,
         ) > 0
 
     override suspend fun deleteAll(userId: UserId) =
@@ -94,13 +95,6 @@ class DownloadFileRepositoryImpl @Inject constructor(
 
     override suspend fun resetAllState(userId: UserId, state: DownloadFileLink.State) =
         dao.resetAllState(userId, state)
-
-    override suspend fun hasChildrenOf(
-        userId: UserId,
-        volumeId: VolumeId,
-        linkId: LinkId,
-    ): Boolean =
-        dao.getCount(userId, volumeId.id, linkId.id) > 0
 
     override suspend fun updateStateToFailed(id: Long, runAt: Long) = db.inTransaction {
         dao.get(id)?.let { entity ->
@@ -137,16 +131,4 @@ class DownloadFileRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun getNumberOfRetries(
-        volumeId: VolumeId,
-        fileId: FileId,
-    ): Int? =
-        dao
-            .get(
-                userId = fileId.userId,
-                volumeId = volumeId.id,
-                shareId = fileId.shareId.id,
-                fileId = fileId.id,
-            )
-            ?.numberOfRetries
 }

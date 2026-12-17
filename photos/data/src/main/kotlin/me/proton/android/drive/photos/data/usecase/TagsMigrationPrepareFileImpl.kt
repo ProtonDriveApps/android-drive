@@ -29,6 +29,7 @@ import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.usecase.GetLink
+import me.proton.core.drive.link.domain.usecase.GetRevisionContext
 import me.proton.core.drive.linkdownload.domain.entity.DownloadState
 import me.proton.core.drive.linkdownload.domain.usecase.GetDownloadState
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile.State.DOWNLOADED
@@ -52,6 +53,7 @@ class TagsMigrationPrepareFileImpl @Inject constructor(
     private val updateMimeType: UpdateTagsMigrationMimeType,
     private val updateUri: UpdateTagsMigrationFileUri,
     private val getDownloadState: GetDownloadState,
+    private val getRevisionContext: GetRevisionContext,
     private val photoTagWorkManager: PhotoTagWorkManager,
 ) : TagsMigrationPrepareFile {
     override suspend operator fun invoke(
@@ -59,7 +61,8 @@ class TagsMigrationPrepareFileImpl @Inject constructor(
         fileId: FileId,
         startTagging: Boolean
     ): Result<String?> = coRunCatching {
-        val mimeType = getLink(fileId).toResult().getOrThrow().mimeType
+        val link = getLink(fileId).toResult().getOrThrow()
+        val mimeType = link.mimeType
         updateMimeType(volumeId, fileId, mimeType).getOrThrow()
         val typeCategory = mimeType.toFileTypeCategory()
 
@@ -84,7 +87,8 @@ class TagsMigrationPrepareFileImpl @Inject constructor(
             return@coRunCatching uriString
         }
 
-        val downloadState = getDownloadState(fileId).toResult().getOrThrow()
+        val revisionContext = getRevisionContext(fileId, link.activeRevisionId).getOrThrow()
+        val downloadState = getDownloadState(revisionContext).toResult().getOrThrow()
 
         if (downloadState is DownloadState.Ready) {
             CoreLogger.d(

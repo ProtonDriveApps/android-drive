@@ -85,7 +85,7 @@ abstract class TagsMigrationFileDao : BaseDao<TagsMigrationFileEntity>() {
         SELECT TagsMigrationFileEntity.* FROM TagsMigrationFileEntity
         JOIN LinkDownloadStateEntity ON 
             LinkDownloadStateEntity.user_id = TagsMigrationFileEntity.user_id AND 
-            LinkDownloadStateEntity.share_id = TagsMigrationFileEntity.share_id AND 
+            LinkDownloadStateEntity.volume_id = TagsMigrationFileEntity.volume_id AND 
             LinkDownloadStateEntity.link_id = TagsMigrationFileEntity.id
         WHERE TagsMigrationFileEntity.user_id = :userId AND
             TagsMigrationFileEntity.volume_id = :volumeId AND

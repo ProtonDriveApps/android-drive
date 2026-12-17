@@ -18,16 +18,18 @@
 
 package me.proton.core.drive.linkdownload.domain.usecase
 
+import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.linkdownload.domain.repository.LinkDownloadRepository
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class HasSignatureVerificationFailed @Inject constructor(
     private val linkDownloadRepository: LinkDownloadRepository,
 ) {
 
-    suspend operator fun invoke(fileId: FileId): Result<Boolean> = coRunCatching {
-        linkDownloadRepository.hasSignatureVerificationFailed(fileId)
+
+    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid): Result<Boolean> = coRunCatching {
+        linkDownloadRepository.hasSignatureVerificationFailed(userId, nodeUid)
     }
 }

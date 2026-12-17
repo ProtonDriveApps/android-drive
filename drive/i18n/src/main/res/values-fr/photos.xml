@@ -75,7 +75,7 @@
   <string name="photos_error_waiting_connectivity">En attente de connexion</string>
   <string name="photos_error_waiting_wifi_connectivity">En attente du wifi</string>
   <string name="photos_error_waiting_wifi_connectivity_action">Utiliser le réseau mobile</string>
-  <string name="photos_error_wifi_connectivity_unconfirmed">This network might charge for data</string>
+  <string name="photos_error_wifi_connectivity_unconfirmed">Ce réseau pourrait facturer les données consommées.</string>
   <string name="photos_error_wifi_connectivity_unconfirmed_action">Autoriser</string>
   <string name="photos_error_local_storage">L\'espace de stockage de l\'appareil est plein.</string>
   <string name="photos_error_local_storage_description">Pour continuer la sauvegarde, vous devez libérer de l\'espace sur votre appareil.</string>
@@ -85,10 +85,10 @@
   <string name="photos_empty_title">Aucune sauvegarde pour le moment</string>
   <string name="photos_empty_description">Dès que vous aurez des photos ou des vidéos sur votre appareil, elles apparaîtront ici.</string>
   <string name="photos_backup_title">Sauvegarde des photos</string>
-  <string name="photos_backup_option_mobile_data">Back up over cellular</string>
-  <string name="photos_backup_option_mobile_data_description">Backs up on any network, which may use paid data.</string>
-  <string name="photos_backup_option_allow_unconfirmed_network">Back up over unverified networks</string>
-  <string name="photos_backup_option_allow_unconfirmed_network_description">Includes hotspots, public Wi-Fi, and other networks we can\'t confirm are free. May occasionally use paid data.</string>
+  <string name="photos_backup_option_mobile_data">Sauvegarder via le réseau mobile</string>
+  <string name="photos_backup_option_mobile_data_description">Sauvegarder via n\'importe quel réseau, qui pourrait entraîner une consommation de données facturées.</string>
+  <string name="photos_backup_option_allow_unconfirmed_network">Sauvegarder via des réseaux non vérifiés.</string>
+  <string name="photos_backup_option_allow_unconfirmed_network_description">Ceci inclut les points d\'accès, les réseaux Wi-Fi publics et d\'autres réseaux dont nous ne pouvons pas confirmer la gratuité. Pourrait occasionnellement utiliser des données facturables.</string>
   <string name="photos_backup_option_ignoring_battery_optimizations">Désactiver l\'optimisation de la batterie</string>
   <string name="photos_backup_option_ignoring_battery_optimizations_description">Permet une sauvegarde ininterrompue quand l\'application fonctionne en arrière-plan.</string>
   <string name="photos_backup_in_app_notification_turned_on">La sauvegarde des photos est activée.</string>

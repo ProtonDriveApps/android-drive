@@ -43,13 +43,13 @@ import me.proton.android.drive.photos.presentation.extension.processRemove
 import me.proton.android.drive.ui.options.Option
 import me.proton.android.drive.ui.options.filter
 import me.proton.android.drive.ui.options.filterAlbums
+import me.proton.android.drive.ui.options.filterOpenWith
 import me.proton.android.drive.ui.options.filterPermissions
 import me.proton.android.drive.ui.options.filterPhotoFavorite
 import me.proton.android.drive.ui.options.filterPhotoTag
 import me.proton.android.drive.ui.options.filterRoot
 import me.proton.android.drive.ui.options.filterShare
 import me.proton.android.drive.ui.options.filterShareMember
-import me.proton.android.drive.usecase.LeaveShare
 import me.proton.android.drive.usecase.NotifyActivityNotFound
 import me.proton.android.drive.usecase.OpenProtonDocumentInBrowser
 import me.proton.core.domain.arch.mapSuccessValueOrNull
@@ -65,6 +65,9 @@ import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
 import me.proton.core.drive.documentsprovider.domain.usecase.ExportTo
 import me.proton.core.drive.drivelink.crypto.domain.usecase.GetDecryptedDriveLink
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
+import me.proton.core.drive.drivelink.domain.extension.nodeUid
+import me.proton.core.drive.drivelink.shared.data.usecase.LeaveShare
+import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.drivelink.domain.extension.isShareMember
 import me.proton.core.drive.drivelink.shared.domain.usecase.CanManageSharing
 import me.proton.core.drive.drivelink.offline.domain.usecase.ToggleOffline
@@ -73,7 +76,9 @@ import me.proton.core.drive.drivelink.photo.domain.usecase.UpdateAlbumCover
 import me.proton.core.drive.drivelink.trash.domain.usecase.ToggleTrashState
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag.State.NOT_FOUND
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidOpenWith
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveSharingDevelopment
+import me.proton.core.drive.feature.flag.domain.extension.on
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlagFlow
 import me.proton.core.drive.files.presentation.entry.FileOptionEntry
 import me.proton.core.drive.link.domain.entity.AlbumId
@@ -83,6 +88,7 @@ import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.selection.domain.entity.SelectionId
 import me.proton.core.drive.link.selection.domain.usecase.DeselectLinks
 import me.proton.core.drive.link.selection.domain.usecase.SelectLinks
+import me.proton.core.drive.linkoffline.domain.usecase.IsLinkOrAnyAncestorMarkedAsOffline
 import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
 import me.proton.core.drive.photo.domain.usecase.ScanPhotoForTags
 import me.proton.core.drive.share.domain.entity.ShareId
@@ -119,6 +125,7 @@ class FileOrFolderOptionsViewModel @Inject constructor(
     private val selectLinks: SelectLinks,
     private val scanPhotoForTags: ScanPhotoForTags,
     private val canManageSharing: CanManageSharing,
+    private val isLinkOrAnyAncestorMarkedAsOffline: IsLinkOrAnyAncestorMarkedAsOffline,
 ) : ViewModel(), UserViewModel by UserViewModel(savedStateHandle) {
     private val selectionId = savedStateHandle.get<String?>(KEY_SELECTION_ID)?.let { SelectionId(it) }
     private var dismiss: (() -> Unit)? = null
@@ -148,6 +155,9 @@ class FileOrFolderOptionsViewModel @Inject constructor(
     private val sharingDevelopment = getFeatureFlagFlow(driveSharingDevelopment(userId))
         .stateIn(viewModelScope, Eagerly, FeatureFlag(driveSharingDevelopment(userId), NOT_FOUND))
 
+    private val openWith = getFeatureFlagFlow(driveAndroidOpenWith(userId))
+        .stateIn(viewModelScope, Eagerly, FeatureFlag(driveAndroidOpenWith(userId), NOT_FOUND))
+
     private val photoVolume = getOldestActiveVolume(userId, Volume.Type.PHOTO)
         .mapSuccessValueOrNull()
         .stateIn(viewModelScope, Eagerly, null)
@@ -160,6 +170,7 @@ class FileOrFolderOptionsViewModel @Inject constructor(
         navigateToRename: (linkId: LinkId) -> Unit,
         navigateToDelete: (linkId: LinkId) -> Unit,
         navigateToSendFile: (fileId: FileId) -> Unit,
+        navigateToOpenWith: (fileId: FileId) -> Unit,
         navigateToManageAccess: (linkId: LinkId) -> Unit,
         navigateToShareViaInvitations: (linkId: LinkId) -> Unit,
         navigateToAddToAlbumsOptions: (selectionId: SelectionId) -> Unit,
@@ -170,7 +181,9 @@ class FileOrFolderOptionsViewModel @Inject constructor(
             sharingDevelopment,
             hasPhotoVolume(userId),
             canManageSharing(linkId),
-        ) { sharingDevelopment, hasPhotoVolume, canManageSharing ->
+            openWith,
+        ) { sharingDevelopment, hasPhotoVolume, canManageSharing, openWith ->
+            val isOpenWithEnabled = openWith.on
             options
                 .filter(driveLink)
                 .filterAlbums(hasPhotoVolume, albumId)
@@ -180,6 +193,11 @@ class FileOrFolderOptionsViewModel @Inject constructor(
                 .filterShare(false, albumId)
                 .filterShareMember(driveLink.isShareMember)
                 .filterPermissions(driveLink.sharePermissions ?: Permissions.owner, canManageSharing)
+                .filterOpenWith(
+                    isEnabled = isOpenWithEnabled,
+                    driveLink = driveLink,
+                    isKeptOffline = isOpenWithEnabled && driveLink is DriveLink.File && driveLink.isKeptOffline(),
+                )
                 .map { option ->
                     when (option) {
                         is Option.DeletePermanently -> option.build(runAction, navigateToDelete)
@@ -220,6 +238,10 @@ class FileOrFolderOptionsViewModel @Inject constructor(
                         )
                         is Option.SendFile -> option.build(runAction) { linkId ->
                             navigateToSendFile(linkId)
+                            deselectLinks()
+                        }
+                        is Option.OpenWith -> option.build(runAction) { fileId ->
+                            navigateToOpenWith(fileId)
                             deselectLinks()
                         }
                         is Option.Download -> option.build { filename ->
@@ -308,6 +330,10 @@ class FileOrFolderOptionsViewModel @Inject constructor(
             error.log(VIEW_MODEL, "Failed to scan photo for tags ${driveLink.id.id}")
         }
     }
+
+    /** Kept offline itself, or through a folder or an album: the same rule GetFile stores by. */
+    private suspend fun DriveLink.isKeptOffline(): Boolean =
+        isMarkedAsOffline || isAnyAncestorMarkedAsOffline || isLinkOrAnyAncestorMarkedAsOffline(id.userId, nodeUid)
 
     private fun deselectLinks() {
         applicationScope.launch {
@@ -468,6 +494,7 @@ class FileOrFolderOptionsViewModel @Inject constructor(
             Option.ShareViaInvitations,
             Option.ManageAccess,
             Option.SendFile,
+            Option.OpenWith,
             Option.Download,
             Option.Move,
             Option.Rename,

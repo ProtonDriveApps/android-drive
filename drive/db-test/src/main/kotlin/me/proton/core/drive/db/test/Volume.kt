@@ -19,7 +19,6 @@
 @file:Suppress("MatchingDeclarationName")
 package me.proton.core.drive.db.test
 
-import me.proton.android.drive.db.DriveDatabase
 import me.proton.core.account.data.entity.AccountEntity
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.volume.data.api.entity.VolumeDto
@@ -28,7 +27,7 @@ import me.proton.core.drive.volume.domain.entity.VolumeId
 import me.proton.core.user.data.entity.UserEntity
 
 data class VolumeContext(
-    val db: DriveDatabase,
+    val db: TestDatabase,
     val user: UserEntity,
     val account: AccountEntity,
     val volume: VolumeEntity,
@@ -50,7 +49,7 @@ suspend fun <T> UserContext.volume(
     ),
     block: suspend VolumeContext.() -> T,
 ): T {
-    db.volumeDao.insertOrUpdate(volume)
+    db.driveDatabase.volumeDao.insertOrUpdate(volume)
     return VolumeContext(db, user, account, volume).block()
 }
 
@@ -60,7 +59,7 @@ suspend fun <T> UserContext.photoVolume(
     ),
     block: suspend VolumeContext.() -> T,
 ): T {
-    db.volumeDao.insertOrUpdate(volume)
+    db.driveDatabase.volumeDao.insertOrUpdate(volume)
     return VolumeContext(db, user, account, volume).block()
 }
 

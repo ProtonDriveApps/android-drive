@@ -28,6 +28,8 @@ import me.proton.core.drive.base.domain.extension.KiB
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
+import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
@@ -82,9 +84,13 @@ class LogInterceptor : Interceptor {
             occurredAt = responseOccurredAt,
             code = response.code,
             message = response.message,
-            jsonBody = coRunCatching {
-                response.peekJsonBody(byteCount = MAX_BYTE_COUNT.value)
-            }.getOrNull(LogTag.LOG, "Cannot read body"),
+            jsonBody = if (request.url.isImageProxy()) {
+                null
+            } else {
+                coRunCatchingException {
+                    response.peekJsonBody(byteCount = MAX_BYTE_COUNT.value)
+                }.getOrNull(LogTag.LOG, "Cannot read body")
+            },
             source = response.source,
         ),
     )
@@ -105,6 +111,9 @@ class LogInterceptor : Interceptor {
         return peekBody(byteCount).string()
     }
 
+    /** The image proxy's error can repeat the image URL from the user's file, so its body is not kept. */
+    private fun HttpUrl.isImageProxy(): Boolean = pathSegments.takeLast(IMAGE_PROXY_PATH.size) == IMAGE_PROXY_PATH
+
     private val Response.source: Event.Network.Source get() = when {
         networkResponse != null -> Event.Network.Source.Network
         cacheResponse != null -> Event.Network.Source.Cache
@@ -115,5 +124,6 @@ class LogInterceptor : Interceptor {
         private const val JSON_CONTENT_TYPE = "application"
         private const val JSON_CONTENT_SUB_TYPE = "json"
         private val MAX_BYTE_COUNT = 4.KiB
+        private val IMAGE_PROXY_PATH = listOf("core", "v4", "images")
     }
 }

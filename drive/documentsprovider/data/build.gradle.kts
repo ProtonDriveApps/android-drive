@@ -28,6 +28,7 @@ driveModule(
     serialization = true,
     workManager = true,
     i18n = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:documentsprovider:domain"))
     implementation(project(":drive:announce-event:domain"))

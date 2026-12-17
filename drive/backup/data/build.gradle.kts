@@ -28,6 +28,7 @@ driveModule(
     hilt = true,
     workManager = true,
     socialTest = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:backup:domain"))
     api(project(":drive:base:data"))
@@ -39,4 +40,5 @@ driveModule(
     implementation(project(":drive:telemetry:domain"))
     implementation(libs.androidx.lifecycle.livedata.ktx)
     testImplementation(project(":drive:db-test"))
+    testImplementation(project(":drive:db"))
 }

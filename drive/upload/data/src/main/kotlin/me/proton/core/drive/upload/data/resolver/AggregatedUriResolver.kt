@@ -56,8 +56,14 @@ class AggregatedUriResolver @Inject constructor(
     override suspend fun getUriInfo(uriString: String): UriResolver.UriInfo? =
         uriResolvers.forScheme(uriString).getUriInfo(uriString)
 
+    override suspend fun acquire(uriString: String) =
+        uriResolvers[Uri.parse(uriString).scheme]?.acquire(uriString) ?: Unit
+
     override suspend fun release(uriString: String) =
         uriResolvers[Uri.parse(uriString).scheme]?.release(uriString) ?: Unit
+
+    override suspend fun permissionUriString(uriString: String): String? =
+        uriResolvers[Uri.parse(uriString).scheme]?.permissionUriString(uriString)
 
     private fun Map<String, UriResolver>.forScheme(uriString: String): UriResolver =
         get(Uri.parse(uriString).scheme)

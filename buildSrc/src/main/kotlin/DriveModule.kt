@@ -18,6 +18,10 @@
 
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
+import com.android.build.api.variant.AndroidComponentsExtension
+import com.android.build.api.variant.HasHostTestsBuilder
+import com.android.build.api.variant.HostTestBuilder
+import com.android.build.api.variant.VariantBuilder
 import com.android.build.gradle.TestedExtension
 import com.google.devtools.ksp.gradle.KspExtension
 import org.gradle.api.JavaVersion
@@ -47,45 +51,47 @@ fun Project.driveModule(
     ksp: Boolean = showkase || hilt || socialTest || room,
     buildConfig: Boolean = false,
     enableTestFixtures: Boolean = false,
+    unitTestResources: Boolean = false,
     dependencies: DependencyHandler.() -> Unit = {},
 ) {
     val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
-    apply(plugin = "kotlin-android")
     if (ksp) {
         apply(plugin = "com.google.devtools.ksp")
     }
     if (compose) {
         apply(plugin = "org.jetbrains.kotlin.plugin.compose")
     }
-    if (hilt) {
+    // Library modules need the plugin only for Hilt test roots; :app applies it in its own plugins block.
+    if (hilt && socialTest) {
         apply(plugin = "dagger.hilt.android.plugin")
     }
     if (serialization) {
         apply(plugin = "kotlinx-serialization")
     }
-    apply<DeleteTestPlugin>()
+    apply(plugin = "me.proton.drive.delete-test")
+
+    val coverage = isCoverageEnabled
 
     extensions.findByType<ApplicationExtension>()?.apply {
         compileSdk = Config.compileSdk
 
         defaultConfig {
             applicationId = Config.applicationId
-            versionCode = versionCodeFromGitCommitCount
-            versionName = Config.versionName
+            versionName = appVersionName
         }
 
         buildTypes {
             debug {
                 isMinifyEnabled = false
                 isDebuggable = true
-                enableUnitTestCoverage = true
-                enableAndroidTestCoverage = true
+                enableUnitTestCoverage = coverage
+                enableAndroidTestCoverage = coverage
             }
             release {
                 isMinifyEnabled = true
                 //isShrinkResources = true // should be replaced by useResourceShrinker
                 proguardFiles(
-                    getDefaultProguardFile("proguard-android.txt"),
+                    getDefaultProguardFile("proguard-android-optimize.txt"),
                     "proguard-rules.pro"
                 )
             }
@@ -119,8 +125,8 @@ fun Project.driveModule(
 
         buildTypes {
             debug {
-                enableUnitTestCoverage = true
-                enableAndroidTestCoverage = true
+                enableUnitTestCoverage = coverage
+                enableAndroidTestCoverage = coverage
             }
             release {
                 isMinifyEnabled = false
@@ -166,12 +172,10 @@ fun Project.driveModule(
         }
 
         sourceSets {
-            getByName("main").java.srcDirs("src/main/kotlin")
-            getByName("test").java.srcDirs("src/test/kotlin")
             if (socialTest) {
                 getByName("test").resources.srcDirs(File(rootDir, "drive/test/resources"))
             }
-            getByName("androidTest").java.srcDirs("src/androidTest/kotlin", "src/uiTest/kotlin")
+            getByName("androidTest").kotlin.directories += "src/uiTest/kotlin"
             getByName("androidTest").assets.srcDirs("src/uiTest/assets")
         }
 
@@ -182,7 +186,7 @@ fun Project.driveModule(
 
         testOptions {
             unitTests {
-                isIncludeAndroidResources = true
+                isIncludeAndroidResources = unitTestResources
             }
         }
     }
@@ -192,6 +196,8 @@ fun Project.driveModule(
             languageSettings.optIn("kotlin.RequiresOptIn")
         }
     }
+
+    disableUnitTestsIfNoSources()
 
     dependencies {
         dependencies()
@@ -249,20 +255,23 @@ fun Project.driveModule(
     }
 }
 
-// first alpha and fourth beta were not tagged in git so we add them to list of all git tags
-val Project.tags get() = "1.0.0-alpha01\n1.0.0_cancelled(16)\n1.0.0_cancelled(18)\n1.0.0_cancelled(20)\n1.0.0-beta04\n1.0.3_iap(26)\n1.2.0-alpha01\n" + "git tag".runCommand(workingDir = rootDir)
-
-val Project.versionCodeFromTags: Int get() = tags.countSubstrings("\n") + 2 // last new line + next tag
-
-val Project.gitCommitCount: String get() = "git rev-list --count HEAD".runCommand(rootDir)
-
-val Project.versionCodeFromGitCommitCount: Int get() = gitCommitCount.toInt()
-
-fun String.countSubstrings(substring: String): Int =
-    split(substring).dropLastWhile { it.isEmpty() }.size - 1
-
 private val Project.fullName: String
     get() = "${parent?.run { if (this == rootProject) null else "$fullName:" } ?: ""}$name"
+
+private fun Project.disableUnitTestsIfNoSources() {
+    val hasUnitTestSources = file("src")
+        .listFiles { file -> file.isDirectory && file.name.startsWith("test") && !file.name.startsWith("testFixtures") }
+        .orEmpty()
+        .any { dir -> dir.walk().any { it.isFile } }
+    if (hasUnitTestSources) return
+
+    val androidComponents = extensions.findByName("androidComponents") as? AndroidComponentsExtension<*, *, *>
+    androidComponents?.beforeVariants { variantBuilder: VariantBuilder ->
+        if (variantBuilder is HasHostTestsBuilder) {
+            variantBuilder.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
+        }
+    }
+}
 
 fun Project.configureJvmTarget(target: JvmTarget = JvmTarget.JVM_17) {
     extensions.configure<KotlinAndroidProjectExtension> {

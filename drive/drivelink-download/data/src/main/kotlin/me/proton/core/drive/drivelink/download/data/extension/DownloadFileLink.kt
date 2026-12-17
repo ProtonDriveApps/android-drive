@@ -20,16 +20,21 @@ package me.proton.core.drive.drivelink.download.data.extension
 
 import me.proton.core.drive.drivelink.download.data.db.entity.FileDownloadEntity
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadFileLink
-import me.proton.core.drive.link.domain.extension.userId
+import me.proton.core.drive.drivelink.download.domain.entity.nodeUid
+import me.proton.core.drive.drivelink.download.domain.entity.revisionUid
+import me.proton.core.drive.drivelink.download.domain.entity.userId
+import me.proton.core.drive.drivelink.download.domain.entity.volumeId
+import me.proton.core.drive.drivelink.download.domain.entity.volumeType
+import me.proton.core.drive.link.domain.extension.linkId
+import me.proton.core.drive.link.domain.extension.revisionId
 import me.proton.core.drive.volume.data.extension.toLong
 
 fun DownloadFileLink.toFileDownloadEntity() = FileDownloadEntity(
     id = id,
-    fileId = fileId.id,
-    userId = fileId.userId,
-    shareId = fileId.shareId.id,
+    fileId = nodeUid.linkId,
+    userId = userId,
     volumeId = volumeId.id,
-    revisionId = revisionId,
+    revisionId = revisionUid.revisionId,
     priority = priority,
     retryable = retryable,
     state = state,

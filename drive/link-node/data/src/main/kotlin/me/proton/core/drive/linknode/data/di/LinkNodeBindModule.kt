@@ -22,7 +22,9 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import me.proton.core.drive.linknode.data.repository.LinkNodeRepositoryImpl
+import me.proton.core.drive.linknode.data.repository.NodeContextNodeRepositoryImpl
 import me.proton.core.drive.linknode.domain.repository.LinkNodeRepository
+import me.proton.core.drive.linknode.domain.repository.NodeContextNodeRepository
 import javax.inject.Singleton
 
 @Module
@@ -32,4 +34,8 @@ interface LinkNodeBindModule {
     @Binds
     @Singleton
     fun bindsRepositoryImpl(impl: LinkNodeRepositoryImpl): LinkNodeRepository
+
+    @Binds
+    @Singleton
+    fun bindsNodeContextNodeRepositoryImpl(impl: NodeContextNodeRepositoryImpl): NodeContextNodeRepository
 }

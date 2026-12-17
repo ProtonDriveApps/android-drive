@@ -115,6 +115,7 @@ object Column {
     const val PASSPHRASE = "passphrase"
     const val PASSPHRASE_SIGNATURE = "passphrase_signature"
     const val PASSWORD = "password"
+    const val PERMISSION_URI = "permission_uri"
     const val PERMISSIONS = "permissions"
     const val PREVIOUS_KEY = "previous_key"
     const val PRIORITY = "priority"

@@ -27,10 +27,8 @@ android {
 driveModule(
     hilt = true,
     i18n = true,
-    socialTest = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:base:presentation"))
     api(project(":drive:link:domain"))
 }
-
-configureJacoco()

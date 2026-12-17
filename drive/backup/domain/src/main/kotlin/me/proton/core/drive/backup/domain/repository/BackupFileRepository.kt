@@ -45,6 +45,14 @@ interface BackupFileRepository {
         count: Int,
     ): Flow<List<BackupFile>>
 
+    /** The uris of the files of [folderId] in [state], in uri order, after [afterUriString]. */
+    suspend fun getUriStrings(
+        folderId: FolderId,
+        state: BackupFileState,
+        afterUriString: String?,
+        count: Int,
+    ): List<String>
+
     suspend fun getFiles(
         folderId: FolderId,
         bucketId: Int,

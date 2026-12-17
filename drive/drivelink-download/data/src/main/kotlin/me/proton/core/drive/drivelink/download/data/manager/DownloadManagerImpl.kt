@@ -40,20 +40,17 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.data.entity.LoggerLevel.ERROR
+import me.proton.core.drive.base.data.entity.LoggerLevel.WARNING
 import me.proton.core.drive.base.data.extension.isRetryable
 import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.domain.entity.Percentage
+import me.proton.core.drive.base.domain.exception.SdkQueueTimeoutException
 import me.proton.core.drive.base.domain.extension.getOrNull
-import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.ItemLifecycle
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.drivelink.domain.entity.DriveLink
-import me.proton.core.drive.drivelink.domain.extension.nodeContext
-import me.proton.core.drive.drivelink.domain.extension.nodeUid
-import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
 import me.proton.core.drive.drivelink.download.data.extension.observeNetworkTypes
 import me.proton.core.drive.drivelink.download.data.manager.DownloadManagerImpl.DownloadFileTask
 import me.proton.core.drive.drivelink.download.data.worker.DownloadEventWorker
@@ -61,6 +58,9 @@ import me.proton.core.drive.drivelink.download.data.worker.FileDownloaderWorker
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadFileLink
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadParentLink
 import me.proton.core.drive.drivelink.download.domain.entity.NetworkType
+import me.proton.core.drive.drivelink.download.domain.entity.nodeUid
+import me.proton.core.drive.drivelink.download.domain.entity.revisionUid
+import me.proton.core.drive.drivelink.download.domain.entity.userId
 import me.proton.core.drive.drivelink.download.domain.extension.post
 import me.proton.core.drive.drivelink.download.domain.extension.volumeId
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadErrorManager
@@ -70,30 +70,27 @@ import me.proton.core.drive.drivelink.download.domain.manager.PipelineManager
 import me.proton.core.drive.drivelink.download.domain.repository.DownloadFileRepository
 import me.proton.core.drive.drivelink.download.domain.repository.DownloadParentLinkRepository
 import me.proton.core.drive.drivelink.download.domain.usecase.DownloadCleanup
-import me.proton.core.drive.drivelink.download.domain.entity.nodeUid
-import me.proton.core.drive.drivelink.download.domain.entity.revisionContext
-import me.proton.core.drive.drivelink.download.domain.entity.revisionUid
 import me.proton.core.drive.drivelink.download.domain.usecase.DownloadFile
 import me.proton.core.drive.folder.domain.usecase.GetDescendants
-import me.proton.core.drive.link.domain.entity.AlbumId
-import me.proton.core.drive.link.domain.entity.File
-import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.entity.Folder
+import me.proton.core.drive.link.domain.entity.AlbumContext
+import me.proton.core.drive.link.domain.entity.FileContext
 import me.proton.core.drive.link.domain.entity.FolderContext
-import me.proton.core.drive.link.domain.entity.FolderId
-import me.proton.core.drive.link.domain.entity.Link
-import me.proton.core.drive.link.domain.extension.isProtonCloudFile
+import me.proton.core.drive.link.domain.entity.NodeContext
+import me.proton.core.drive.link.domain.entity.RevisionContext
+import me.proton.core.drive.link.domain.extension.linkId
 import me.proton.core.drive.link.domain.extension.nodeUid
-import me.proton.core.drive.link.domain.extension.userId
+import me.proton.core.drive.link.domain.extension.revisionUid
 import me.proton.core.drive.linkdownload.domain.entity.DownloadState
+import me.proton.core.drive.linkdownload.domain.extension.downloadStateContext
 import me.proton.core.drive.linkdownload.domain.usecase.AreAllAlbumPhotosDownloaded
 import me.proton.core.drive.linkdownload.domain.usecase.AreAllFilesDownloaded
 import me.proton.core.drive.linkdownload.domain.usecase.SetDownloadState
 import me.proton.core.drive.linkoffline.domain.usecase.IsMarkedAsOffline
 import me.proton.core.drive.linktrash.domain.usecase.IsLinkOrAnyAncestorTrashed
 import me.proton.core.drive.photo.domain.usecase.GetAllAlbumChildren
-import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.core.drive.volume.domain.extension.volumeId
 import me.proton.core.util.kotlin.CoreLogger
+import me.proton.drive.sdk.entity.NodeUid
 import me.proton.drive.sdk.entity.RevisionUid
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -112,7 +109,6 @@ class DownloadManagerImpl @Inject constructor(
     private val areAllFilesDownloaded: AreAllFilesDownloaded,
     private val setDownloadState: SetDownloadState,
     private val getDescendants: GetDescendants,
-    private val getDriveLink: GetDriveLink,
     private val isMarkedAsOffline: IsMarkedAsOffline,
     private val configurationProvider: ConfigurationProvider,
     private val getAllAlbumChildren: GetAllAlbumChildren,
@@ -124,7 +120,7 @@ class DownloadManagerImpl @Inject constructor(
 ) : DownloadManager, DownloadManager.FileDownloader, PipelineManager.TaskProvider<DownloadFileTask> {
     private var userId: UserId? = null
     private val runningTasks = MutableStateFlow(emptySet<DownloadFileTask>())
-    private val cancelingFiles = MutableStateFlow(emptySet<Pair<VolumeId, FileId>>())
+    private val cancelingFiles = MutableStateFlow(emptySet<NodeUid>())
     private val currentNetworkTypes: MutableStateFlow<Set<NetworkType>> = MutableStateFlow(emptySet())
     private val awaitingCancelCompletion: MutableList<DownloadInfo> = mutableListOf()
     private val mutex = Mutex()
@@ -153,30 +149,30 @@ class DownloadManagerImpl @Inject constructor(
     }
 
     override suspend fun download(
-        driveLink: DriveLink,
+        nodeContext: NodeContext,
         priority: Long,
         retryable: Boolean,
         networkType: NetworkType,
     ) = mutex.withLock {
         CoreLogger.d(
             LogTag.DOWNLOAD,
-            "download(driveLinkId=${driveLink.id.id.logId()}, priority=$priority, retryable=$retryable, networkType=$networkType)"
+            "download(nodeUid=${nodeContext.nodeUid.linkId.logId()}, priority=$priority, retryable=$retryable, networkType=$networkType)"
         )
-        if (driveLink.isCanceling) {
+        if (nodeContext.isCanceling) {
             CoreLogger.d(
                 LogTag.DOWNLOAD,
-                "Link ${driveLink.id.id.logId()} is currently canceling, it should be re-downloaded once cancel is complete"
+                "Node ${nodeContext.nodeUid.linkId.logId()} is currently canceling, it should be re-downloaded once cancel is complete"
             )
             awaitingCancelCompletion.add(
                 DownloadInfo(
-                    driveLink = driveLink,
+                    nodeContext = nodeContext,
                     priority = priority,
                     retryable = retryable,
                     networkType = networkType,
                 )
             )
         } else {
-            driveLink.download(
+            nodeContext.enqueue(
                 priority = priority,
                 retryable = retryable,
                 networkType = networkType,
@@ -185,9 +181,9 @@ class DownloadManagerImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun cancel(driveLink: DriveLink) {
-        CoreLogger.d(LogTag.DOWNLOAD, "cancel(driveLinkId=${driveLink.id.id.logId()})")
-        driveLink.cancelDownload()
+    override suspend fun cancel(nodeContext: NodeContext) {
+        CoreLogger.d(LogTag.DOWNLOAD, "cancel(nodeUid=${nodeContext.nodeUid.linkId.logId()})")
+        nodeContext.cancelDownload()
     }
 
     override suspend fun cancelAll(userId: UserId) {
@@ -197,7 +193,7 @@ class DownloadManagerImpl @Inject constructor(
         }
         downloadFileRepository.deleteAll(userId)
         downloadFileLinks.forEach { downloadFileLink ->
-            downloadFileLink.fileId.logFinished(ItemLifecycle.Outcome.CANCELLED)
+            downloadFileLink.revisionContext.logFinished(ItemLifecycle.Outcome.CANCELLED)
         }
         downloadParentLinkRepository.deleteAll(userId)
     }
@@ -236,19 +232,18 @@ class DownloadManagerImpl @Inject constructor(
     override suspend fun taskCancelled(task: DownloadFileTask, isCancelledByStop: Boolean) {
         withContext(NonCancellable) {
             CoreLogger.d(
-                task.downloadFileLink.fileId.logTag,
+                task.downloadFileLink.logTag,
                 "taskCancelled pipelineId=${task.pipelineId} isCancelledByStop=$isCancelledByStop"
             )
-            downloadErrorManager.post(task.downloadFileLink.fileId, CancellationException(), true)
+            downloadErrorManager.post(task.downloadFileLink.revisionContext, CancellationException(), true)
             runningTasks.value -= task
             if (task.downloadFileLink.retryable && !isCancelledByStop && task.downloadFileLink.numberOfRetries < configurationProvider.maxApiAutoRetries) {
                 downloadFileRepository.updateStateToFailed(task.downloadFileLink.id)
-                startFileDownloaderWorker(task.downloadFileLink.fileId.userId)
-                setDownloadState(task.downloadFileLink.fileId, DownloadState.Error)
+                startFileDownloaderWorker(task.downloadFileLink.userId)
+                setDownloadState(task.downloadFileLink.revisionContext, DownloadState.Error)
             } else {
                 cancelFileDownload(
-                    volumeId = task.downloadFileLink.volumeId,
-                    fileId = task.downloadFileLink.fileId,
+                    revisionContext = task.downloadFileLink.revisionContext,
                     downloadFileId = task.downloadFileLink.id,
                     isCancelledByStop = isCancelledByStop,
                 )
@@ -265,66 +260,81 @@ class DownloadManagerImpl @Inject constructor(
     }
 
     private suspend fun taskCompleteSuccessfully(task: DownloadFileTask) {
-        CoreLogger.d(task.downloadFileLink.fileId.logTag, "taskCompleted pipelineId=${task.pipelineId}")
-        setDownloadState(task.downloadFileLink.fileId, DownloadState.Ready)
+        CoreLogger.d(task.downloadFileLink.logTag, "taskCompleted pipelineId=${task.pipelineId}")
+        setDownloadState(task.downloadFileLink.revisionContext, DownloadState.Ready)
         downloadSdkManager.close(task.downloadFileLink.revisionUid)
         runningTasks.value -= task
         downloadFileRepository.delete(task.downloadFileLink.id)
-        task.downloadFileLink.fileId.logFinished(ItemLifecycle.Outcome.SUCCEEDED)
+        task.downloadFileLink.revisionContext.logFinished(ItemLifecycle.Outcome.SUCCEEDED)
     }
 
     private suspend fun taskCompletedWithException(task: DownloadFileTask, throwable: Throwable) {
-        throwable.log(task.downloadFileLink.fileId.logTag, "taskCompleted pipelineId=${task.pipelineId}")
-        setDownloadState(task.downloadFileLink.fileId, DownloadState.Error)
-        // Error handlers may cancel the file (e.g. when it no longer exists); once the task is no
-        // longer running, that cannot stop this pipeline while it finishes the failed task
-        runningTasks.value -= task
-        downloadErrorManager.post(task.downloadFileLink.fileId, throwable)
+        // Like taskCancelled: a stopped pipeline must not leave the file RUNNING
+        withContext(NonCancellable) {
+            val retry = task.downloadFileLink.retryable &&
+                throwable.isDownloadRetryable &&
+                task.downloadFileLink.numberOfRetries < configurationProvider.maxApiAutoRetries
+            throwable.log(
+                tag = task.downloadFileLink.logTag,
+                message = "taskCompleted pipelineId=${task.pipelineId}",
+                level = WARNING.takeIf { throwable is SdkQueueTimeoutException }
+            )
+            setDownloadState(task.downloadFileLink.revisionContext, DownloadState.Error)
+            // Error handlers may cancel the file (e.g. when it no longer exists); once the task is no
+            // longer running, that cannot stop this pipeline while it finishes the failed task
+            runningTasks.value -= task
+            downloadErrorManager.post(task.downloadFileLink.revisionContext, throwable)
 
-        if (task.downloadFileLink.retryable && throwable.isRetryable && task.downloadFileLink.numberOfRetries < configurationProvider.maxApiAutoRetries) {
-            downloadFileRepository.updateStateToFailed(task.downloadFileLink.id)
-            startFileDownloaderWorker(task.downloadFileLink.fileId.userId)
-        } else {
-            downloadFileCleanup(task.downloadFileLink.volumeId, task.downloadFileLink.fileId)
-            downloadFileRepository.delete(task.downloadFileLink.id)
-            task.downloadFileLink.fileId.logFinished(ItemLifecycle.Outcome.FAILED)
+            if (retry) {
+                downloadFileRepository.updateStateToFailed(task.downloadFileLink.id)
+                startFileDownloaderWorker(task.downloadFileLink.userId)
+            } else {
+                downloadFileCleanup(task.downloadFileLink.revisionContext)
+                downloadFileRepository.delete(task.downloadFileLink.id)
+                task.downloadFileLink.revisionContext.logFinished(ItemLifecycle.Outcome.FAILED)
+            }
         }
     }
 
-    private fun FileId.logFinished(outcome: ItemLifecycle.Outcome) =
-        itemLifecycle.finished(ItemLifecycle.Flow.DOWNLOAD, id, outcome)
+    private fun RevisionContext.logFinished(outcome: ItemLifecycle.Outcome) =
+        itemLifecycle.finished(ItemLifecycle.Flow.DOWNLOAD, nodeUid.linkId, outcome)
 
-    @JvmName("downloadDriveLink")
-    private suspend fun DriveLink.download(
+    private suspend fun NodeContext.enqueue(
         priority: Long,
         retryable: Boolean,
         networkType: NetworkType,
     ) = when (this) {
-            is DriveLink.File -> downloadFile(
-                driveLink = this,
-                priority = priority,
-                retryable = retryable,
-                networkType = networkType,
-            )
-            is DriveLink.Folder -> downloadFolder(
-                driveLink = this,
-                priority = priority,
-                retryable = retryable,
-                networkType = networkType,
-            )
-            is DriveLink.Album -> downloadAlbum(
-                driveLink = this,
-                priority = priority,
-                retryable = retryable,
-                networkType = networkType,
-            )
+        is RevisionContext -> downloadFile(
+            revisionContext = this,
+            priority = priority,
+            retryable = retryable,
+            networkType = networkType,
+        )
+
+        is FolderContext -> downloadFolder(
+            folderContext = this,
+            priority = priority,
+            retryable = retryable,
+            networkType = networkType,
+        )
+
+        is AlbumContext -> downloadAlbum(
+            albumContext = this,
+            priority = priority,
+            retryable = retryable,
+            networkType = networkType,
+        )
+
+        is FileContext -> error(
+            "Downloading a file needs a revision, got FileContext for ${nodeUid.linkId.logId()}"
+        )
     }.also {
         startFileDownloaderWorker(userId)
         startDownloadEventWorker(userId)
     }
 
     private suspend fun downloadFile(
-        driveLink: DriveLink.File,
+        revisionContext: RevisionContext,
         priority: Long,
         retryable: Boolean,
         networkType: NetworkType,
@@ -333,194 +343,163 @@ class DownloadManagerImpl @Inject constructor(
         downloadFileRepository.add(
             DownloadFileLink(
                 id = 0,
-                volumeId = driveLink.volumeId,
-                fileId = driveLink.id,
-                revisionId = driveLink.activeRevisionId,
+                revisionContext = revisionContext,
                 priority = priority,
                 retryable = retryable,
                 state = state,
                 numberOfRetries = 0,
                 networkType = networkType,
-                volumeType = driveLink.volumeType,
             )
         )
-        itemLifecycle.accepted(ItemLifecycle.Flow.DOWNLOAD, driveLink.id.id)
+        itemLifecycle.accepted(ItemLifecycle.Flow.DOWNLOAD, revisionContext.nodeUid.linkId)
     }
 
     private suspend fun downloadFolder(
-        driveLink: DriveLink.Folder,
+        folderContext: FolderContext,
         priority: Long,
         retryable: Boolean,
         networkType: NetworkType,
     ) {
-        val volumeId = driveLink.volumeId
-        val parentLink = driveLink.link
-        getDescendants(parentLink, true).onFailure { error ->
+        getDescendants(
+            folderContext = folderContext,
+            refresh = true,
+            includeProtonCloudFiles = false,
+        ).onFailure { error ->
             error.log(LogTag.DOWNLOAD, "Failed to get descendants", ERROR)
         }.getOrNull()
-            ?.filterNot { link -> link.isProtonCloudFile }
-            ?.filter { link ->  !isLinkOrAnyAncestorTrashed.invoke(link.id) }
-            ?.let { links ->
-                CoreLogger.d(LogTag.DOWNLOAD, "downloadFolder descendants=${links.size}")
-                if (links.isNotEmpty()) {
-                    setDownloadState(parentLink, DownloadState.Downloading)
+            ?.filter { descendant ->
+                !isLinkOrAnyAncestorTrashed(descendant.userId, descendant.nodeUid)
+            }
+            ?.let { descendants ->
+                CoreLogger.d(LogTag.DOWNLOAD, "downloadFolder descendants=${descendants.size}")
+                if (descendants.isNotEmpty()) {
+                    setDownloadState(folderContext.downloadStateContext, DownloadState.Downloading)
                     downloadParentLinkRepository.add(
                         DownloadParentLink(
                             id = 0L,
-                            nodeContext = driveLink.nodeContext,
-                            linkId = parentLink.id,
+                            nodeContext = folderContext,
                             priority = priority,
                             retryable = retryable,
                         )
                     )
                 } else {
-                    setDownloadState(parentLink, DownloadState.Ready)
+                    setDownloadState(folderContext.downloadStateContext, DownloadState.Ready)
                 }
-                links.forEach { link ->
-                    when (link) {
-                        is File -> getDriveLink(link.id).toResult().getOrNull(LogTag.DOWNLOAD)
-                            ?.let { driveLink ->
-                                downloadFile(
-                                    driveLink = driveLink,
-                                    priority = priority,
-                                    retryable = retryable,
-                                    networkType = networkType,
-                                )
-                            }
-                        is Folder -> let {
-                            setDownloadState(link, DownloadState.Downloading)
+                descendants.forEach { descendant ->
+                    when (descendant) {
+                        is RevisionContext -> downloadFile(
+                            revisionContext = descendant,
+                            priority = priority,
+                            retryable = retryable,
+                            networkType = networkType,
+                        )
+
+                        is FolderContext -> {
+                            setDownloadState(
+                                descendant.downloadStateContext,
+                                DownloadState.Downloading,
+                            )
                             downloadParentLinkRepository.add(
                                 DownloadParentLink(
                                     id = 0L,
-                                    nodeContext = FolderContext(
-                                        userId = link.id.userId,
-                                        nodeUid = link.id.nodeUid(volumeId),
-                                        volumeType = driveLink.volumeType,
-                                    ),
-                                    linkId = link.id,
+                                    nodeContext = descendant,
                                     priority = priority,
                                     retryable = retryable,
                                 )
                             )
                         }
-                        else -> error("Unexpected link type: $link")
+
+                        else -> error("Unexpected descendant context: ${descendant.javaClass.name}")
                     }
                 }
             }
     }
 
     private suspend fun downloadAlbum(
-        driveLink: DriveLink.Album,
+        albumContext: AlbumContext,
         priority: Long,
         retryable: Boolean,
         networkType: NetworkType,
     ) {
-        val volumeId = driveLink.volumeId
-        val albumId = driveLink.id
         getAllAlbumChildren(
-            volumeId = volumeId,
-            albumId = albumId,
+            albumContext = albumContext,
             refresh = true,
         ).getOrNull(LogTag.DOWNLOAD)
             ?.let { photos ->
                 if (photos.isNotEmpty()) {
-                    setDownloadState(albumId, DownloadState.Downloading)
+                    setDownloadState(albumContext.downloadStateContext, DownloadState.Downloading)
                     downloadParentLinkRepository.add(
                         DownloadParentLink(
                             id = 0L,
-                            nodeContext = driveLink.nodeContext,
-                            linkId = albumId,
+                            nodeContext = albumContext,
                             priority = priority,
                             retryable = retryable,
                         )
                     )
                 } else {
-                    setDownloadState(albumId, DownloadState.Ready)
+                    setDownloadState(albumContext.downloadStateContext, DownloadState.Ready)
                 }
-                photos.forEach { fileId ->
-                    getDriveLink(fileId).toResult().getOrNull(fileId.logTag)?.let { driveLink ->
-                        downloadFile(
-                            driveLink = driveLink,
+                photos.forEach { photo ->
+                    when (photo) {
+                        is RevisionContext -> downloadFile(
+                            revisionContext = photo,
                             priority = priority,
                             retryable = retryable,
                             networkType = networkType,
                         )
+
+                        else -> error("Unexpected album child context: ${photo.javaClass.name}")
                     }
                 }
             }
     }
 
-    private suspend fun DriveLink.cancelDownload() = when (this) {
-        is DriveLink.File -> cancelFileDownload(
-            volumeId = volumeId,
-            fileId = id,
-            revisionId = activeRevisionId,
-        ).getOrNull(id.logTag, "Failed to cancel file download")
-        is DriveLink.Folder -> cancelFolderDownload(
-            volumeId = volumeId,
-            parentLink = link,
-        )
-        is DriveLink.Album -> cancelAlbumDownload(
-            volumeId = volumeId,
-            albumId = id,
+    private suspend fun NodeContext.cancelDownload() = when (this) {
+        is RevisionContext -> cancelFileDownload(this)
+            .getOrNull(logTag, "Failed to cancel file download")
+
+        is FolderContext -> cancelFolderDownload(this)
+        is AlbumContext -> cancelAlbumDownload(this)
+        is FileContext -> error(
+            "Cancelling a file download needs a revision, got FileContext for ${nodeUid.linkId.logId()}"
         )
     }
 
-    private val DriveLink.isCanceling: Boolean get() =
-        cancelingFiles.value.any { (volumeId, fileId) ->
-            this.id is FileId && this.id == fileId && this.volumeId == volumeId
-        }
+    private val NodeContext.isCanceling: Boolean get() = cancelingFiles.value.contains(nodeUid)
 
     private suspend fun cancelFileDownload(
-        volumeId: VolumeId,
-        fileId: FileId,
-        revisionId: String,
+        revisionContext: RevisionContext,
     ) = mutex.withLock {
-        cancelFileDownloadInternal(
-            volumeId = volumeId,
-            fileId = fileId,
-            revisionId = revisionId,
-        )
+        cancelFileDownloadInternal(revisionContext)
     }
 
     private suspend fun cancelFileDownload(
-        volumeId: VolumeId,
-        fileId: FileId,
+        revisionContext: RevisionContext,
         downloadFileId: Long,
         isCancelledByStop: Boolean,
     ) = mutex.withLock {
         cancelFileDownloadInternal(
-            volumeId = volumeId,
-            fileId = fileId,
+            revisionContext = revisionContext,
             downloadFileId = downloadFileId,
             isCancelledByStop = isCancelledByStop,
         )
     }
 
     private suspend fun cancelFileDownloadInternal(
-        volumeId: VolumeId,
-        fileId: FileId,
-        revisionId: String,
+        revisionContext: RevisionContext,
     ) = cancelFileDownloadInternal(
-        volumeId = volumeId,
-        fileId = fileId,
+        revisionContext = revisionContext,
         shouldCleanup = true,
     ) {
-        downloadFileRepository.delete(
-            volumeId = volumeId,
-            fileId = fileId,
-            revisionId = revisionId,
-        )
+        downloadFileRepository.delete(revisionContext)
     }
 
     private suspend fun cancelFileDownloadInternal(
-        volumeId: VolumeId,
-        fileId: FileId,
+        revisionContext: RevisionContext,
         downloadFileId: Long,
         isCancelledByStop: Boolean,
     ) = cancelFileDownloadInternal(
-        volumeId = volumeId,
-        fileId = fileId,
+        revisionContext = revisionContext,
         shouldCleanup = isCancelledByStop,
     ) {
         downloadFileRepository.delete(downloadFileId)
@@ -530,97 +509,83 @@ class DownloadManagerImpl @Inject constructor(
     }
 
     private suspend fun cancelFileDownloadInternal(
-        volumeId: VolumeId,
-        fileId: FileId,
+        revisionContext: RevisionContext,
         shouldCleanup: Boolean,
         deleteFromRepository: suspend () -> Boolean,
     ) = coRunCatching(NonCancellable) {
-        runningTasks.value.firstOrNull(fileId)?.let { task ->
-            cancelingFiles.value += volumeId to fileId
-            CoreLogger.d(fileId.logTag, "Stopping file download task")
+        val nodeUid = revisionContext.nodeUid
+        runningTasks.value.firstOrNull(nodeUid)?.let { task ->
+            cancelingFiles.value += nodeUid
+            CoreLogger.d(revisionContext.logTag, "Stopping file download task")
             pipelineManager.stopPipeline(task.pipelineId)
             return@coRunCatching
         }
         if (shouldCleanup) {
-            downloadFileCleanup(volumeId, fileId)
+            downloadFileCleanup(revisionContext)
         }
         // Callers cancel files that may not be downloading (a deleted link, an offline toggle):
         // such a cancel finishes a download only if one was recorded.
         if (deleteFromRepository()) {
-            fileId.logFinished(ItemLifecycle.Outcome.CANCELLED)
+            revisionContext.logFinished(ItemLifecycle.Outcome.CANCELLED)
         }
-        cancelingFiles.value -= volumeId to fileId
+        cancelingFiles.value -= nodeUid
     }
 
     private suspend fun downloadFileCleanup(
-        volumeId: VolumeId,
-        fileId: FileId,
+        revisionContext: RevisionContext,
     ) = withContext(Dispatchers.IO) {
-        downloadCleanup(
-            volumeId = volumeId,
-            linkId = fileId,
-        ).onSuccess {
-            CoreLogger.d(fileId.logTag, "File download cleanup successful")
+        downloadCleanup(revisionContext).onSuccess {
+            CoreLogger.d(revisionContext.logTag, "File download cleanup successful")
         }.onFailure { error ->
-            error.log(fileId.logTag, "File download cleanup failed")
+            error.log(revisionContext.logTag, "File download cleanup failed")
         }
     }
 
     private suspend fun cancelFolderDownload(
-        volumeId: VolumeId,
-        parentLink: Link.Folder,
+        folderContext: FolderContext,
     ) = coRunCatching {
         mutex.withLock {
-            downloadCleanup(volumeId, parentLink.id)
-            downloadParentLinkRepository.delete(volumeId, parentLink.id)
-            getDescendants(parentLink, false).onFailure { error ->
+            downloadCleanup(folderContext)
+            downloadParentLinkRepository.delete(folderContext.userId, folderContext.nodeUid)
+            getDescendants(
+                folderContext = folderContext,
+                refresh = false,
+                includeProtonCloudFiles = false,
+            ).onFailure { error ->
                 error.log(LogTag.DOWNLOAD, "Failed to get descendants", ERROR)
             }.getOrNull()
-                ?.filterNot { link -> link.isProtonCloudFile }
-                ?.let { links ->
-                    links
-                        .filter { link -> isMarkedAsOffline(link.id).not() }
-                        .forEach { link ->
+                ?.filter { descendant ->
+                    isMarkedAsOffline(descendant.userId, descendant.nodeUid).not()
+                }
+                ?.forEach { descendant ->
+                    when (descendant) {
+                        is RevisionContext -> cancelFileDownloadInternal(descendant)
 
-                            when (link) {
-                                is Link.File -> getDriveLink(link.id).toResult().getOrNull(LogTag.DOWNLOAD)
-                                    ?.let { driveLink ->
-                                        cancelFileDownloadInternal(
-                                            volumeId = volumeId,
-                                            fileId = link.id,
-                                            revisionId = driveLink.activeRevisionId,
-                                        )
-                                    }
-                                is Link.Folder -> let {
-                                    downloadCleanup(volumeId, link.id)
-                                    downloadParentLinkRepository.delete(volumeId, link.id)
-                                }
-                                else -> error("Unexpected link type: $link")
-                            }
+                        is FolderContext -> let {
+                            downloadCleanup(descendant)
+                            downloadParentLinkRepository.delete(descendant.userId, descendant.nodeUid)
                         }
+
+                        else -> error("Unexpected descendant context: ${descendant.javaClass.name}")
+                    }
                 }
         }
     }
 
     private suspend fun cancelAlbumDownload(
-        volumeId: VolumeId,
-        albumId: AlbumId,
+        albumContext: AlbumContext,
     ) = coRunCatching {
         mutex.withLock {
-            downloadCleanup(volumeId, albumId)
-            downloadParentLinkRepository.delete(volumeId, albumId)
+            downloadCleanup(albumContext)
+            downloadParentLinkRepository.delete(albumContext.userId, albumContext.nodeUid)
             getAllAlbumChildren(
-                volumeId = volumeId,
-                albumId = albumId,
+                albumContext = albumContext,
                 refresh = false,
             ).getOrNull(LogTag.DOWNLOAD)
-                ?.forEach { fileId ->
-                    getDriveLink(fileId).toResult().getOrNull(fileId.logTag)?.let { driveLink ->
-                        cancelFileDownloadInternal(
-                            volumeId = driveLink.volumeId,
-                            fileId = fileId,
-                            revisionId = driveLink.activeRevisionId,
-                        )
+                ?.forEach { photo ->
+                    when (photo) {
+                        is RevisionContext -> cancelFileDownloadInternal(photo)
+                        else -> error("Unexpected album child context: ${photo.javaClass.name}")
                     }
                 }
         }
@@ -629,40 +594,39 @@ class DownloadManagerImpl @Inject constructor(
     private suspend fun removeDownloadedParents(userId: UserId) {
         downloadParentLinkRepository
             .getAllParentLinks(userId)
-            .mapNotNull { downloadParentLink ->
-                takeIf { downloadFileRepository.hasChildrenOf(userId, downloadParentLink.volumeId, downloadParentLink.linkId).not() }
-                    ?.let { downloadParentLink }
-            }
             .forEach { downloadParentLink: DownloadParentLink ->
-                when (val parentId = downloadParentLink.linkId) {
-                    is FolderId ->
-                        coRunCatching { areAllFilesDownloaded(parentId) }.getOrNull()
-                            ?.let { areAllFilesDownloaded ->
-                                if (areAllFilesDownloaded) {
-                                    downloadParentLinkRepository.delete(downloadParentLink.id)
-                                    setDownloadState(parentId, DownloadState.Ready)
-                                } else {
-                                    CoreLogger.d(LogTag.DOWNLOAD, "Not all files are downloaded for folder ${parentId.id.logId()}")
-                                }
-                            }
-                    is AlbumId -> coRunCatching { areAllAlbumPhotosDownloaded(parentId) }.getOrNull()
-                        ?.let { areAllAlbumPhotosDownloaded ->
-                            if (areAllAlbumPhotosDownloaded) {
-                                downloadParentLinkRepository.delete(downloadParentLink.id)
-                                setDownloadState(parentId, DownloadState.Ready)
-                            } else {
-                                CoreLogger.d(LogTag.DOWNLOAD, "Not all photos are downloaded for album ${parentId.id.logId()}")
-                            }
-                        }
-                    else -> error("Unexpected parent type: ${parentId.javaClass.name}")
+                val nodeContext = downloadParentLink.nodeContext
+                val nodeUid = nodeContext.nodeUid
+                val allDownloaded = when (nodeContext) {
+                    is FolderContext -> coRunCatching {
+                        areAllFilesDownloaded(userId, nodeUid)
+                    }.getOrNull()
+
+                    is AlbumContext -> coRunCatching {
+                        areAllAlbumPhotosDownloaded(userId, nodeUid)
+                    }.getOrNull()
+
+                    else -> error("Unexpected parent context: ${nodeContext.javaClass.name}")
+                }
+                when (allDownloaded) {
+                    null -> Unit
+                    true -> {
+                        downloadParentLinkRepository.delete(downloadParentLink.id)
+                        setDownloadState(nodeContext.downloadStateContext, DownloadState.Ready)
+                    }
+
+                    false -> CoreLogger.d(
+                        LogTag.DOWNLOAD,
+                        "Not all children are downloaded for ${nodeUid.linkId.logId()}",
+                    )
                 }
             }
     }
 
     private fun Set<DownloadFileTask>.firstOrNull(
-        fileId: FileId,
+        nodeUid: NodeUid,
     ): DownloadFileTask? = firstOrNull { task ->
-        task.downloadFileLink.fileId == fileId
+        task.downloadFileLink.nodeUid == nodeUid
     }
 
     private fun Set<DownloadFileTask>.firstOrNull(
@@ -671,7 +635,10 @@ class DownloadManagerImpl @Inject constructor(
         task.downloadFileLink.revisionUid == revisionUid
     }
 
-    private val FileId.logTag: String get() = "${LogTag.DOWNLOAD}.${id.logId()}"
+    private val NodeContext.logTag: String get() = "${LogTag.DOWNLOAD}.${nodeUid.linkId.logId()}"
+
+    private val DownloadFileLink.logTag: String get() =
+        "${LogTag.DOWNLOAD}.${nodeUid.linkId.logId()}"
 
     private suspend fun startFileDownloaderWorker(userId: UserId) {
         workManager.enqueueUniqueWork(
@@ -743,13 +710,13 @@ class DownloadManagerImpl @Inject constructor(
                     tag = LogTag.DOWNLOAD,
                     message = buildString {
                         append("Observing canceling files ")
-                        append(cancelingFiles.joinToString { (_, fileId) -> fileId.id.logId() })
+                        append(cancelingFiles.joinToString { nodeUid -> nodeUid.linkId.logId() })
                     }
                 )
                 val downloadInfos = mutex.withLock {
                     val snapshot = awaitingCancelCompletion
-                        .filterNot { (driveLink, _, _, _) ->
-                            cancelingFiles.contains(driveLink.volumeId to driveLink.id)
+                        .filterNot { (nodeContext, _, _, _) ->
+                            cancelingFiles.contains(nodeContext.nodeUid)
                         }
                     awaitingCancelCompletion.removeAll(snapshot)
                     CoreLogger.d(
@@ -758,7 +725,7 @@ class DownloadManagerImpl @Inject constructor(
                             append("Observing awaiting cancel completion ")
                             append(
                                 awaitingCancelCompletion.joinToString { info ->
-                                    info.driveLink.id.id.logId()
+                                    info.nodeContext.nodeUid.linkId.logId()
                                 }
                             )
                         },
@@ -767,17 +734,17 @@ class DownloadManagerImpl @Inject constructor(
                 }
                 downloadInfos
                     .forEach { downloadInfo ->
-                        val driveLink = downloadInfo.driveLink
+                        val nodeContext = downloadInfo.nodeContext
                         CoreLogger.d(
                             tag = LogTag.DOWNLOAD,
                             message = buildString {
-                                append("re-download(driveLinkId=${driveLink.id.id.logId()}, ")
+                                append("re-download(nodeUid=${nodeContext.nodeUid.linkId.logId()}, ")
                                 append("priority=${downloadInfo.priority}, ")
                                 append("retryable=${downloadInfo.retryable}, ")
                                 append("networkType=${downloadInfo.networkType})")
                             }
                         )
-                        driveLink.download(
+                        nodeContext.enqueue(
                             priority = downloadInfo.priority,
                             retryable = downloadInfo.retryable,
                             networkType = downloadInfo.networkType,
@@ -795,7 +762,7 @@ class DownloadManagerImpl @Inject constructor(
         val downloadFile: DownloadFile,
     ) : PipelineManager.Task {
         override suspend fun invoke(isCancelled: () -> Boolean) {
-            setDownloadState(downloadFileLink.fileId, DownloadState.Downloading)
+            setDownloadState(downloadFileLink.revisionContext, DownloadState.Downloading)
 
             downloadFile(
                 revisionContext = downloadFileLink.revisionContext,
@@ -805,9 +772,13 @@ class DownloadManagerImpl @Inject constructor(
     }
 
     private data class DownloadInfo(
-        val driveLink: DriveLink,
+        val nodeContext: NodeContext,
         val priority: Long,
         val retryable: Boolean,
         val networkType: NetworkType,
     )
 }
+
+// A queue timeout means the SDK was busy, so the download is worth retrying
+private val Throwable.isDownloadRetryable: Boolean
+    get() = isRetryable || this is SdkQueueTimeoutException

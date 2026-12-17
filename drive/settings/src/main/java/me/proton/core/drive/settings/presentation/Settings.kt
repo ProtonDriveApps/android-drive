@@ -46,14 +46,17 @@ import me.proton.core.drive.base.presentation.component.ProtonSettingsItem
 import me.proton.core.drive.base.presentation.component.TopAppBar
 import me.proton.core.drive.base.presentation.theme.DriveTheme
 import me.proton.core.drive.settings.presentation.component.AccountSettingsItem
+import me.proton.core.drive.settings.presentation.component.ClearLocalCacheSettingsItem
 import me.proton.core.drive.settings.presentation.component.CrashReportSettingToggleItem
 import me.proton.core.drive.settings.presentation.component.DebugSettings
 import me.proton.core.drive.settings.presentation.component.ExternalSettingsEntry
+import me.proton.core.drive.settings.presentation.component.LoadRemoteImagesSettingToggleItem
 import me.proton.core.drive.settings.presentation.component.TelemetrySettingToggleItem
 import me.proton.core.drive.settings.presentation.component.ThemeChooserDialog
 import me.proton.core.drive.settings.presentation.event.SettingsViewEvent
 import me.proton.core.drive.settings.presentation.extension.toString
 import me.proton.core.drive.settings.presentation.state.LegalLink
+import me.proton.core.drive.settings.presentation.state.LocalCacheSize
 import me.proton.core.drive.settings.presentation.state.SettingsViewState
 import kotlin.time.Duration.Companion.seconds
 import me.proton.core.drive.i18n.R as I18N
@@ -122,6 +125,14 @@ fun Settings(
                 }
             }
 
+            viewState.loadRemoteImagesAutomatically?.let { isEnabled ->
+                LoadRemoteImagesSettingToggleItem(
+                    isEnabled = isEnabled,
+                    onToggle = viewEvent.onLoadRemoteImagesAutomatically,
+                    modifier = Modifier.testTag(SettingsTestTag.loadRemoteImages),
+                )
+            }
+
             if (viewState.isPhotosSettingsVisible) {
                 ProtonSettingsHeader(title = I18N.string.settings_section_backup)
                 ProtonSettingsItem(
@@ -174,9 +185,7 @@ fun Settings(
 
             ProtonSettingsHeader(title = I18N.string.settings_section_system)
 
-            ProtonSettingsItem(
-                name = stringResource(id = I18N.string.settings_clear_local_cache_entry),
-            ) {
+            ClearLocalCacheSettingsItem(localCacheSize = viewState.localCacheSize) {
                 viewEvent.onClearLocalCache()
             }
 
@@ -234,6 +243,8 @@ private fun SettingsPreview() {
                 isPhotosSettingsVisible = true,
                 photosBackupSubtitleResId = I18N.string.common_off,
                 defaultHomeTabResId = I18N.string.photos_title,
+                localCacheSize = LocalCacheSize.Calculating,
+                loadRemoteImagesAutomatically = false,
             ),
             viewEvent = SettingsViewEvent(
                 navigateBack = {},
@@ -245,7 +256,8 @@ private fun SettingsPreview() {
                 onClearLocalCache = {},
                 onPhotosBackup = {},
                 onDefaultHomeTab = {},
-                onShowLog = {}
+                onShowLog = {},
+                onLoadRemoteImagesAutomatically = {},
             )
         )
     }
@@ -255,4 +267,5 @@ object SettingsTestTag {
     const val list = "settings list"
     const val account = "account"
     const val appVersion = "app version"
+    const val loadRemoteImages = "load remote images"
 }

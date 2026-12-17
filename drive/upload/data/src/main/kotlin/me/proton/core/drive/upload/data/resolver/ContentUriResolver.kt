@@ -24,6 +24,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,7 @@ import me.proton.core.drive.base.domain.extension.extensionOrEmpty
 import me.proton.core.drive.base.domain.log.LogTag.UPLOAD
 import me.proton.core.drive.base.domain.provider.MimeTypeProvider
 import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.upload.data.extension.bucketDisplayName
 import me.proton.core.drive.upload.data.extension.lastModified
 import me.proton.core.drive.upload.data.extension.log
@@ -137,6 +139,39 @@ class ContentUriResolver(
         }
     }
 
+    override suspend fun acquire(uriString: String) {
+        val uri = Uri.parse(uriString)
+        if (uri.authority != MediaStore.AUTHORITY) {
+            coRunCatchingException {
+                applicationContext.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }.onFailure { error ->
+                error.log(
+                    tag = UPLOAD,
+                    message = "No persistable permission for: $uriString, relying on temporary grant",
+                    level = LoggerLevel.DEBUG,
+                )
+            }
+        }
+    }
+
+    override suspend fun permissionUriString(uriString: String): String? {
+        val uri = Uri.parse(uriString)
+        if (uri.authority == MediaStore.AUTHORITY) return null
+        return coRunCatchingException {
+            if (DocumentsContract.isTreeUri(uri)) {
+                DocumentsContract.buildTreeDocumentUri(
+                    uri.authority,
+                    DocumentsContract.getTreeDocumentId(uri),
+                ).toString()
+            } else {
+                uriString
+            }
+        }.getOrNull()
+    }
+
     override suspend fun release(uriString: String) {
         val uri = Uri.parse(uriString)
         if (uri.authority != MediaStore.AUTHORITY) {
@@ -159,20 +194,9 @@ class ContentUriResolver(
         uriString: String,
         block: suspend ContentResolver.(Uri) -> T,
     ): T? = coRunCatching(coroutineContext) {
+        acquire(uriString)
         with (applicationContext.contentResolver) {
-            val uri = Uri.parse(uriString)
-            if (uri.authority != MediaStore.AUTHORITY) {
-                coRunCatching {
-                    takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }.onFailure { error ->
-                    error.log(
-                        tag = UPLOAD,
-                        message = "No persistable permission for: $uriString, relying on temporary grant",
-                        level = LoggerLevel.DEBUG,
-                    )
-                }
-            }
-            block(uri)
+            block(Uri.parse(uriString))
         }
     }.onFailure { error ->
         error.log(UPLOAD, "Error while using content provider for: $uriString")

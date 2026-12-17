@@ -24,6 +24,7 @@ import me.proton.core.drive.documentsprovider.domain.entity.DocumentId
 import me.proton.core.drive.drivelink.domain.extension.hasThumbnail
 import me.proton.core.drive.drivelink.domain.extension.revisionUid
 import me.proton.core.drive.file.base.domain.entity.ThumbnailType
+import me.proton.core.drive.link.domain.extension.nodeUid
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.linkoffline.domain.usecase.IsLinkOrAnyAncestorMarkedAsOffline
 import me.proton.core.drive.thumbnail.domain.usecase.GetThumbnailCachedInputStream
@@ -46,7 +47,10 @@ class GetDocumentThumbnail @Inject constructor(
                 revisionUid = driveLink.revisionUid,
                 volumeType = driveLink.volumeType,
                 type = ThumbnailType.DEFAULT,
-                inCacheFolder = !isLinkOrAnyAncestorMarkedAsOffline(driveLink.id)
+                inCacheFolder = !isLinkOrAnyAncestorMarkedAsOffline(
+                    driveLink.id.userId,
+                    driveLink.revisionUid.nodeUid,
+                )
             )
                 .map { inputStream ->
                     val pipe = ParcelFileDescriptor.createPipe()

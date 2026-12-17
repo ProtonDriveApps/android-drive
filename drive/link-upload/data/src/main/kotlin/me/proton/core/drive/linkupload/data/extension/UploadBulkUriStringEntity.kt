@@ -27,6 +27,7 @@ import me.proton.core.drive.linkupload.domain.entity.UploadFileProperties
 @Suppress("ComplexCondition")
 fun UploadBulkUriStringEntity.toUploadFileDescription() = UploadFileDescription(
     uri = uri,
+    permissionUriString = permissionUri,
     properties = if (name != null && mimeType != null && size != null && lastModified != null) {
         UploadFileProperties(
             name = name,

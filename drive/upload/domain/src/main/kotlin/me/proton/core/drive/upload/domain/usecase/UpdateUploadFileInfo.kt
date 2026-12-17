@@ -22,6 +22,7 @@ import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.usecase.UpdateLastModified
 import me.proton.core.drive.linkupload.domain.usecase.UpdateSize
 import me.proton.core.drive.linkupload.domain.usecase.UpdateUriString
+import me.proton.core.drive.upload.domain.resolver.UriResolver
 import javax.inject.Inject
 
 class UpdateUploadFileInfo @Inject constructor(
@@ -31,13 +32,19 @@ class UpdateUploadFileInfo @Inject constructor(
     private val getUploadFileSize: GetUploadFileSize,
     private val getUploadFileLastModified: GetUploadFileLastModified,
     private val updateUploadFileAttributes: UpdateUploadFileAttributes,
+    private val uriResolver: UriResolver,
 ) {
     suspend operator fun invoke(
        uploadFileLinkId: Long,
        uriString: String,
        shouldDeleteSourceUri: Boolean,
     ): Result<UploadFileLink> = coRunCatching {
-        updateUriString(uploadFileLinkId, uriString, shouldDeleteSourceUri).getOrThrow().also { uploadFileLink ->
+        updateUriString(
+            uploadFileLinkId = uploadFileLinkId,
+            uriString = uriString,
+            permissionUri = uriResolver.permissionUriString(uriString),
+            shouldDeleteSourceUri = shouldDeleteSourceUri,
+        ).getOrThrow().also { uploadFileLink ->
             updateUploadFileAttributes(uploadFileLink).getOrThrow()
         }
         updateSize(uploadFileLinkId, getUploadFileSize(uriString)).getOrThrow()

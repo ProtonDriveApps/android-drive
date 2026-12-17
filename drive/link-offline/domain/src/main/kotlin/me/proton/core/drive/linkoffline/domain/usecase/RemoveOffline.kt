@@ -15,17 +15,21 @@
  * You should have received a copy of the GNU General Public License
  * along with Proton Core.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package me.proton.core.drive.linkoffline.domain.usecase
 
-import me.proton.core.drive.link.domain.entity.LinkId
+import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.linkoffline.domain.repository.LinkOfflineRepository
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class RemoveOffline @Inject constructor(
     private val repository: LinkOfflineRepository,
 ) {
+    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid) =
+        repository.removeOffline(userId, nodeUid)
 
-    suspend operator fun invoke(linkId: LinkId) = repository.removeOffline(linkId)
-
+    suspend operator fun invoke(userId: UserId, nodeUids: List<NodeUid>): Result<Unit> = coRunCatching {
+        repository.removeOffline(userId, nodeUids)
+    }
 }

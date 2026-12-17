@@ -30,20 +30,16 @@ import me.proton.core.drive.base.data.db.Column.ID
 import me.proton.core.drive.base.data.db.Column.LINK_ID
 import me.proton.core.drive.base.data.db.Column.NETWORK_TYPE
 import me.proton.core.drive.base.data.db.Column.NUMBER_OF_RETRIES
-import me.proton.core.drive.base.data.db.Column.PARENT_ID
 import me.proton.core.drive.base.data.db.Column.PRIORITY
 import me.proton.core.drive.base.data.db.Column.RETRYABLE
 import me.proton.core.drive.base.data.db.Column.REVISION_ID
 import me.proton.core.drive.base.data.db.Column.RUN_AT
-import me.proton.core.drive.base.data.db.Column.SHARE_ID
 import me.proton.core.drive.base.data.db.Column.STATE
 import me.proton.core.drive.base.data.db.Column.USER_ID
 import me.proton.core.drive.base.data.db.Column.VOLUME_ID
 import me.proton.core.drive.base.data.db.Column.VOLUME_TYPE
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadFileLink
 import me.proton.core.drive.drivelink.download.domain.entity.NetworkType
-import me.proton.core.drive.link.data.db.entity.LinkEntity
-import me.proton.core.drive.share.data.db.ShareEntity
 
 @Entity(
     foreignKeys = [
@@ -53,21 +49,9 @@ import me.proton.core.drive.share.data.db.ShareEntity
             childColumns = [USER_ID],
             onDelete = ForeignKey.CASCADE
         ),
-        ForeignKey(
-            entity = ShareEntity::class,
-            parentColumns = [USER_ID, ID],
-            childColumns = [USER_ID, SHARE_ID],
-            onDelete = ForeignKey.CASCADE
-        ),
-        ForeignKey(
-            entity = LinkEntity::class,
-            parentColumns = [USER_ID, SHARE_ID, ID],
-            childColumns = [USER_ID, SHARE_ID, LINK_ID],
-            onDelete = ForeignKey.CASCADE
-        ),
     ],
     indices = [
-        Index(value = [USER_ID, VOLUME_ID, SHARE_ID, LINK_ID, REVISION_ID], unique = true),
+        Index(value = [USER_ID, VOLUME_ID, LINK_ID, REVISION_ID], unique = true),
         Index(value = [USER_ID]),
         Index(value = [PRIORITY]),
         Index(value = [USER_ID, STATE]),
@@ -81,8 +65,6 @@ data class FileDownloadEntity(
     val fileId: String,
     @ColumnInfo(USER_ID)
     val userId: UserId,
-    @ColumnInfo(SHARE_ID)
-    val shareId: String,
     @ColumnInfo(VOLUME_ID)
     val volumeId: String,
     @ColumnInfo(REVISION_ID)
@@ -93,8 +75,6 @@ data class FileDownloadEntity(
     val retryable: Boolean,
     @ColumnInfo(STATE)
     val state: DownloadFileLink.State = DownloadFileLink.State.IDLE,
-    @ColumnInfo(PARENT_ID)
-    val parentId: String? = null,
     @ColumnInfo(NUMBER_OF_RETRIES)
     val numberOfRetries: Int = 0,
     @ColumnInfo(RUN_AT)

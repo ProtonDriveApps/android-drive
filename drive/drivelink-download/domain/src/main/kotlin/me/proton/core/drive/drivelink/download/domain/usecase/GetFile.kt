@@ -37,12 +37,12 @@ import me.proton.core.drive.base.domain.usecase.GetCacheFolder
 import me.proton.core.drive.base.domain.usecase.GetPermanentFolder
 import me.proton.core.drive.base.domain.usecase.isConnectedToNetwork
 import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.drivelink.crypto.domain.usecase.GetDecryptedDriveLink
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
-import me.proton.core.drive.drivelink.domain.extension.decryptedFileName
-import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
 import me.proton.core.drive.file.base.domain.extension.toXAttr
-import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.extension.userId
+import me.proton.core.drive.link.domain.entity.RevisionContext
+import me.proton.core.drive.link.domain.extension.decryptedFileName
+import me.proton.core.drive.link.domain.extension.linkId
 import me.proton.core.drive.linkdownload.domain.entity.DownloadState
 import me.proton.core.drive.linkdownload.domain.usecase.GetDownloadState
 import me.proton.core.drive.linkdownload.domain.usecase.HasSignatureVerificationFailed
@@ -59,98 +59,98 @@ class GetFile @Inject constructor(
     private val getDownloadState: GetDownloadState,
     private val getCacheFolder: GetCacheFolder,
     private val getPermanentFolder: GetPermanentFolder,
-    private val getDriveLink: GetDriveLink,
+    private val getDecryptedDriveLink: GetDecryptedDriveLink,
     private val isConnectedToNetwork: isConnectedToNetwork,
     private val removeDownloadState: RemoveDownloadState,
     private val isLinkOrAnyAncestorMarkedAsOffline: IsLinkOrAnyAncestorMarkedAsOffline,
     private val hasSignatureVerificationFailed: HasSignatureVerificationFailed,
 ) {
     operator fun invoke(
-        driveLink: DriveLink.File,
+        revisionContext: RevisionContext,
         checkSignature: Boolean = true,
         retryable: Boolean = false,
     ): Flow<State> = flow {
-        CoreLogger.d(LogTag.GET_FILE, "Getting file ${driveLink.id.id.logId()}")
+        val logId = revisionContext.nodeUid.linkId.logId()
+        CoreLogger.d(LogTag.GET_FILE, "Getting file $logId")
+
+        // The name must match what DownloadFile and MoveFileIfExists write the file as.
+        val fileName = revisionContext.revisionUid.decryptedFileName
+        val claimedSize = revisionContext.clearTextSize()
 
         val cacheFile = File(
-            getCacheFolder(
-                userId = driveLink.userId,
-                volumeId = driveLink.volumeId.id,
-                revisionId = driveLink.activeRevisionId,
-            ),
-            driveLink.decryptedFileName,
+            getCacheFolder(revisionContext.userId, revisionContext.revisionUid),
+            fileName,
         )
-
-        val cacheFileValid = driveLink.checkFile(cacheFile)
-            .getOrNull(LogTag.GET_FILE, "Cannot check file: ${driveLink.id.id.logId()}")
-        if (cacheFileValid == true) {
-            CoreLogger.d(LogTag.GET_FILE, "Cache file for ${driveLink.id.id.logId()} already exists!")
-            checkFileSignature(driveLink, cacheFile, checkSignature)
-            return@flow
+        if (cacheFile.isComplete(claimedSize, logId)) {
+            CoreLogger.d(LogTag.GET_FILE, "Cache file for $logId already exists!")
+            return@flow checkFileSignature(revisionContext, cacheFile, checkSignature)
         }
 
         val permanentFile = File(
-            getPermanentFolder(
-                userId = driveLink.userId,
-                volumeId = driveLink.volumeId.id,
-                revisionId = driveLink.activeRevisionId,
-            ),
-            driveLink.decryptedFileName,
+            getPermanentFolder(revisionContext.userId, revisionContext.revisionUid),
+            fileName,
         )
-
-        val permanentFileValid = driveLink.checkFile(permanentFile)
-            .getOrNull(LogTag.GET_FILE, "Cannot check file: ${driveLink.id.id.logId()}")
-        if (permanentFileValid == true) {
-            CoreLogger.d(LogTag.GET_FILE, "Permanent file for ${driveLink.id.id.logId()} already exists!")
-            checkFileSignature(driveLink, permanentFile, checkSignature)
-            return@flow
+        if (permanentFile.isComplete(claimedSize, logId, deleteOnSizeMismatch = false)) {
+            CoreLogger.d(LogTag.GET_FILE, "Permanent file for $logId already exists!")
+            return@flow checkFileSignature(revisionContext, permanentFile, checkSignature)
         }
-        CoreLogger.d(LogTag.GET_FILE, "File for ${driveLink.id.id.logId()} doesn't exists")
-        removeDownloadState(driveLink.link)
-        CoreLogger.d(LogTag.GET_FILE, "File ${driveLink.id.id.logId()} is not downloaded yet, let's download it!")
+
+        CoreLogger.d(LogTag.GET_FILE, "File for $logId doesn't exists")
+        removeDownloadState(revisionContext)
+        CoreLogger.d(LogTag.GET_FILE, "File $logId is not downloaded yet, let's download it!")
         if (!retryable && !isConnectedToNetwork()) {
-            CoreLogger.w(LogTag.GET_FILE, "Download ${driveLink.id.id} failed as it is not retryable and there is no network connection")
+            CoreLogger.w(
+                LogTag.GET_FILE,
+                "Download $logId failed as it is not retryable and there is no network connection",
+            )
             return@flow emit(State.Error.NoConnection)
         }
-        download(driveLink, retryable).getOrThrow()
+        download(revisionContext, retryable).getOrThrow()
         try {
-            waitForDownloadToFinish(driveLink)
+            waitForDownloadToFinish(revisionContext)
         } catch (e: Exception) {
             if (e is CancellationException) {
                 throw e
             }
-            CoreLogger.w(LogTag.GET_FILE, e, "There was an error while downloading ${driveLink.id.id}")
+            CoreLogger.w(LogTag.GET_FILE, e, "There was an error while downloading $logId")
             return@flow emit(State.Error.Downloading(e))
         }
-        CoreLogger.i(LogTag.GET_FILE, "File ${driveLink.id.id.logId()} is downloaded!")
-        val parentFolder = if (isLinkOrAnyAncestorMarkedAsOffline(driveLink.id)) {
-            getPermanentFolder(
-                userId = driveLink.userId,
-                volumeId = driveLink.volumeId.id,
-                revisionId = driveLink.activeRevisionId,
-            )
+        CoreLogger.i(LogTag.GET_FILE, "File $logId is downloaded!")
+        val parentFolder = if (revisionContext.isMarkedAsOffline()) {
+            getPermanentFolder(revisionContext.userId, revisionContext.revisionUid)
         } else {
-            getCacheFolder(
-                userId = driveLink.userId,
-                volumeId = driveLink.volumeId.id,
-                revisionId = driveLink.activeRevisionId,
-            )
+            getCacheFolder(revisionContext.userId, revisionContext.revisionUid)
         }
-        val targetFile = File(parentFolder, driveLink.decryptedFileName)
-        if (checkSignature && hasSignatureVerificationFailed(driveLink.id).getOrDefault(false)) {
-            emit(State.Error.VerifyingSignature(RuntimeException("Throwable is not available")))
-        } else {
-            emit(State.Ready(Uri.fromFile(targetFile)))
-        }
-        checkFileSignature(driveLink, targetFile, checkSignature)
+        checkFileSignature(revisionContext, File(parentFolder, fileName), checkSignature)
     }.flowOn(Dispatchers.IO)
 
+    // TODO: read this from FileNode.activeRevision.claimedSize once ProtonSdkClient.getNode is
+    //  served locally. It can hit the network, and this runs before every cache hit check.
+    private suspend fun RevisionContext.clearTextSize(): Long? =
+        getDecryptedDriveLink(userId, nodeUid, failOnDecryptionError = false)
+            .toResult()
+            .getOrNull(LogTag.GET_FILE, "Cannot get drive link for ${nodeUid.linkId.logId()}")
+            ?.let { driveLink -> driveLink as? DriveLink.File }
+            ?.cryptoXAttr
+            ?.value
+            ?.toXAttr()
+            ?.getOrNull(LogTag.GET_FILE, "Cannot parse xAttr for ${nodeUid.linkId.logId()}")
+            ?.common
+            ?.size
+
+    private suspend fun RevisionContext.isMarkedAsOffline(): Boolean =
+        isLinkOrAnyAncestorMarkedAsOffline(userId, nodeUid)
+
     private suspend fun FlowCollector<State>.checkFileSignature(
-        driveLink: DriveLink.File,
+        revisionContext: RevisionContext,
         file: File,
         checkSignature: Boolean,
     ) {
-        if (checkSignature && hasSignatureVerificationFailed(driveLink.id).getOrDefault(false)) {
+        val failed = checkSignature && hasSignatureVerificationFailed(
+            revisionContext.userId,
+            revisionContext.nodeUid,
+        ).getOrDefault(false)
+        if (failed) {
             emit(State.Error.VerifyingSignature(RuntimeException("Throwable is not available")))
         } else {
             emit(State.Ready(Uri.fromFile(file)))
@@ -158,27 +158,33 @@ class GetFile @Inject constructor(
     }
 
     private suspend fun FlowCollector<State>.waitForDownloadToFinish(
-        driveLink: DriveLink.File
-    ): DriveLink.File = try {
-        driveLink.copy(
-            downloadState = waitForReadyState(driveLink.id)
-        )
-    } catch (e: CancellationException) {
-        if (!(driveLink.isMarkedAsOffline || driveLink.isAnyAncestorMarkedAsOffline)) {
-            CoreLogger.d(LogTag.GET_FILE, "Downloading ${driveLink.id.id.logId()} will be cancelled due to CancellationException")
-            withContext(NonCancellable) {
-                cancelDownload(driveLink)
+        revisionContext: RevisionContext,
+    ) {
+        try {
+            waitForReadyState(revisionContext)
+        } catch (e: CancellationException) {
+            if (!revisionContext.isMarkedAsOffline()) {
+                CoreLogger.d(
+                    LogTag.GET_FILE,
+                    "Downloading ${revisionContext.nodeUid.linkId.logId()} will be cancelled due to CancellationException",
+                )
+                withContext(NonCancellable) {
+                    cancelDownload(revisionContext)
+                }
             }
+            throw e
         }
-        throw e
     }
 
-    private suspend fun FlowCollector<State>.waitForReadyState(fileId: FileId): DownloadState.Ready {
-        CoreLogger.d(LogTag.GET_FILE, "Waiting for file ${fileId.id.logId()} to be downloaded!")
+    private suspend fun FlowCollector<State>.waitForReadyState(
+        revisionContext: RevisionContext,
+    ): DownloadState.Ready {
+        val logId = revisionContext.nodeUid.linkId.logId()
+        CoreLogger.d(LogTag.GET_FILE, "Waiting for file $logId to be downloaded!")
         var emittedDownloadingOnce = false
         var previousState: DownloadState? = DownloadState.Error
         while (true) {
-            val state = getDownloadState(fileId).first { result ->
+            val state = getDownloadState(revisionContext).first { result ->
                 when (result) {
                     is DataResult.Processing -> false
                     is DataResult.Success,
@@ -188,7 +194,7 @@ class GetFile @Inject constructor(
             if (previousState?.javaClass != state?.javaClass) {
                 CoreLogger.d(
                     tag = LogTag.GET_FILE,
-                    message = "Current download state for file ${fileId.id.logId()} is ${state?.javaClass?.simpleName}",
+                    message = "Current download state for file $logId is ${state?.javaClass?.simpleName}",
                 )
                 previousState = state
             }
@@ -196,7 +202,9 @@ class GetFile @Inject constructor(
                 null -> continue
                 DownloadState.Downloading,
                 is DownloadState.Downloaded -> {
-                    if (!emittedDownloadingOnce) emittedDownloadingOnce = emitDownloading(fileId)
+                    if (!emittedDownloadingOnce) {
+                        emittedDownloadingOnce = emitDownloading(revisionContext)
+                    }
                     continue
                 }
                 is DownloadState.Ready -> return state
@@ -205,39 +213,32 @@ class GetFile @Inject constructor(
         }
     }
 
-    private suspend fun FlowCollector<State>.emitDownloading(fileId: FileId): Boolean =
-        getDownloadProgress(
-            getDriveLink(fileId).toResult().getOrThrow()
-        )?.let { progress ->
-            emit(State.Downloading(progress))
-            true
-        } ?: false
+    private suspend fun FlowCollector<State>.emitDownloading(
+        revisionContext: RevisionContext,
+    ): Boolean = getDownloadProgress(revisionContext)?.let { progress ->
+        emit(State.Downloading(progress))
+        true
+    } ?: false
 
-    private fun DriveLink.File.checkFile(file: File) : Result<Boolean> = coRunCatching {
-        if (!file.exists()) {
-            return@coRunCatching false
+    /** Deletes a cache copy on a size mismatch; a kept offline copy stays, the claimed size is unverified. */
+    private fun File.isComplete(
+        claimedSize: Long?,
+        logId: String,
+        deleteOnSizeMismatch: Boolean = true,
+    ): Boolean {
+        if (!exists()) return false
+        if (claimedSize == null) {
+            CoreLogger.w(LogTag.GET_FILE, "Cannot found real size for $logId")
+            return length() != 0L
         }
-        val xAttr = cryptoXAttr.value?.toXAttr()?.getOrNull()
-        val fileSize = xAttr?.common?.size
-
-        if (fileSize == null) {
-            CoreLogger.w(
-                LogTag.GET_FILE,
-                "Cannot found real size for ${this.id.id}"
-            )
-            return@coRunCatching file.length() != 0L
-        }
-        val delta = fileSize - file.length()
+        val delta = claimedSize - length()
         if (delta != 0L) {
-            CoreLogger.w(
-                LogTag.GET_FILE,
-                "Unexpected size of existing file for ${this.id.id}, delta=${delta}"
-            )
-            file.delete()
-            false
-        } else {
-            true
+            CoreLogger.w(LogTag.GET_FILE, "Unexpected size of existing file for $logId, delta=$delta")
+            if (!deleteOnSizeMismatch) return length() != 0L
+            delete()
+            return false
         }
+        return true
     }
 
     sealed class State {

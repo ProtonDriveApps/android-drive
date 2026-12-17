@@ -30,13 +30,10 @@ import me.proton.core.drive.base.data.db.Column.ID
 import me.proton.core.drive.base.data.db.Column.LINK_ID
 import me.proton.core.drive.base.data.db.Column.PRIORITY
 import me.proton.core.drive.base.data.db.Column.RETRYABLE
-import me.proton.core.drive.base.data.db.Column.SHARE_ID
 import me.proton.core.drive.base.data.db.Column.TYPE
 import me.proton.core.drive.base.data.db.Column.USER_ID
 import me.proton.core.drive.base.data.db.Column.VOLUME_ID
 import me.proton.core.drive.base.data.db.Column.VOLUME_TYPE
-import me.proton.core.drive.link.data.db.entity.LinkEntity
-import me.proton.core.drive.share.data.db.ShareEntity
 
 @Entity(
     foreignKeys = [
@@ -46,21 +43,9 @@ import me.proton.core.drive.share.data.db.ShareEntity
             childColumns = [USER_ID],
             onDelete = ForeignKey.CASCADE
         ),
-        ForeignKey(
-            entity = ShareEntity::class,
-            parentColumns = [USER_ID, ID],
-            childColumns = [USER_ID, SHARE_ID],
-            onDelete = ForeignKey.CASCADE
-        ),
-        ForeignKey(
-            entity = LinkEntity::class,
-            parentColumns = [USER_ID, SHARE_ID, ID],
-            childColumns = [USER_ID, SHARE_ID, LINK_ID],
-            onDelete = ForeignKey.CASCADE
-        ),
     ],
     indices = [
-        Index(value = [USER_ID, VOLUME_ID, SHARE_ID, LINK_ID], unique = true),
+        Index(value = [USER_ID, VOLUME_ID, LINK_ID], unique = true),
         Index(value = [USER_ID]),
     ],
 )
@@ -72,8 +57,6 @@ data class ParentLinkDownloadEntity(
     val linkId: String,
     @ColumnInfo(USER_ID)
     val userId: UserId,
-    @ColumnInfo(SHARE_ID)
-    val shareId: String,
     @ColumnInfo(VOLUME_ID)
     val volumeId: String,
     @ColumnInfo(VOLUME_TYPE)

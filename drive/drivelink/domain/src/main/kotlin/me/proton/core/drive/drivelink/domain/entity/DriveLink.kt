@@ -46,6 +46,9 @@ sealed class DriveLink : BaseLink {
     abstract val shareUser: ShareUser?
     abstract val sharePermissions: Permissions?
 
+    abstract override fun equals(other: Any?): Boolean
+    abstract override fun hashCode(): Int
+
     val isTrashed: Boolean
         get() = trashState != null && trashState != TrashState.TRASHING
 

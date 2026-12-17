@@ -28,7 +28,6 @@ import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.folder.data.api.FolderApiDataSource
 import me.proton.core.drive.folder.data.db.FolderDatabase
 import me.proton.core.drive.folder.data.db.FolderMetadataEntity
-import me.proton.core.drive.folder.domain.entity.FolderInfo
 import me.proton.core.drive.folder.domain.entity.Sorting
 import me.proton.core.drive.folder.domain.repository.FolderRepository
 import me.proton.core.drive.link.data.extension.toLink
@@ -37,7 +36,6 @@ import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.entity.Link
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.extension.userId
-import me.proton.core.drive.share.domain.entity.ShareId
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -108,13 +106,6 @@ class FolderRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun createFolder(
-        shareId: ShareId,
-        folderInfo: FolderInfo,
-    ): Result<FolderId> = coRunCatching {
-        FolderId(shareId, api.createFolder(shareId, folderInfo))
-    }
-
     override suspend fun deleteFolderChildren(
         folderId: FolderId,
         linkIds: List<LinkId>,
@@ -124,9 +115,6 @@ class FolderRepositoryImpl @Inject constructor(
 
     override suspend fun shouldInitiallyFetchFolderChildren(folderId: FolderId): Boolean =
         folderMetadataDao.get(folderId.userId, folderId.shareId.id, folderId.id).hasNotFetchedFolderChildren
-
-    override suspend fun hasFolderChildrenWithHash(folderId: FolderId, hash: String): Boolean =
-        folderDao.hasFolderChildrenWithHash(folderId.userId, folderId.shareId.id, folderId.id, hash)
 
     private val FolderMetadataEntity?.hasNotFetchedFolderChildren: Boolean
         get() = this?.lastFetchChildrenTimestamp == null

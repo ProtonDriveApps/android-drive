@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -209,7 +210,6 @@ private fun AdvancedSection(
     items: List<Item>,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val (expanded, setExpanded) = rememberSaveable { mutableStateOf(false) }
     Row(
         modifier = modifier
@@ -219,7 +219,7 @@ private fun AdvancedSection(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = context.getString(title),
+            text = stringResource(title),
             style = ProtonTheme.typography.defaultSmallWeak,
             modifier = Modifier.weight(1f)
         )

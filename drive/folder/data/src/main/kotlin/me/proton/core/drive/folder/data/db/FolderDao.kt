@@ -35,14 +35,6 @@ interface FolderDao : LinkDao {
     suspend fun hasFolderChildren(userId: UserId, shareId: String, folderId: String): Boolean
 
     @Query("""
-        SELECT EXISTS(
-            SELECT * FROM LinkEntity WHERE
-                user_id = :userId AND share_id = :shareId AND parent_id = :folderId AND hash = :hash
-        )
-    """)
-    suspend fun hasFolderChildrenWithHash(userId: UserId, shareId: String, folderId: String, hash: String): Boolean
-
-    @Query("""
         SELECT * FROM $LINK_WITH_PROPERTIES_ENTITY
         WHERE
             user_id = :userId AND 

@@ -18,7 +18,6 @@
 @file:Suppress("MatchingDeclarationName")
 package me.proton.core.drive.db.test
 
-import me.proton.android.drive.db.DriveDatabase
 import me.proton.core.account.data.entity.AccountEntity
 import me.proton.core.account.domain.entity.AccountState
 import me.proton.core.crypto.common.keystore.EncryptedByteArray
@@ -30,12 +29,12 @@ import me.proton.core.user.domain.entity.AddressId
 
 
 data class UserContext(
-    val db: DriveDatabase,
+    val db: TestDatabase,
     val user: UserEntity,
     val account: AccountEntity,
 ) : BaseContext()
 
-suspend fun <T> DriveDatabase.user(
+suspend fun <T> TestDatabase.user(
     user: UserEntity = NullableUserEntity(),
     block: suspend UserContext.() -> T,
 ): T {
@@ -47,10 +46,10 @@ suspend fun <T> DriveDatabase.user(
         sessionId = null,
         sessionState = null
     )
-    accountDao().insertOrUpdate(
+    driveDatabase.accountDao().insertOrUpdate(
         account
     )
-    userDao().insertOrUpdate(user)
+    driveDatabase.userDao().insertOrUpdate(user)
     return UserContext(this, user, account).block()
 }
 
@@ -93,18 +92,18 @@ fun NullableUserEntity(
 
 suspend fun UserContext.addPrimaryAddress(email: String) {
     addAddress(email)
-    db.userDao().update(this.user.copy(email = email))
+    db.driveDatabase.userDao().update(this.user.copy(email = email))
 }
 
 suspend fun UserContext.addAddress(email: String) {
     val addressId = AddressId("address-id-$email")
-    db.addressWithKeysDao().insertOrUpdate(
+    db.driveDatabase.addressWithKeysDao().insertOrUpdate(
         NullableAddressEntity(
             addressId = addressId,
             email = email,
         )
     )
-    db.addressKeyDao().insertOrUpdate(
+    db.driveDatabase.addressKeyDao().insertOrUpdate(
         NullableAddressKeyEntity(
             addressId = addressId,
             keyId = KeyId("key-id-${addressId.id}"),

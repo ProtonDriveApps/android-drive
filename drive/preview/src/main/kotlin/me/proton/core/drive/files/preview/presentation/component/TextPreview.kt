@@ -59,8 +59,40 @@ fun TextPreview(
     onRenderSucceeded: (Any) -> Unit,
     onRenderFailed: (Throwable, Any) -> Unit,
     onDownload: () -> Unit,
+    onTooLargeToPreview: (Any) -> Unit = {},
 ) {
-    var content by remember { mutableStateOf("") }
+    TextFileContent(
+        uri = uri,
+        maxSize = maxSize,
+        modifier = modifier,
+        onRenderFailed = onRenderFailed,
+        onDownload = onDownload,
+        onTooLargeToPreview = onTooLargeToPreview,
+    ) { content ->
+        TextPreview(
+            content = content,
+            onRenderSucceeded = { onRenderSucceeded(uri) },
+            modifier = modifier,
+        )
+    }
+}
+
+/**
+ * Reads the text file at [uri] off the main thread and passes its content to [content], or shows
+ * the too large to preview screen when the file is larger than [maxSize]. [content] receives an
+ * empty string until the file is read.
+ */
+@Composable
+internal fun TextFileContent(
+    uri: Uri,
+    maxSize: Bytes,
+    onRenderFailed: (Throwable, Any) -> Unit,
+    onDownload: () -> Unit,
+    onTooLargeToPreview: (Any) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (String) -> Unit,
+) {
+    var text by remember { mutableStateOf("") }
     var isTooLargeToPreview by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
@@ -70,8 +102,9 @@ fun TextPreview(
                 context.contentResolver.openAssetFileDescriptor(uri, "r").use { fd ->
                     if (fd != null && fd.length > maxSize.value) {
                         isTooLargeToPreview = true
+                        onTooLargeToPreview(uri)
                     } else {
-                        content = fd?.createInputStream()?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        text = fd?.createInputStream()?.bufferedReader()?.use { it.readText() }.orEmpty()
                     }
                 }
             } catch (t: Exception) {
@@ -86,11 +119,7 @@ fun TextPreview(
             modifier = modifier,
         )
     } else {
-        TextPreview(
-            content = content,
-            onRenderSucceeded = { onRenderSucceeded(uri) },
-            modifier = modifier,
-        )
+        content(text)
     }
 }
 

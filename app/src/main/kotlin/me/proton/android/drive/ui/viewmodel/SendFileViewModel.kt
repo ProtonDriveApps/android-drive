@@ -54,7 +54,9 @@ import me.proton.core.drive.base.presentation.extension.require
 import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
 import me.proton.core.drive.documentsprovider.domain.usecase.GetFileUri
 import me.proton.core.drive.drivelink.crypto.domain.usecase.GetDecryptedDriveLink
+import me.proton.core.drive.drivelink.domain.usecase.GetAlternativeMimeType
 import me.proton.core.drive.drivelink.download.domain.extension.throwable
+import me.proton.core.drive.drivelink.download.domain.extension.revisionContext
 import me.proton.core.drive.drivelink.download.domain.usecase.GetFile
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
@@ -74,6 +76,7 @@ class SendFileViewModel @Inject constructor(
     configurationProvider: ConfigurationProvider,
     isConnectedToNetwork: isConnectedToNetwork,
     private val announceEvent: AnnounceEvent,
+    private val getAlternativeMimeType: GetAlternativeMimeType,
 ) : ViewModel(), UserViewModel by UserViewModel(savedStateHandle) {
 
     private val shareId = ShareId(userId, savedStateHandle.require(Screen.SendFile.SHARE_ID))
@@ -95,13 +98,14 @@ class SendFileViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val downloadState = driveLink.filterNotNull().flatMapLatest { driveLink ->
+        val alternativeMimeType = getAlternativeMimeType(driveLink)
         if (driveLink.size <= configurationProvider.maxFileSizeToSendWithoutDownload && isConnectedToNetwork()) {
-            flowOf(ShareState.Ready(getFileUri(userId, fileId), driveLink.mimeType))
+            flowOf(ShareState.Ready(getFileUri(userId, fileId), driveLink.mimeType, alternativeMimeType))
         } else {
             flow<ShareState> {
                 emit(ShareState.Downloading(emptyFlow()))
                 emitAll(
-                    getFile(driveLink, checkSignature = false).map { state ->
+                    getFile(driveLink.revisionContext, checkSignature = false).map { state ->
                         state.throwable?.log(VIEW_MODEL, "Cannot get file ${driveLink.id.id}")
                         when (state) {
                             GetFile.State.Decrypting -> ShareState.Decrypting
@@ -125,7 +129,11 @@ class SendFileViewModel @Inject constructor(
                                 ShareState.Error
                             }
                             is GetFile.State.Error.VerifyingSignature -> ShareState.Error
-                            is GetFile.State.Ready -> ShareState.Ready(getFileUri(userId, fileId), driveLink.mimeType)
+                            is GetFile.State.Ready -> ShareState.Ready(
+                                uri = getFileUri(userId, fileId),
+                                mimeType = driveLink.mimeType,
+                                alternativeMimeType = alternativeMimeType,
+                            )
                         }
                     }
                 )
@@ -148,5 +156,9 @@ sealed class ShareState {
     object Decrypting : ShareState()
     data class Downloading(val progress: Flow<Percentage>) : ShareState()
     object Error : ShareState()
-    data class Ready(val uri: Uri, val mimeType: String) : ShareState()
+    /**
+     * The file is ready to share as [uri] with its [mimeType], and also with [alternativeMimeType],
+     * the type for its extension, when Android does not know its mime type as stored.
+     */
+    data class Ready(val uri: Uri, val mimeType: String, val alternativeMimeType: String? = null) : ShareState()
 }

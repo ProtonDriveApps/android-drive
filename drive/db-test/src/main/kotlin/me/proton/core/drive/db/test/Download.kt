@@ -27,10 +27,10 @@ suspend fun FileContext.download(
     state: LinkDownloadState = LinkDownloadState.DOWNLOADED,
     block: suspend DownloadContext.() -> Unit = {}
 ) {
-    db.linkDownloadDao.insertOrIgnore(
+    db.driveDatabase.linkDownloadDao.insertOrIgnore(
         LinkDownloadStateEntity(
             userId = user.userId,
-            shareId = share.id,
+            volumeId = volume.id,
             linkId = link.id,
             revisionId = revisionId,
             state = state,

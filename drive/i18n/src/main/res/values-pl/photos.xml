@@ -74,10 +74,10 @@
             For continuous and automatic backups, allow Proton Drive access to All Photos in settings.
     -->
   <string name="photos_error_missing_permissions_description">Zezwól %1$s na dostęp do zdjęć i filmów, aby tworzyć automatyczne kopie zapasowe.</string>
-  <string name="photos_error_waiting_connectivity">Waiting for connection</string>
+  <string name="photos_error_waiting_connectivity">Oczekiwanie na połączenie</string>
   <string name="photos_error_waiting_wifi_connectivity">Oczekiwanie na sieć Wi-Fi</string>
   <string name="photos_error_waiting_wifi_connectivity_action">Użyj danych komórkowych</string>
-  <string name="photos_error_wifi_connectivity_unconfirmed">This network might charge for data</string>
+  <string name="photos_error_wifi_connectivity_unconfirmed">Ta sieć może pobierać opłaty za transfer danych</string>
   <string name="photos_error_wifi_connectivity_unconfirmed_action">Zezwalaj</string>
   <string name="photos_error_local_storage">Magazyn lokalny jest pełny</string>
   <string name="photos_error_local_storage_description">Zwolnij magazyn lokalny, aby utworzyć kopię zapasową.</string>
@@ -87,9 +87,9 @@
   <string name="photos_empty_title">Brak kopii zapasowych</string>
   <string name="photos_empty_description">Zdjęcia i filmy pojawią się tutaj.</string>
   <string name="photos_backup_title">Kopia zapasowa zdjęć</string>
-  <string name="photos_backup_option_mobile_data">Back up over cellular</string>
+  <string name="photos_backup_option_mobile_data">Tworzenie kopii zapasowej przez sieć komórkową</string>
   <string name="photos_backup_option_mobile_data_description">Backs up on any network, which may use paid data.</string>
-  <string name="photos_backup_option_allow_unconfirmed_network">Back up over unverified networks</string>
+  <string name="photos_backup_option_allow_unconfirmed_network">Tworzenie kopii zapasowych przez niezweryfikowane sieci</string>
   <string name="photos_backup_option_allow_unconfirmed_network_description">Includes hotspots, public Wi-Fi, and other networks we can\'t confirm are free. May occasionally use paid data.</string>
   <string name="photos_backup_option_ignoring_battery_optimizations">Wyłącz optymalizację baterii</string>
   <string name="photos_backup_option_ignoring_battery_optimizations_description">Umożliwia nieprzerwane tworzenie kopii zapasowych, gdy aplikacja działa w tle.</string>
@@ -187,6 +187,6 @@
     <item quantity="many">Trwa migracja %1$s plików (%2$s oczekujące).</item>
     <item quantity="other">Trwa migracja %1$s plików (%2$s oczekujące).</item>
   </plurals>
-  <string name="photos_folder_selection_title">Backup photos from</string>
+  <string name="photos_folder_selection_title">Utwórz kopię zapasową z</string>
   <string name="photos_folder_selection_description">Select folders to back up and their photos will appear in the Photos tab.</string>
 </resources>

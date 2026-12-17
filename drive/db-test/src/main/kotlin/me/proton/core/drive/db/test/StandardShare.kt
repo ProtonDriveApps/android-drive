@@ -18,7 +18,6 @@
 
 package me.proton.core.drive.db.test
 
-import me.proton.android.drive.db.DriveDatabase
 import me.proton.core.drive.base.domain.entity.Permissions
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.share.data.api.ShareDto
@@ -38,7 +37,7 @@ suspend fun DriveDatabaseRule.standardShareByMe(
     block = block
 )
 
-suspend fun DriveDatabase.standardShareByMe(
+suspend fun TestDatabase.standardShareByMe(
     id: String,
     block: suspend ShareContext.() -> Unit = {},
 ): ShareId = user {
@@ -74,7 +73,7 @@ suspend fun DriveDatabaseRule.standardShareWithMe(
     block = block
 )
 
-suspend fun DriveDatabase.standardShareWithMe(
+suspend fun TestDatabase.standardShareWithMe(
     id: String,
     inviterEmail: String = "another-user@proton.test",
     block: suspend ShareContext.() -> Unit = {},
@@ -117,7 +116,7 @@ suspend fun VolumeContext.standardShare(
             addressId = AddressId("address-id-$inviterEmail")
         )
     ) {
-        db.shareMembershipDao.insertOrUpdate(
+        db.driveDatabase.shareMembershipDao.insertOrUpdate(
             ShareMembershipEntity(
                 id = "member-id-$id",
                 userId = userId,

@@ -126,10 +126,10 @@ interface DriveLinkDao : LinkDao {
             LinkTagsData.*,
             ParentLinkEntity.*,
             LinkOfflineEntity.${Column.USER_ID} AS ${OFFLINE_PREFIX}_${Column.USER_ID},
-            LinkOfflineEntity.${Column.SHARE_ID} AS ${OFFLINE_PREFIX}_${Column.SHARE_ID},
+            LinkOfflineEntity.${Column.VOLUME_ID} AS ${OFFLINE_PREFIX}_${Column.VOLUME_ID},
             LinkOfflineEntity.${Column.LINK_ID} AS ${OFFLINE_PREFIX}_${Column.LINK_ID},
             LinkDownloadStateEntity.${Column.USER_ID} AS ${DOWNLOAD_PREFIX}_${Column.USER_ID},
-            LinkDownloadStateEntity.${Column.SHARE_ID} AS ${DOWNLOAD_PREFIX}_${Column.SHARE_ID},
+            LinkDownloadStateEntity.${Column.VOLUME_ID} AS ${DOWNLOAD_PREFIX}_${Column.VOLUME_ID},
             LinkDownloadStateEntity.${Column.LINK_ID} AS ${DOWNLOAD_PREFIX}_${Column.LINK_ID},
             LinkDownloadStateEntity.${Column.REVISION_ID} AS ${DOWNLOAD_PREFIX}_${Column.REVISION_ID},
             LinkDownloadStateEntity.${Column.STATE} AS ${DOWNLOAD_PREFIX}_${Column.STATE},
@@ -149,14 +149,15 @@ interface DriveLinkDao : LinkDao {
             ShareMembershipEntity.${Column.CREATE_TIME} AS ${SHARE_MEMBER_PREFIX}_${Column.CREATE_TIME}
         """
 
+        // ShareEntity is joined first: the state tables key on the volume, LinkEntity knows its share.
         const val DRIVE_LINK_LINK_ENTITY_JOIN_STATEMENT = """
             ${LinkDao.PROPERTIES_ENTITIES_JOIN_STATEMENT}
-            ${LinkOfflineDao.LINK_JOIN_STATEMENT}
-            ${LinkDownloadDao.LINK_JOIN_STATEMENT}
-            ${LinkTrashDao.LINK_JOIN_STATEMENT}
             LEFT JOIN ShareEntity ON
                 LinkEntity.${Column.SHARE_ID} = ShareEntity.${Column.ID} AND
                 LinkEntity.${Column.USER_ID} = ShareEntity.${Column.USER_ID}
+            ${LinkOfflineDao.LINK_JOIN_STATEMENT}
+            ${LinkDownloadDao.LINK_JOIN_STATEMENT}
+            ${LinkTrashDao.LINK_JOIN_STATEMENT}
             ${ShareMembershipDao.LINK_JOIN_STATEMENT}
         """
 

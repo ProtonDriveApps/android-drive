@@ -21,6 +21,7 @@ package me.proton.android.drive.initializer
 import android.content.Context
 import androidx.startup.AppInitializer
 import androidx.startup.Initializer
+import me.proton.android.drive.extension.runWhenUserUnlocked
 import me.proton.core.auth.presentation.MissingScopeInitializer
 import me.proton.core.crypto.validator.presentation.init.CryptoValidatorInitializer
 import me.proton.core.humanverification.presentation.HumanVerificationInitializer
@@ -71,7 +72,7 @@ class MainInitializer : Initializer<Unit> {
 
     companion object {
 
-        fun init(appContext: Context) {
+        fun init(appContext: Context) = appContext.runWhenUserUnlocked {
             with(AppInitializer.getInstance(appContext)) {
                 // WorkManager need to be initialized before any other dependant initializer.
                 initializeComponent(WorkManagerInitializer::class.java)

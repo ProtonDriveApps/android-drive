@@ -34,10 +34,10 @@
             "5 items restored"
     -->
   <plurals name="trash_restore_operation_successful_format">
-    <item quantity="one">%1$d item restored</item>
-    <item quantity="few">%1$d items restored</item>
-    <item quantity="many">%1$d items restored</item>
-    <item quantity="other">%1$d items restored</item>
+    <item quantity="one">Przywrócono %1$d element</item>
+    <item quantity="few">Przywrócono %1$d elementy</item>
+    <item quantity="many">Przywrócono %1$d elementów</item>
+    <item quantity="other">Przywrócono %1$d elementów</item>
   </plurals>
   <!--
         Variable %1$d is a number

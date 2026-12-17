@@ -25,7 +25,7 @@ suspend fun ShareContext.externalInvitation(email: String) {
 }
 
 suspend fun ShareContext.externalInvitation(shareExternalInvitationEntity: ShareExternalInvitationEntity) {
-    db.shareExternalInvitationDao.insertOrIgnore(shareExternalInvitationEntity)
+    db.driveDatabase.shareExternalInvitationDao.insertOrIgnore(shareExternalInvitationEntity)
 }
 
 @Suppress("FunctionName")

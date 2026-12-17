@@ -22,7 +22,9 @@ import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.function.pagedList
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.link.domain.entity.AlbumContext
 import me.proton.core.drive.link.domain.entity.AlbumId
+import me.proton.core.drive.link.domain.entity.NodeContext
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.photo.domain.entity.PhotoListing
 import me.proton.core.drive.photo.domain.repository.AlbumRepository
@@ -35,6 +37,17 @@ class GetAllAlbumDirectChildren @Inject constructor(
     private val getShare: GetShare,
     private val getAllAlbumChildren: GetAllAlbumChildren,
 ) {
+    suspend operator fun invoke(
+        albumContext: AlbumContext,
+        refresh: Boolean = false,
+    ): Result<List<NodeContext>> = coRunCatching {
+        getAllAlbumChildren(
+            albumContext = albumContext,
+            refresh = refresh,
+            onlyDirectChildren = true,
+        ).getOrThrow()
+    }
+
     suspend operator fun invoke(
         albumId: AlbumId,
         refresh: Boolean = false,

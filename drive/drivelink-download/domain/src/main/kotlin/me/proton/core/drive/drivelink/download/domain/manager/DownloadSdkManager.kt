@@ -26,8 +26,10 @@ import me.proton.core.drive.base.domain.log.LogTag.DOWNLOAD
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
 import me.proton.core.drive.base.domain.provider.ProtonPhotosClientProvider
+import me.proton.core.drive.base.domain.util.tryFinally
 import me.proton.core.drive.link.domain.extension.linkId
 import me.proton.core.util.kotlin.CoreLogger
+import me.proton.drive.sdk.Cancellable
 import me.proton.drive.sdk.DownloadController
 import me.proton.drive.sdk.Downloader
 import me.proton.drive.sdk.ProtonDriveClient
@@ -110,8 +112,7 @@ class DownloadSdkManager @Inject constructor(
             )
 
             mutex.withLock {
-                controller?.close()
-                downloader?.close()
+                downloader.use { controller?.close() }
             }
         }
     }
@@ -125,14 +126,7 @@ class DownloadSdkManager @Inject constructor(
                         "controller: ${controller != null}"
             )
             mutex.withLock {
-                controller?.apply {
-                    cancel()
-                    close()
-                }
-                downloader?.apply {
-                    cancel()
-                    close()
-                }
+                tryFinally({ controller?.cancelAndClose() }) { downloader?.cancelAndClose() }
             }
         }
     }
@@ -144,14 +138,16 @@ class DownloadSdkManager @Inject constructor(
                 DOWNLOAD, "Cancelling sdk controller: ${downloader != null}"
             )
             mutex.withLock {
-                controller?.apply {
-                    cancel()
-                    close()
+                try {
+                    controller?.cancelAndClose()
+                } finally {
+                    controller = null
                 }
-                controller = null
             }
         }
     }
+
+    private suspend fun <T> T.cancelAndClose() where T : Cancellable, T : AutoCloseable = use { cancel() }
 
     private fun RevisionUid.state(): DownloadState =
         states.computeIfAbsent(this) {

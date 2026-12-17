@@ -26,6 +26,7 @@ android {
 
 driveModule(
     hilt = true,
+    socialTest = true,
 ) {
     api(project(":drive:drivelink:domain"))
     api(project(":drive:link-download:domain"))

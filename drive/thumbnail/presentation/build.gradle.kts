@@ -40,4 +40,6 @@ driveModule(
     implementation(libs.coil.gif)
     implementation(libs.coil.svg)
     implementation(libs.coil.video)
+
+    testImplementation(project(":drive:test"))
 }

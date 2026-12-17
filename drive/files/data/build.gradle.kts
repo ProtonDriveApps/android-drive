@@ -27,6 +27,7 @@ driveModule(
     hilt = true,
     workManager = true,
     i18n = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:files:domain"))
     implementation(project(":drive:base:data"))

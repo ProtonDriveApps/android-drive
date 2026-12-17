@@ -31,3 +31,5 @@
 -keep class proton.drive.sdk.** { *; }
 
 -keep class me.proton.core.paymentiap.presentation.ui.BillingIAPFragment { <init>(); }
+
+-dontoptimize

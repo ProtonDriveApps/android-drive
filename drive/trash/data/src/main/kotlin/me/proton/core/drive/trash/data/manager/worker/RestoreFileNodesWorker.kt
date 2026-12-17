@@ -72,7 +72,7 @@ class RestoreFileNodesWorker @AssistedInject constructor(
         }
 
     override suspend fun handleSuccesses(linkIds: List<LinkId>) {
-        linkTrashRepository.removeTrashState(linkIds)
+        linkTrashRepository.removeTrashState(volumeId, linkIds)
         broadcastMessages(
             userId = userId,
             message = applicationContext.resources.getQuantityString(

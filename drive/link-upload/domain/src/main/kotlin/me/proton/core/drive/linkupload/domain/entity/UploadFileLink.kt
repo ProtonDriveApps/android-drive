@@ -40,6 +40,7 @@ data class UploadFileLink(
     val size: Bytes? = null,
     val lastModified: TimestampMs? = null,
     val uriString: String? = null,
+    val permissionUriString: String? = null,
     val shouldDeleteSourceUri: Boolean = false,
     val mediaResolution: MediaResolution? = null,
     val networkTypeProviderType: NetworkTypeProviderType,

@@ -23,7 +23,7 @@
             "Creating link to file"
             "Creating link to folder"
     -->
-  <string name="shared_link_loading">Створення посилання на %1$s</string>
+  <string name="shared_link_loading">Створення посилання для %1$s</string>
   <string name="shared_link_getting_link">Отримання посилання</string>
   <string name="shared_link_file">файлу</string>
   <string name="shared_link_folder">теки</string>

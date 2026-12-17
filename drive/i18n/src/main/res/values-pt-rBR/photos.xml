@@ -75,7 +75,7 @@
   <string name="photos_error_waiting_connectivity">Agurdando pela conexão</string>
   <string name="photos_error_waiting_wifi_connectivity">Aguardando por Wi-Fi</string>
   <string name="photos_error_waiting_wifi_connectivity_action">Usar dados móveis</string>
-  <string name="photos_error_wifi_connectivity_unconfirmed">This network might charge for data</string>
+  <string name="photos_error_wifi_connectivity_unconfirmed">Esta rede pode cobrar pelo uso de dados</string>
   <string name="photos_error_wifi_connectivity_unconfirmed_action">Permitir</string>
   <string name="photos_error_local_storage">Armazenamento do dispositivo está cheio</string>
   <string name="photos_error_local_storage_description">Para continuar o backup, você precisa liberar espaço no seu dispositivo.</string>
@@ -85,10 +85,10 @@
   <string name="photos_empty_title">Ainda não há backups</string>
   <string name="photos_empty_description">Assim que você tiver fotos ou vídeos no seu dispositivo, eles aparecerão aqui.</string>
   <string name="photos_backup_title">Backup de fotos</string>
-  <string name="photos_backup_option_mobile_data">Back up over cellular</string>
-  <string name="photos_backup_option_mobile_data_description">Backs up on any network, which may use paid data.</string>
-  <string name="photos_backup_option_allow_unconfirmed_network">Back up over unverified networks</string>
-  <string name="photos_backup_option_allow_unconfirmed_network_description">Includes hotspots, public Wi-Fi, and other networks we can\'t confirm are free. May occasionally use paid data.</string>
+  <string name="photos_backup_option_mobile_data">Fazer backup usando dados móveis</string>
+  <string name="photos_backup_option_mobile_data_description">Faz backup em qualquer rede, o que pode consumir dados pagos.</string>
+  <string name="photos_backup_option_allow_unconfirmed_network">Fazer backup em redes não verificadas</string>
+  <string name="photos_backup_option_allow_unconfirmed_network_description">Inclui pontos de acesso, redes Wi-Fi públicas e outras redes que não podemos confirmar como gratuitas. Pode consumir dados pagos ocasionalmente.</string>
   <string name="photos_backup_option_ignoring_battery_optimizations">Desativar otimização de bateria</string>
   <string name="photos_backup_option_ignoring_battery_optimizations_description">Permite backup ininterrupto quando o aplicativo está operando em segundo plano.</string>
   <string name="photos_backup_in_app_notification_turned_on">O backup de fotos está ativado</string>

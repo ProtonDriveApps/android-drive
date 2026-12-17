@@ -92,6 +92,12 @@ class LinkUploadRepositoryImpl @Inject constructor(
                     linkUploadEntity.toUploadFileLink()
                 }
             }
+
+    // A bulk holds uris whose LinkUploadEntity does not exist yet.
+    override suspend fun hasPendingUploadWithPermissionUri(permissionUri: String): Boolean =
+        db.linkUploadDao.hasPermissionUri(permissionUri) ||
+                db.uploadBulkDao.hasPermissionUri(permissionUri)
+
     override fun getUploadFileLinks(userId: UserId, parentId: FolderId): Flow<List<UploadFileLink>> =
         db.linkUploadDao.getAllFlow(userId, parentId.id)
             .map { linkUploadEntities ->
@@ -224,15 +230,20 @@ class LinkUploadRepositoryImpl @Inject constructor(
     override suspend fun updateUploadFileLinkName(uploadFileLinkId: Long, name: String) =
         db.linkUploadDao.updateName(uploadFileLinkId, name)
 
-    override suspend fun updateUploadFileLinkUri(uploadFileLinkId: Long, uriString: String) =
-        db.linkUploadDao.updateUri(uploadFileLinkId, uriString)
+    override suspend fun updateUploadFileLinkUri(
+        uploadFileLinkId: Long,
+        uriString: String,
+        permissionUri: String?,
+    ) =
+        db.linkUploadDao.updateUri(uploadFileLinkId, uriString, permissionUri)
 
     override suspend fun updateUploadFileLinkUri(
         uploadFileLinkId: Long,
         uriString: String,
+        permissionUri: String?,
         shouldDeleteSourceUri: Boolean,
     ) =
-        db.linkUploadDao.updateUri(uploadFileLinkId, uriString, shouldDeleteSourceUri)
+        db.linkUploadDao.updateUri(uploadFileLinkId, uriString, permissionUri, shouldDeleteSourceUri)
 
     override suspend fun updateUploadFileLinkSize(uploadFileLinkId: Long, size: Bytes) =
         db.linkUploadDao.updateSize(uploadFileLinkId, size.value)
@@ -335,6 +346,5 @@ class LinkUploadRepositoryImpl @Inject constructor(
 
     override suspend fun removeUploadBulkUriStrings(uploadBulkId: Long, uriStrings: List<String>) =
         db.uploadBulkDao.delete(uploadBulkId, uriStrings)
-
 }
 

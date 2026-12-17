@@ -20,6 +20,7 @@ package me.proton.core.drive.upload.domain.usecase
 
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -29,7 +30,6 @@ import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.base.domain.entity.FileTypeCategory
 import me.proton.core.drive.base.domain.entity.toFileTypeCategory
 import me.proton.core.drive.base.domain.extension.bytes
-import me.proton.core.drive.base.domain.extension.mapWithPrevious
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.util.closeOnFailure
 import me.proton.core.drive.base.domain.util.coRunCatching
@@ -58,6 +58,7 @@ import java.io.InputStream
 import java.nio.channels.Channels
 import java.security.MessageDigest
 import javax.inject.Inject
+import me.proton.drive.sdk.ProgressUpdate
 import me.proton.drive.sdk.entity.ThumbnailType as SdkThumbnailType
 
 class UploadFileSdk @Inject constructor(
@@ -92,16 +93,17 @@ class UploadFileSdk @Inject constructor(
                         )
                     }
                 }
+                var lastBytesCompleted: Long? = null
+                suspend fun onProgress(progress: ProgressUpdate) {
+                    val previous = lastBytesCompleted
+                    if (progress.bytesCompleted == previous) return
+                    block(progress.bytesCompleted.bytes)
+                    lastBytesCompleted = progress.bytesCompleted
+                    uploadSpeedManager.add(uploadFileLink.userId, progress.bytesCompleted - (previous ?: 0L))
+                }
                 val job = controller.progressFlow
                     .filterNotNull()
-                    .mapWithPrevious { previous, current ->
-                        val bytesUploaded = current.bytesCompleted - (previous?.bytesCompleted ?: 0L)
-                        current.bytesCompleted.bytes to bytesUploaded
-                    }
-                    .onEach { (bytesCompleted, bytesUploaded) ->
-                        block(bytesCompleted)
-                        uploadSpeedManager.add(uploadFileLink.userId, bytesUploaded)
-                    }
+                    .onEach { progress -> onProgress(progress) }
                     .launchIn(this)
                 controller.tryResume(this)
                 updateUploadState(uploadFileLink.id, UploadState.UPLOADING_BLOCKS).getOrThrow()
@@ -110,6 +112,10 @@ class UploadFileSdk @Inject constructor(
                 } finally {
                     job.cancel()
                 }
+                job.join()
+                // The collector may miss the final value; the SDK controller exposes a StateFlow, others are skipped
+                (controller.progressFlow as? StateFlow<ProgressUpdate?>)?.value
+                    ?.let { progress -> onProgress(progress) }
                 updateLinkId(uploadFileLink.id, result.nodeUid.linkId).getOrThrow()
                 updateEventAction(uploadFileLink.userId, uploadFileLink.volumeId) {
                     uploadSdkManager.close(uploadFileLink.id)

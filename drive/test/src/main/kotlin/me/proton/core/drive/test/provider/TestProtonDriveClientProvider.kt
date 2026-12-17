@@ -20,15 +20,24 @@ package me.proton.core.drive.test.provider
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.test.sdk.TestProtonDriveClient
 import me.proton.drive.sdk.ProtonDriveClient
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Hands out [client]; one per test, as the per-test Hilt component creates this singleton anew. */
 @Singleton
 class TestProtonDriveClientProvider @Inject constructor() : ProtonDriveClientProvider {
 
-    override suspend fun getOrCreate(userId: UserId): Result<ProtonDriveClient> = coRunCatching {
-        error("Cannot use SDK in test")
+    var client: TestProtonDriveClient = TestProtonDriveClient()
+
+    /** When set, [getOrCreate] fails with it, as when the client cannot be created. */
+    var failure: Throwable? = null
+
+    val userIds: MutableList<UserId> = mutableListOf()
+
+    override suspend fun getOrCreate(userId: UserId): Result<ProtonDriveClient> {
+        userIds += userId
+        return failure?.let { error -> Result.failure(error) } ?: Result.success(client)
     }
 }

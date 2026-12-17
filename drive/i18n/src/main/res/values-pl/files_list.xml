@@ -65,9 +65,9 @@
   <string name="files_confirm_empty_trash_title">Opróżnić kosz?</string>
   <string name="files_confirm_empty_trash_message">Elementy w koszu zostaną trwale usunięte. Tego działania nie można cofnąć.</string>
   <string name="files_confirm_empty_trash_confirm_action">Opróżnij kosz</string>
-  <string name="files_confirm_remove_all_offline_title">Remove all from offline?</string>
-  <string name="files_confirm_remove_all_offline_message">Files will no longer be available offline.</string>
-  <string name="files_confirm_remove_all_offline_confirm_action">Remove all</string>
+  <string name="files_confirm_remove_all_offline_title">Usunąć wszystko z trybu offline?</string>
+  <string name="files_confirm_remove_all_offline_message">Pliki nie będą dostępne w trybie offline.</string>
+  <string name="files_confirm_remove_all_offline_confirm_action">Usuń wszystko</string>
   <string name="files_display_file_info_action">Szczegóły pliku</string>
   <string name="files_display_folder_info_action">Szczegóły folderu</string>
 </resources>

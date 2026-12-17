@@ -17,29 +17,23 @@
  */
 package me.proton.core.drive.linktrash.domain.usecase
 
-import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.linknode.domain.entity.LinkNode
-import me.proton.core.drive.linknode.domain.extension.ancestors
-import me.proton.core.drive.linknode.domain.usecase.GetLinkNode
+import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.linknode.domain.extension.ancestorUids
+import me.proton.core.drive.linknode.domain.usecase.GetNodeContextNode
 import me.proton.core.drive.linktrash.domain.repository.LinkTrashRepository
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class IsLinkOrAnyAncestorTrashed @Inject constructor(
     private val repository: LinkTrashRepository,
-    private val getLinkNode: GetLinkNode,
+    private val getNodeContextNode: GetNodeContextNode,
 ) {
-    suspend operator fun invoke(linkNode: LinkNode): Boolean =
-        if (repository.isTrashed(linkNode.link.id)) {
-            true
-        } else {
-            repository.isAnyTrashed(linkNode.ancestors.map { node -> node.link.id }.toSet())
-        }
-
-    suspend operator fun invoke(linkId: LinkId): Boolean {
-        if (repository.isTrashed(linkId)) return true
-        return getLinkNode(linkId).toResult().getOrNull()?.let { linkNode ->
-            invoke(linkNode)
-        } ?: false
+    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid): Boolean {
+        if (repository.isTrashed(userId, nodeUid)) return true
+        // Across every share that exposes the node, not just one of them.
+        val ancestorUids = getNodeContextNode(userId, nodeUid).getOrNull()?.ancestorUids
+            ?: return false
+        return ancestorUids.isNotEmpty() && repository.isAnyTrashed(userId, ancestorUids)
     }
+
 }

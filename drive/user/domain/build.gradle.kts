@@ -24,10 +24,11 @@ android {
     namespace = "me.proton.core.drive.user.domain"
 }
 
-driveModule(hilt = true, socialTest = true) {
+driveModule(hilt = true) {
     api(project(":drive:base:domain"))
 
     testImplementation(project(":drive:db-test"))
     testImplementation(project(":drive:user:data"))
     testImplementation(libs.core.user.data)
+    testImplementation(project(":drive:db"))
 }

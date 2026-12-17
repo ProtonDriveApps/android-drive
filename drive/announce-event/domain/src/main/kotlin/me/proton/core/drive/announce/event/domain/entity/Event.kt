@@ -410,6 +410,31 @@ sealed class Event {
                 )
         }
 
+        /**
+         * No installed app can open a file the user chose to open with another app. Carries only
+         * the mime type and the extension, both already reduced to reportable values (see
+         * `GetReportedMimeType` and `GetReportedExtension`); never a name, path, URI or ID.
+         */
+        data class OpenWithNoApp(
+            val mimeType: String,
+            val extension: String,
+        ) : Sentry() {
+            override val message: String get() = "Open with: no app"
+            override val level: Level get() = Level.INFO
+            override val tags: List<Pair<String, String>> get() =
+                listOf(
+                    Tags.EVENT_TYPE.value to EventType.OPEN_WITH_NO_APP.name.lowercase(),
+                    Tags.MIME_TYPE.value to mimeType,
+                    Tags.EXTENSION.value to extension,
+                )
+
+            enum class Tags(val value: String) {
+                EVENT_TYPE("event.type"),
+                MIME_TYPE("open_with.mime_type"),
+                EXTENSION("open_with.extension"),
+            }
+        }
+
         object Payments {
             enum class Tags(val value: String) {
                 EVENT_TYPE("event.type"),
@@ -456,6 +481,7 @@ sealed class Event {
             PROMOTION,
             UPSELL,
             APP_PROMOTION,
+            OPEN_WITH_NO_APP,
         }
     }
 

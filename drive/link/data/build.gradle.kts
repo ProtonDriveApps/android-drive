@@ -18,7 +18,6 @@
 
 plugins {
     id("com.android.library")
-    kotlin("android")
 }
 
 android {
@@ -38,4 +37,5 @@ driveModule(
     androidTestImplementation(project(":drive:db"))
     add("kspAndroidTest", libs.androidx.room.compiler)
     testImplementation(project(":drive:db-test"))
+    testImplementation(project(":drive:db"))
 }

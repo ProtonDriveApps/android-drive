@@ -29,5 +29,3 @@ driveModule(
     api(project(":drive:base:domain"))
     api(libs.core.domain)
 }
-
-configureJacoco()

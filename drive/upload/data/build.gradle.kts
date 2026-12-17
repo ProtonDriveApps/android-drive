@@ -30,6 +30,7 @@ driveModule(
     workManager = true,
     i18n = true,
     socialTest = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:base:data"))
     api(project(":drive:upload:domain"))
@@ -43,9 +44,9 @@ driveModule(
     implementation(project(":drive:observability:data"))
     implementation(project(":drive:share:data"))
     implementation(project(":drive:worker:data"))
-    implementation(project(":verifier:data"))
     implementation(libs.androidx.lifecycle.livedata.ktx)
     implementation(libs.core.crypto)
     implementation(libs.core.network)
     testImplementation(libs.bundles.test.jvm)
+    testImplementation(project(":drive:db"))
 }

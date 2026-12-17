@@ -26,13 +26,15 @@ plugins {
     id("com.android.application")
     id("dagger.hilt.android.plugin")
     id("kotlin-parcelize")
-    kotlin("android")
     id("androidx.baselineprofile")
     id("me.proton.core.gradle-plugins.environment-config") version "1.3.0"
 }
 
+val archivesVersion = appVersionName
+val archivesBaseName = "ProtonDrive-$archivesVersion"
+
 base {
-    archivesName.set(Config.archivesBaseName)
+    archivesName.set(archivesBaseName)
 }
 
 baselineProfile {
@@ -49,14 +51,16 @@ baselineProfile {
 }
 
 tasks.register("getArchivesName") {
+    val archivesName = archivesBaseName
     doLast {
-        println("[ARCHIVES_NAME]${Config.archivesBaseName}")
+        println("[ARCHIVES_NAME]$archivesName")
     }
 }
 
 tasks.register("getArchivesVersion") {
+    val versionName = archivesVersion
     doLast {
-        println("[ARCHIVES_VERSION]${Config.versionName}")
+        println("[ARCHIVES_VERSION]$versionName")
     }
 }
 
@@ -67,6 +71,7 @@ driveModule(
     workManager = true,
     serialization = true,
     buildConfig = true,
+    unitTestResources = true,
 ) {
     implementation(project(":app-lock"))
     implementation(project(":app-ui-settings"))
@@ -108,6 +113,7 @@ driveModule(
     testImplementation(project(":drive:test"))
     testImplementation(testFixtures(project(":app-ui-settings")))
     testImplementation(testFixtures(project(":drive:feature-flag:domain")))
+    testImplementation(testFixtures(project(":drive:files:presentation")))
     testImplementation(libs.androidx.compose.ui.test.junit)
     testImplementation(libs.androidx.compose.uiTestManifest)
     androidTestImplementation(libs.androidx.navigation.compose)
@@ -138,9 +144,6 @@ val privateProperties = Properties().apply {
     }
 }
 
-val lastAlpha = tags.countSubstrings("${Config.versionName}-alpha")
-val lastBeta = tags.countSubstrings("${Config.versionName}-beta")
-
 // A plain Drive SDK version is the Go crypto build; every flavor must use the rust one.
 check(libs.versions.drive.sdk.get().endsWith("-rust")) {
     "drive-sdk in gradle/libs.versions.toml must be a \"-rust\" version, got ${libs.versions.drive.sdk.get()}"
@@ -163,7 +166,17 @@ android {
         }
     }
 
-    val gitHash = "git rev-parse --short HEAD".runCommand(workingDir = rootDir)
+    // driveModule only adds src/uiTest/kotlin, which javac never compiles.
+    sourceSets {
+        getByName("androidTest").java.directories += "src/uiTest/java"
+    }
+
+    // A fixed local value keeps commits and checkouts from invalidating app tasks.
+    val gitHash = if (providers.environmentVariable("CI").isPresent) {
+        commandOutput("git rev-parse --short HEAD").get()
+    } else {
+        "local"
+    }
     val proxyToken = privateProperties.getProperty("PROXY_TOKEN", "")
 
     defaultConfig {
@@ -241,21 +254,15 @@ android {
             setAssetLinksResValue(environment)
         }
         create("alpha") {
-            versionCode = (versionCodeFromGitCommitCount * 10) + 3
-            versionNameSuffix = "-alpha ($gitCommitCount)"
             androidLocales(Config.incubatingResourceConfigurations)
         }
-        create("beta") {
-            versionCode = (versionCodeFromGitCommitCount * 10) + 2
-            versionNameSuffix = "-beta ($gitCommitCount)"
-        }
-        create("prod") {
-            versionCode = (versionCodeFromGitCommitCount * 10) + 1
-        }
+        create("beta")
+        create("prod")
     }
 
     buildFeatures {
         viewBinding = true // required by Core presentation
+        resValues = true
     }
 
     buildTypes {
@@ -274,6 +281,7 @@ android {
 
     lint {
         abortOnError = true
+        checkDependencies = providers.gradleProperty("me.proton.drive.lint.checkDependencies").orNull.toBoolean()
     }
 
     androidResources {
@@ -281,9 +289,32 @@ android {
     }
 }
 
+// Read per output, not at configuration time, so a commit keeps the configuration cache.
+androidComponents {
+    val commitCount = commandOutput("git rev-list --count HEAD").map(String::toInt)
+    onVariants { variant ->
+        val flavor = variant.flavorName.orEmpty()
+        val offset = when (flavor) {
+            "alpha" -> 3
+            "beta" -> 2
+            "prod" -> 1
+            "dev" -> return@onVariants
+            else -> error("No version code offset for flavor $flavor")
+        }
+        variant.outputs.forEach { output ->
+            output.versionCode.set(commitCount.map { it * 10 + offset })
+            if (flavor != "prod") {
+                val versionName = output.versionName.get()
+                output.versionName.set(commitCount.map { "$versionName-$flavor ($it)" })
+            }
+        }
+    }
+}
+
 tasks.register("publishGeneratedReleaseNotes") {
+    val releaseNotesDir = projectDir.resolve("src/main/play/release-notes/en-US")
+    val rootDir = rootDir
     doLast {
-        val releaseNotesDir = File("${project.projectDir}/src/main/play/release-notes/en-US")
         releaseNotesDir.mkdirs()
         val releaseNotesFile = File(releaseNotesDir, "default.txt")
         // Limit of 500 chars on Google Play console for release notes
@@ -297,15 +328,26 @@ tasks.register("publishGeneratedReleaseNotes") {
 }
 
 tasks.register("printGeneratedChangelog") {
+    val rootDir = rootDir
     doLast {
         println(generateChangelog(rootDir, since = System.getProperty("since")))
     }
 }
 
-configureJacoco(flavor = "dev")
+// environment-config 1.3.0 writes these in afterEvaluate, which a configuration cache hit skips: reading them makes a deleted or rewritten file re-configure.
+afterEvaluate {
+    android.productFlavors.forEach { flavor ->
+        android.buildTypes.forEach { buildType ->
+            val defaults = layout.buildDirectory.file(
+                "generated/source/envConfig/${flavor.name}/${buildType.name}/me/proton/core/configuration/EnvironmentConfigurationDefaults.java"
+            ).get().asFile
+            check(defaults.isFile && defaults.readText().isNotEmpty()) { "environment-config did not generate $defaults" }
+        }
+    }
+}
 
 fun ApplicationProductFlavor.generateEnvFile(buildType: ApplicationBuildType) {
-    val apkNameBase = "${Config.archivesBaseName}-${name}-${buildType.name}"
+    val apkNameBase = "${archivesBaseName}-${name}-${buildType.name}"
     val commitRefName = System.getenv("CI_COMMIT_REF_NAME")
     val commitShortSha = System.getenv("CI_COMMIT_SHORT_SHA")
 
@@ -322,7 +364,7 @@ fun ApplicationProductFlavor.generateEnvFile(buildType: ApplicationBuildType) {
     val remoteTestApkPath = "$gcloudBucket/$resultsDir/$testApkName"
 
     val variables = mapOf(
-        "ARCHIVES_VERSION" to Config.versionName,
+        "ARCHIVES_VERSION" to archivesVersion,
         "LOCAL_APK" to localApkPath,
         "LOCAL_TEST_APK" to localTestApkPath,
         "GCLOUD_BUCKET_URL" to gcloudBucket,

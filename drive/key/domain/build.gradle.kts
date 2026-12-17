@@ -34,4 +34,6 @@ driveModule(
     api(project(":drive:share:domain"))
 
     implementation(project(":drive:crypto-base:domain"))
+    testImplementation(project(":drive:db"))
+    testImplementation(project(":drive:key:data"))
 }

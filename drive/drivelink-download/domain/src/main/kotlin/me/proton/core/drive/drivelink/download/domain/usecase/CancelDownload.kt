@@ -17,14 +17,14 @@
  */
 package me.proton.core.drive.drivelink.download.domain.usecase
 
-import me.proton.core.drive.drivelink.domain.entity.DriveLink
+import me.proton.core.drive.link.domain.entity.NodeContext
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadManager
 import javax.inject.Inject
 
 class CancelDownload @Inject constructor(
     private val downloadManager: DownloadManager,
 ){
-    suspend operator fun invoke(driveLink: DriveLink) {
-        downloadManager.cancel(driveLink)
+    suspend operator fun invoke(nodeContext: NodeContext) {
+        downloadManager.cancel(nodeContext)
     }
 }

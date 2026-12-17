@@ -80,6 +80,11 @@ fun DebugSettings(
             value = viewState.featureFlagFreshDuration,
             onUpdate = viewEvent.onUpdateFeatureFlagFreshDuration
         )
+        EditableSettingsEntry(
+            label = I18N.string.debug_settings_thumbnail_batch_timeout,
+            value = viewState.thumbnailBatchTimeout,
+            onUpdate = viewEvent.onUpdateThumbnailBatchTimeout
+        )
         ProtonSettingsToggleItem(
             name = stringResource(id = I18N.string.debug_settings_use_exception_message),
             hint = stringResource(id = I18N.string.debug_settings_use_exception_message_description),

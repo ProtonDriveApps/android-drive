@@ -74,7 +74,7 @@ abstract class LimitedRetryCoroutineWorker(
                 }
             }
             return when (result) {
-                is Result.Retry -> if (canRetry()){
+                Result.retry() -> if (canRetry()){
                     result
                 } else {
                     CoreLogger.d(logTag, "Max retries reached, giving up")

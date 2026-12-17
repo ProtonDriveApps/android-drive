@@ -17,37 +17,19 @@
  */
 package me.proton.core.drive.linkdownload.domain.usecase
 
-import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.link.domain.entity.Link
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.link.domain.usecase.GetLink
+import me.proton.core.drive.link.domain.entity.RevisionContext
 import me.proton.core.drive.linkdownload.domain.entity.DownloadState
-import me.proton.core.drive.linkdownload.domain.extension.revisionId
 import me.proton.core.drive.linkdownload.domain.repository.LinkDownloadRepository
 import javax.inject.Inject
 
 class SetDownloadState @Inject constructor(
     private val linkDownloadRepository: LinkDownloadRepository,
-    private val getLink: GetLink,
 ) {
     suspend operator fun invoke(
-        link: Link,
+        revisionContext: RevisionContext,
         downloadState: DownloadState,
-    ) =
-        linkDownloadRepository.insertOrUpdateDownloadState(
-            linkId = link.id,
-            revisionId = link.revisionId,
-            downloadState = downloadState,
-        )
-
-    suspend operator fun invoke(
-        linkId: LinkId,
-        downloadState: DownloadState,
-    ): Result<Unit> = coRunCatching {
-            invoke(
-                link = getLink(linkId).toResult().getOrThrow(),
-                downloadState = downloadState,
-                )
-        }
+    ) = linkDownloadRepository.insertOrUpdateDownloadState(
+        revisionContext = revisionContext,
+        downloadState = downloadState,
+    )
 }

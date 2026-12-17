@@ -86,6 +86,7 @@ import me.proton.core.drive.drivelink.crypto.domain.usecase.GetDecryptedDriveLin
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.extension.isNameEncrypted
 import me.proton.core.drive.drivelink.domain.extension.isShareReadOnly
+import me.proton.core.drive.drivelink.download.domain.extension.revisionContext
 import me.proton.core.drive.drivelink.download.domain.usecase.GetDownloadProgress
 import me.proton.core.drive.drivelink.list.domain.usecase.GetPagedDriveLinksList
 import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedDriveLinks
@@ -175,7 +176,6 @@ class FilesViewModel @Inject constructor(
     private val folderId = savedStateHandle.get<String>(Screen.Files.FOLDER_ID)?.let { folderId ->
         shareId?.let { FolderId(ShareId(userId, shareId), folderId) }
     }
-    private var token: Any? = null
     private val retryTrigger = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
     val driveLink: StateFlow<DriveLink.Folder?> = retryTrigger.transformLatest {
         emitAll(
@@ -479,21 +479,22 @@ class FilesViewModel @Inject constructor(
         }
     }.also { viewEvent ->
         this.viewEvent = viewEvent
-        this.token = openFolderActionProvider.register {
-            folderId: FolderId, name: String? -> navigateToFiles(folderId, name)
+    }
+
+    fun releaseViewEvent(viewEvent: FilesViewEvent) {
+        if (this.viewEvent === viewEvent) {
+            this.viewEvent = null
         }
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        token?.let {
-            openFolderActionProvider.unregister(it)
-        }
-    }
+    fun registerOpenFolder(navigateToFiles: (folderId: FolderId, folderName: String?) -> Unit): Any =
+        openFolderActionProvider.register(navigateToFiles)
+
+    fun unregisterOpenFolder(token: Any) = openFolderActionProvider.unregister(token)
 
     fun getDownloadProgressFlow(link: DriveLink): Flow<Percentage>? =
         if (link is DriveLink.File) {
-            getDownloadProgress(link)
+            getDownloadProgress(link.revisionContext)
         } else {
             null
         }

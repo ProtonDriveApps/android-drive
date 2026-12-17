@@ -30,6 +30,7 @@ import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
+import me.proton.core.drive.drivelink.download.domain.extension.revisionContext
 import me.proton.core.drive.drivelink.download.domain.usecase.GetFile
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.PhotoTag
@@ -53,7 +54,7 @@ class ExifTagsProvider @Inject internal constructor(
     override suspend fun invoke(fileId: FileId): List<PhotoTag> = coRunCatching(Dispatchers.IO) {
         getDriveLink(fileId).toResult().getOrThrow()
             .let { driveLink ->
-                val state = getFile(driveLink).last()
+                val state = getFile(driveLink.revisionContext).last()
                 if (state is GetFile.State.Ready) {
                     driveLink to state.uri
                 } else {

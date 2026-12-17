@@ -74,7 +74,7 @@ class FeatureFlagRefreshWorker @AssistedInject constructor(
         }
     ).also { result ->
         when (result) {
-            is Result.Retry -> Unit
+            Result.retry() -> Unit
             else -> featureFlagWorkManager.enqueue(userId)
         }
     }

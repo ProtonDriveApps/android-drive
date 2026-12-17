@@ -18,13 +18,11 @@
 
 package me.proton.core.drive.drivelink.download.domain.entity
 
-import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.entity.NodeContext
 
 data class DownloadParentLink(
     val id: Long = 0,
     val nodeContext: NodeContext,
-    val linkId: LinkId,
     val priority: Long,
     val retryable: Boolean,
 )

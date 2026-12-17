@@ -25,7 +25,7 @@ import me.proton.core.drive.entitlement.data.db.entity.EntitlementEntity
 suspend fun UserContext.entitlements(
     entitlements: Map<String, Any>,
 ) {
-    db.entitlementDao.insertOrUpdate(*entitlements.map { (key, value) ->
+    db.driveDatabase.entitlementDao.insertOrUpdate(*entitlements.map { (key, value) ->
         EntitlementEntity(
             userId = user.userId,
             key = key,

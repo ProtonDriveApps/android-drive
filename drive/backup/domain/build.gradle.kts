@@ -27,6 +27,7 @@ android {
 driveModule(
     hilt = true,
     socialTest = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:base:data")) // TODO: remove dependencies to log and getHexMessageDigest
     api(project(":drive:drivelink-upload:domain"))

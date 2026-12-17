@@ -26,6 +26,18 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
+    <uses-feature
+        android:name="android.hardware.screen.portrait"
+        android:required="false" />
+
+    <!-- Open with: find out whether any installed app can open a file before showing the chooser -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="*/*" />
+        </intent>
+    </queries>
+
     <!-- Empty task affinity is used to prevent task hijacking -->
     <application
         android:name=".App"

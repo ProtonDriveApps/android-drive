@@ -22,9 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadFileLink
 import me.proton.core.drive.drivelink.download.domain.entity.NetworkType
-import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.core.drive.link.domain.entity.RevisionContext
 
 interface DownloadFileRepository {
     suspend fun getNextIdleAndUpdate(
@@ -36,14 +34,12 @@ interface DownloadFileRepository {
     /** Returns whether a download was recorded for [id] and has been removed. */
     suspend fun delete(id: Long): Boolean
     /** Returns whether a download was recorded for this revision and has been removed. */
-    suspend fun delete(volumeId: VolumeId, fileId: FileId, revisionId: String): Boolean
+    suspend fun delete(revisionContext: RevisionContext): Boolean
     suspend fun deleteAll(userId: UserId)
     suspend fun resetAllState(userId: UserId, state: DownloadFileLink.State)
     fun getCountFlow(userId: UserId): Flow<Int>
     fun getCountFlow(userId: UserId, state: DownloadFileLink.State): Flow<Int>
-    suspend fun hasChildrenOf(userId: UserId, volumeId: VolumeId, linkId: LinkId): Boolean
     suspend fun updateStateToFailed(id: Long, runAt: Long = System.currentTimeMillis())
     suspend fun getAllWithState(userId: UserId, state: DownloadFileLink.State): List<DownloadFileLink>
     suspend fun resetStateAndIncreaseRetries(id: Long, state: DownloadFileLink.State)
-    suspend fun getNumberOfRetries(volumeId: VolumeId, fileId: FileId): Int?
 }

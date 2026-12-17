@@ -21,10 +21,9 @@ package me.proton.core.drive.drivelink.download.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import me.proton.core.domain.entity.UserId
+import me.proton.drive.sdk.entity.NodeUid
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadParentLink
 import me.proton.core.drive.drivelink.download.domain.repository.DownloadParentLinkRepository
-import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.volume.domain.entity.VolumeId
 
 class TestDownloadParentLinkRepository : DownloadParentLinkRepository {
 
@@ -39,10 +38,7 @@ class TestDownloadParentLinkRepository : DownloadParentLinkRepository {
     override suspend fun delete(id: Long) {
     }
 
-    override suspend fun delete(
-        volumeId: VolumeId,
-        linkId: LinkId
-    ) {
+    override suspend fun delete(userId: UserId, nodeUid: NodeUid) {
     }
 
     override suspend fun deleteAll(userId: UserId) {

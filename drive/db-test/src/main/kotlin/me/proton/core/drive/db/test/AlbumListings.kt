@@ -25,13 +25,13 @@ import me.proton.core.drive.photo.data.db.entity.AlbumPhotoListingEntity
 suspend fun FolderContext.albumListings(
     vararg albumListings: AlbumListingEntity,
 ) {
-    db.albumListingDao.insertOrUpdate(*albumListings)
+    db.driveDatabase.albumListingDao.insertOrUpdate(*albumListings)
 }
 
 suspend fun AlbumContext.albumPhotoListings(
     vararg albumPhotoListings: AlbumPhotoListingEntity,
 ) {
-    db.albumPhotoListingDao.insertOrUpdate(*albumPhotoListings)
+    db.driveDatabase.albumPhotoListingDao.insertOrUpdate(*albumPhotoListings)
 }
 
 @Suppress("TestFunctionName")

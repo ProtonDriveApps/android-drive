@@ -25,7 +25,7 @@ suspend fun ShareContext.invitation(email: String) {
 }
 
 suspend fun ShareContext.invitation(shareInvitationEntity: ShareInvitationEntity) {
-    db.shareInvitationDao.insertOrIgnore(shareInvitationEntity)
+    db.driveDatabase.shareInvitationDao.insertOrIgnore(shareInvitationEntity)
 }
 
 @Suppress("FunctionName")

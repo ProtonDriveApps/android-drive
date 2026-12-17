@@ -27,6 +27,7 @@ import me.proton.core.drive.base.data.db.Column.KEY
 import me.proton.core.drive.base.data.db.Column.LAST_MODIFIED
 import me.proton.core.drive.base.data.db.Column.MIME_TYPE
 import me.proton.core.drive.base.data.db.Column.NAME
+import me.proton.core.drive.base.data.db.Column.PERMISSION_URI
 import me.proton.core.drive.base.data.db.Column.SIZE
 import me.proton.core.drive.base.data.db.Column.UPLOAD_BULK_ID
 import me.proton.core.drive.base.data.db.Column.URI
@@ -43,6 +44,7 @@ import me.proton.core.drive.base.data.db.Column.URI
     indices = [
         Index(value = [UPLOAD_BULK_ID]),
         Index(value = [URI]),
+        Index(value = [PERMISSION_URI]),
     ]
 )
 data class UploadBulkUriStringEntity(
@@ -53,6 +55,8 @@ data class UploadBulkUriStringEntity(
     val uploadBulkId: Long,
     @ColumnInfo(name = URI)
     val uri: String,
+    @ColumnInfo(name = PERMISSION_URI, defaultValue = "NULL")
+    val permissionUri: String? = null,
     @ColumnInfo(name = NAME)
     val name: String? = null,
     @ColumnInfo(name = MIME_TYPE)

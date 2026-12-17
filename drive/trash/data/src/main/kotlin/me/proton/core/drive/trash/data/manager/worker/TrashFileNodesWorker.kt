@@ -113,7 +113,7 @@ class TrashFileNodesWorker @AssistedInject constructor(
 
     override suspend fun handleErrors(linkIds: List<LinkId>, exception: Exception?, message: String?) {
         exception?.log(TRASH, "Error while trashing ${linkIds.size} files")
-        linkTrashRepository.removeTrashState(linkIds)
+        linkTrashRepository.removeTrashState(volumeId, linkIds)
         broadcastMessages(
             userId = userId,
             message = message ?: applicationContext.getString(I18N.string.trash_error_occurred_sending_to_trash),

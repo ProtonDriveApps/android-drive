@@ -61,12 +61,19 @@ import me.proton.android.drive.BuildConfig
 import me.proton.android.drive.extension.getDefaultMessage
 import me.proton.android.drive.extension.log
 import me.proton.android.drive.ui.effect.PreviewEffect
+import me.proton.android.drive.ui.handler.OpenWithHandler
+import me.proton.android.drive.ui.handler.PreviewOpenWithPlacements
 import me.proton.android.drive.ui.navigation.PagerType
 import me.proton.android.drive.ui.navigation.Screen
+import me.proton.android.drive.ui.viewstate.OpenWithLaunchResult
+import me.proton.android.drive.ui.viewstate.OpenWithViewState
+import me.proton.android.drive.ui.viewstate.isRunning
 import me.proton.android.drive.usecase.OpenProtonDocumentInBrowser
 import me.proton.core.domain.arch.mapSuccessValueOrNull
 import me.proton.core.domain.arch.transformSuccess
 import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.announce.event.domain.entity.Event
+import me.proton.core.drive.announce.event.domain.usecase.AnnounceEvent
 import me.proton.core.drive.base.data.extension.isRetryable
 import me.proton.core.drive.base.domain.entity.Attributes
 import me.proton.core.drive.base.domain.entity.CryptoProperty
@@ -74,11 +81,10 @@ import me.proton.core.drive.base.domain.entity.FileTypeCategory
 import me.proton.core.drive.base.domain.entity.Permissions
 import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.entity.TimestampS
+import me.proton.core.drive.base.domain.entity.isMarkdown
 import me.proton.core.drive.base.domain.entity.toFileTypeCategory
 import me.proton.core.drive.base.domain.extension.bytes
 import me.proton.core.drive.base.domain.extension.filterSuccessOrError
-import me.proton.core.drive.announce.event.domain.entity.Event
-import me.proton.core.drive.announce.event.domain.usecase.AnnounceEvent
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.function.pagedKeyList
 import me.proton.core.drive.base.domain.function.pagedList
@@ -99,16 +105,22 @@ import me.proton.core.drive.drivelink.domain.extension.isNameEncrypted
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLinksCount
 import me.proton.core.drive.drivelink.download.domain.extension.throwable
+import me.proton.core.drive.drivelink.download.domain.extension.revisionContext
 import me.proton.core.drive.drivelink.download.domain.usecase.GetFile
 import me.proton.core.drive.drivelink.list.domain.usecase.GetDecryptedDriveLinks
 import me.proton.core.drive.drivelink.offline.domain.usecase.GetDecryptedOfflineDriveLinks
 import me.proton.core.drive.drivelink.offline.domain.usecase.GetOfflineDriveLinksCount
 import me.proton.core.drive.drivelink.sorting.domain.usecase.SortDriveLinks
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidMarkdownPreview
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidOpenWith
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlagFlow
 import me.proton.core.drive.file.base.domain.entity.ThumbnailType
 import me.proton.core.drive.files.preview.data.usecase.PreviewMetricsNotifier
 import me.proton.core.drive.files.preview.presentation.component.PreviewComposable
 import me.proton.core.drive.files.preview.presentation.component.event.PreviewViewEvent
 import me.proton.core.drive.files.preview.presentation.component.state.ContentState
+import me.proton.core.drive.files.preview.presentation.component.state.OpenWithDownload
 import me.proton.core.drive.files.preview.presentation.component.state.PreviewContentState
 import me.proton.core.drive.files.preview.presentation.component.state.PreviewViewState
 import me.proton.core.drive.files.preview.presentation.component.toComposable
@@ -171,6 +183,8 @@ class PreviewViewModel @Inject constructor(
     private val previewMetricsNotifier: PreviewMetricsNotifier,
     private val reportError: ReportError,
     private val announceEvent: AnnounceEvent,
+    getFeatureFlagFlow: GetFeatureFlagFlow,
+    private val openWithHandler: OpenWithHandler,
 ) : ViewModel(), UserViewModel by UserViewModel(savedStateHandle) {
 
     private val albumId =
@@ -276,6 +290,27 @@ class PreviewViewModel @Inject constructor(
     private val _previewEffect = MutableSharedFlow<PreviewEffect>()
     private val isFullscreen = MutableStateFlow(false)
     private val renderFailed = MutableStateFlow<Pair<Throwable, Any>?>(null)
+    private val openWithPlacements = PreviewOpenWithPlacements(
+        isEnabled = getFeatureFlagFlow(driveAndroidOpenWith(userId))
+            .map { featureFlag -> featureFlag.on }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false),
+        sourceOf = { driveLink -> getUri(driveLink.id) },
+    )
+    private val isMarkdownPreviewEnabled = getFeatureFlagFlow(driveAndroidMarkdownPreview(userId))
+        .map { featureFlag -> featureFlag.on }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Open with for the current page: what the launcher hands over. */
+    val openWithState: StateFlow<OpenWithViewState> = openWithHandler.state
+    val openWithLocked: StateFlow<Boolean> = openWithHandler.locked
+
+    private val openWithDownload = openWithHandler.state
+        .map { state -> (state as? OpenWithViewState.Downloading)?.let { OpenWithDownload(state.progress) } }
+        .onEach { download ->
+            // Progress and Cancel are in the top app bar, which full screen hides.
+            if (download != null && isFullscreen.value) toggleFullscreen()
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val initialViewState = PreviewViewState(
         navigationIconResId = CorePresentation.drawable.ic_arrow_back,
         navigationContentDescription = appContext.getString(I18N.string.common_back_action),
@@ -286,6 +321,8 @@ class PreviewViewModel @Inject constructor(
         host = configurationProvider.host,
         appVersionHeader = configurationProvider.appVersionHeader,
         maxTextPreviewSize = configurationProvider.maxTextPreviewSize,
+        maxMarkdownPreviewSize = configurationProvider.maxMarkdownPreviewSize,
+        userId = userId,
     )
     val viewState: Flow<PreviewViewState> = driveLinks.filterNotNull().transformLatest { driveLinks ->
         if (driveLinks.isEmpty() && currentIndex.value != -1) {
@@ -303,25 +340,36 @@ class PreviewViewModel @Inject constructor(
             else -> PreviewContentState.Content to indexOfFirst
         }
         currentIndex.value = index
-        val previewViewState = initialViewState.copy(
-            isFullscreen = isFullscreen,
-            previewContentState = previewContentState,
-            items = driveLinks.map { link ->
-                val category = link.mimeType.toFileTypeCategory()
-                PreviewViewState.Item(
-                    key = link.id.id,
-                    title = link.name,
-                    isTitleEncrypted = link.isNameEncrypted,
-                    category = category,
-                    contentState = contentStates[link.id] ?: flowOf(ContentState.Decrypting(link.photoThumbnailSource)),
-                )
-            },
-            currentIndex = currentIndex.value,
+        // The pages are rebuilt when the Markdown preview flag changes, keeping their content states.
+        emitAll(
+            isMarkdownPreviewEnabled.map { isMarkdownPreviewEnabled ->
+                initialViewState.copy(
+                    isFullscreen = isFullscreen,
+                    openWithDownload = openWithDownload,
+                    previewContentState = previewContentState,
+                    items = driveLinks.map { link ->
+                        val category = link.mimeType.toFileTypeCategory()
+                        val contentState = contentStates[link.id]
+                            ?: flowOf(ContentState.Decrypting(link.photoThumbnailSource))
+                        PreviewViewState.Item(
+                            key = link.id.id,
+                            title = link.name,
+                            isTitleEncrypted = link.isNameEncrypted,
+                            category = category,
+                            contentState = contentState,
+                            openWith = openWithPlacements.placement(link, contentState),
+                            isMarkdown = isMarkdownPreviewEnabled && link.isMarkdownFile,
+                            fileId = link.id,
+                        )
+                    },
+                    currentIndex = currentIndex.value,
+                ).also { previewViewState ->
+                    if (BuildConfig.DEBUG) {
+                        CoreLogger.d(VIEW_MODEL, "$previewViewState")
+                    }
+                }
+            }
         )
-        if (BuildConfig.DEBUG) {
-            CoreLogger.d(VIEW_MODEL, "$previewViewState")
-        }
-        emit(previewViewState)
     }.shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
 
     val previewEffect: Flow<PreviewEffect> = _previewEffect.asSharedFlow()
@@ -333,13 +381,21 @@ class PreviewViewModel @Inject constructor(
         navigateToProtonDocsInsertImageOptions: () -> Unit,
     ): PreviewViewEvent = object : PreviewViewEvent {
         override val onTopAppBarNavigation = { navigateBack() }
-        override val onMoreOptions = { navigateToFileOrFolderOptions(fileId, albumId) }
+        override val onMoreOptions = {
+            // The options lead to other screens: leaving the preview stops Open with.
+            if (openWithHandler.isRunning) cancelOpenWith()
+            navigateToFileOrFolderOptions(fileId, albumId)
+        }
         override val onSingleTap = { toggleFullscreen() }
         override val onRenderSucceeded = { source: Any -> handleRenderSuccess(source) }
         override val onRenderFailed = { error: Throwable, source: Any ->
             error.log(VIEW_MODEL)
             renderFailed.value = error to source
+            openWithPlacements.onNoPreview(source)
         }
+        override val onTooLargeToPreview = { source: Any -> openWithPlacements.onNoPreview(source) }
+        override val onOpenWith = { key: String -> openWith(key) }
+        override val onCancelOpenWith = { cancelOpenWith() }
         override val mediaControllerVisibility = { visible: Boolean ->
             if ((visible && isFullscreen.value) || (!visible && !isFullscreen.value)) {
                 toggleFullscreen()
@@ -424,7 +480,11 @@ class PreviewViewModel @Inject constructor(
         val links = driveLinks.value.orEmpty()
         if (page in links.indices) {
             val driveLink = links[page]
+            // A rebuilt view state (e.g. when the Markdown preview flag changes) reopens the pager here.
+            currentIndex.value = page
             if (trigger.replayCache.first().fileId != driveLink.id) {
+                // Swiping to another file stops Open with of the previous one.
+                openWithHandler.cancel()
                 trigger.emit(Trigger(driveLink.id))
             }
         }
@@ -442,8 +502,28 @@ class PreviewViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Opens the file of the page with [key] with another app. Ignored unless that page is the
+     * current one, so a tap right after a swipe never hands over the previous file; a repeat while
+     * a run is in progress is ignored too.
+     */
+    fun openWith(key: String) {
+        val currentFileId = fileId
+        if (currentFileId.id != key) return
+        val driveLink = driveLinks.value?.firstOrNull { link -> link.id == currentFileId } ?: return
+        openWithHandler.start(viewModelScope, driveLink)
+    }
+
+    suspend fun isOpenWithLocked(): Boolean = openWithHandler.isLocked()
+
+    /** Stops Open with without opening anything; a file kept offline keeps syncing. */
+    fun cancelOpenWith() = openWithHandler.cancel()
+
+    fun onOpenWithLaunchResult(result: OpenWithLaunchResult) = openWithHandler.onLaunchResult(result)
+
     fun toggleFullscreen() {
         viewModelScope.launch {
+            if (!isFullscreen.value && openWithHandler.state.value is OpenWithViewState.Downloading) return@launch
             isFullscreen.value = !isFullscreen.value
             _previewEffect.emit(PreviewEffect.Fullscreen(isFullscreen.value))
         }
@@ -519,7 +599,7 @@ class PreviewViewModel @Inject constructor(
                     .filter { trigger -> trigger.fileId == id }
                     .flatMapLatest { trigger ->
                         combine(
-                            getFile(this, trigger.verifySignature),
+                            getFile(this.revisionContext, trigger.verifySignature),
                             renderFailed,
                         ) { fileState, renderFailed ->
                             fileState.throwable?.log(VIEW_MODEL, "Cannot get file ${id.id}")
@@ -560,6 +640,10 @@ class PreviewViewModel @Inject constructor(
             )
         }
     }
+
+    /** The name only counts once it is decrypted: an encrypted one says nothing about the file. */
+    private val DriveLink.File.isMarkdownFile: Boolean get() =
+        isMarkdown(mimeType = mimeType, name = name.takeUnless { isNameEncrypted })
 
     private val DriveLink.File.photoThumbnailSource: ThumbnailVO? get() =
         takeIf { mimeType.toFileTypeCategory() == FileTypeCategory.Image }

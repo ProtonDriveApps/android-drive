@@ -20,14 +20,24 @@ package me.proton.core.drive.test.provider
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.provider.ProtonPhotosClientProvider
+import me.proton.core.drive.test.sdk.TestProtonPhotosClient
 import me.proton.drive.sdk.ProtonPhotosClient
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Hands out [client]; one per test, as the per-test Hilt component creates this singleton anew. */
 @Singleton
 class TestProtonPhotosClientProvider @Inject constructor() : ProtonPhotosClientProvider {
 
+    var client: TestProtonPhotosClient = TestProtonPhotosClient()
+
+    /** When set, [getOrCreate] fails with it, as when the client cannot be created. */
+    var failure: Throwable? = null
+
+    val userIds: MutableList<UserId> = mutableListOf()
+
     override suspend fun getOrCreate(userId: UserId): Result<ProtonPhotosClient> {
-        error("Cannot use SDK in test")
+        userIds += userId
+        return failure?.let { error -> Result.failure(error) } ?: Result.success(client)
     }
 }

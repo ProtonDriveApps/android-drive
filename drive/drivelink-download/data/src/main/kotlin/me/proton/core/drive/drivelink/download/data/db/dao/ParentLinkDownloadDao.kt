@@ -43,10 +43,9 @@ abstract class ParentLinkDownloadDao : BaseDao<ParentLinkDownloadEntity>() {
         DELETE FROM ParentLinkDownloadEntity WHERE
             user_id = :userId AND
             volume_id = :volumeId AND
-            share_id = :shareId AND
             link_id = :linkId
     """)
-    abstract suspend fun delete(userId: UserId, volumeId: String, shareId: String, linkId: String)
+    abstract suspend fun delete(userId: UserId, volumeId: String, linkId: String)
 
     @Query("""
         DELETE FROM ParentLinkDownloadEntity WHERE user_id = :userId

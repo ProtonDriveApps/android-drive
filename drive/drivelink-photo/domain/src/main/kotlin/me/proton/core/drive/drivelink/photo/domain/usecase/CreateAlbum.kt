@@ -19,48 +19,35 @@
 package me.proton.core.drive.drivelink.photo.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.crypto.domain.usecase.folder.CreateFolderInfo
-import me.proton.core.drive.drivelink.photo.domain.extension.toAlbumInfo
-import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
+import me.proton.core.drive.base.domain.util.coRunCatchingException
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKPhotosCreateAlbum
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
 import me.proton.core.drive.link.domain.entity.AlbumId
-import me.proton.core.drive.link.domain.extension.rootFolderId
-import me.proton.core.drive.link.domain.usecase.GetLink
-import me.proton.core.drive.link.domain.usecase.ValidateLinkNameSize
-import me.proton.core.drive.photo.domain.repository.AlbumRepository
-import me.proton.core.drive.share.crypto.domain.usecase.GetPhotoShare
 import javax.inject.Inject
 
 class CreateAlbum @Inject constructor(
-    private val createFolderInfo: CreateFolderInfo,
-    private val getPhotoShare: GetPhotoShare,
-    private val getLink: GetLink,
-    private val albumRepository: AlbumRepository,
-    private val updateEventAction: UpdateEventAction,
-    private val validateLinkNameSize: ValidateLinkNameSize,
+    private val createAlbumLegacy: CreateAlbumLegacy,
+    private val createAlbumSdk: CreateAlbumSdk,
+    private val getFeatureFlag: GetFeatureFlag,
 ) {
     suspend operator fun invoke(
         userId: UserId,
         albumName: String,
         isLocked: Boolean,
-    ): Result<AlbumId> = coRunCatching {
-        val photoShare = getPhotoShare(userId).toResult().getOrThrow()
-        val photoShareRootLink = getLink(photoShare.rootFolderId).toResult().getOrThrow()
-        val (_, folderInfo) = createFolderInfo(
-            parentFolder = photoShareRootLink,
-            name = albumName,
-            nameValidator = { validateLinkNameSize(albumName).getOrThrow() },
-        ).getOrThrow()
-        updateEventAction(userId, photoShare.volumeId) {
-            AlbumId(
-                shareId = photoShare.id,
-                id = albumRepository.createAlbum(
-                    userId = userId,
-                    volumeId = photoShare.volumeId,
-                    albumInfo = folderInfo.toAlbumInfo(isLocked),
-                )
-            )
+    ): Result<AlbumId> = coRunCatchingException {
+        if (getFeatureFlag(driveAndroidSDKPhotosCreateAlbum(userId)).on) {
+            // The SDK has no locked albums; no caller asks for one
+            createAlbumSdk(
+                userId = userId,
+                albumName = albumName,
+            ).getOrThrow()
+        } else {
+            createAlbumLegacy(
+                userId = userId,
+                albumName = albumName,
+                isLocked = isLocked,
+            ).getOrThrow()
         }
     }
 }

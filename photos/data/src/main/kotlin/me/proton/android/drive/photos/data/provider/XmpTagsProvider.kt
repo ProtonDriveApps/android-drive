@@ -32,6 +32,7 @@ import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.usecase.GetCacheFolder
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
+import me.proton.core.drive.drivelink.download.domain.extension.revisionContext
 import me.proton.core.drive.drivelink.download.domain.usecase.GetFile
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.PhotoTag
@@ -64,7 +65,7 @@ class XmpTagsProvider @Inject internal constructor(
         getDriveLink(fileId).toResult().getOrThrow()
             .takeIf { driveLink -> driveLink.mimeType.toFileTypeCategory() == FileTypeCategory.Image }
             ?.let { driveLink ->
-                val state = getFile(driveLink).last()
+                val state = getFile(driveLink.revisionContext).last()
                 if (state is GetFile.State.Ready) {
                     state.uri
                 } else {

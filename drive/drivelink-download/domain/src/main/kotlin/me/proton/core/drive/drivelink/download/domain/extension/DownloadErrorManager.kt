@@ -19,15 +19,15 @@
 package me.proton.core.drive.drivelink.download.domain.extension
 
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadErrorManager
-import me.proton.core.drive.link.domain.entity.FileId
+import me.proton.core.drive.link.domain.entity.RevisionContext
 
 suspend fun DownloadErrorManager.post(
-    fileId: FileId,
+    revisionContext: RevisionContext,
     throwable: Throwable,
     isCancelledByUser: Boolean = false,
 ) = post(
     DownloadErrorManager.Error(
-        fileId = fileId,
+        revisionContext = revisionContext,
         throwable = throwable,
         isCancelledByUser = isCancelledByUser,
     )

@@ -33,11 +33,14 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.layout.getDefaultLazyLayoutKey
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -73,18 +76,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.LocalImageLoader
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import me.proton.core.compose.flow.rememberFlowWithLifecycle
+import me.proton.core.compose.theme.ProtonDimens
 import me.proton.core.compose.theme.ProtonDimens.DefaultSpacing
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.captionNorm
+import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.base.domain.entity.FileTypeCategory
 import me.proton.core.drive.base.domain.entity.Percentage
+import me.proton.core.drive.base.domain.extension.KiB
 import me.proton.core.drive.base.domain.extension.MiB
 import me.proton.core.drive.base.domain.extension.requireIsInstance
 import me.proton.core.drive.base.presentation.component.ActionButton
@@ -94,16 +101,20 @@ import me.proton.core.drive.base.presentation.component.LinearProgressIndicator
 import me.proton.core.drive.base.presentation.component.ProtonErrorMessage
 import me.proton.core.drive.base.presentation.component.ProtonErrorMessageWithAction
 import me.proton.core.drive.base.presentation.component.ProtonSolidButton
+import me.proton.core.drive.base.presentation.component.ProtonTextButton
 import me.proton.core.drive.base.presentation.component.TopAppBar
 import me.proton.core.drive.base.presentation.component.list.ListEmpty
 import me.proton.core.drive.base.presentation.extension.conditional
 import me.proton.core.drive.base.presentation.extension.debugOnly
 import me.proton.core.drive.base.presentation.extension.iconResId
 import me.proton.core.drive.base.presentation.extension.isLandscape
+import me.proton.core.drive.base.presentation.extension.isPortrait
 import me.proton.core.drive.base.presentation.theme.DriveTheme
 import me.proton.core.drive.files.preview.presentation.component.event.PreviewViewEvent
 import me.proton.core.drive.files.preview.presentation.component.state.ContentState
 import me.proton.core.drive.files.preview.presentation.component.state.PreviewContentState
+import me.proton.core.drive.files.preview.presentation.component.state.OpenWithDownload
+import me.proton.core.drive.files.preview.presentation.component.state.OpenWithPlacement
 import me.proton.core.drive.files.preview.presentation.component.state.PreviewViewState
 import me.proton.core.drive.thumbnail.presentation.extension.preCache
 import me.proton.core.util.kotlin.exhaustive
@@ -119,6 +130,7 @@ fun Preview(
     viewState: PreviewViewState,
     viewEvent: PreviewViewEvent,
     modifier: Modifier = Modifier,
+    markdownImagesProvider: MarkdownPreviewImagesProvider = MarkdownPreviewImagesProvider.Default,
     onPageChanged: FlowCollector<Int>? = null,
 ) {
     val pagerState = key(viewState.items) {
@@ -128,6 +140,7 @@ fun Preview(
     }
     val userScrollEnabled = remember { mutableStateOf(true) }
     val isFullScreen by viewState.isFullscreen.collectAsState(false)
+    val openWithDownload by viewState.openWithDownload.collectAsState(null)
 
     onPageChanged?.let {
         LaunchedEffect(pagerState) {
@@ -158,17 +171,32 @@ fun Preview(
         ) { page ->
             takeIf { page in viewState.items.indices }?.let {
                 PreCachePhotoItems(viewState.items, page)
-                PreviewContent(
-                    viewState.items[page],
-                    isFullScreen,
-                    viewState.host,
-                    viewState.appVersionHeader,
-                    viewState.maxTextPreviewSize,
-                    viewEvent,
-                    with(LocalDensity.current) { topBarHeightAnimated.toDp() },
-                    isFocused = pagerState.currentPage == page,
-                    userScrollEnabled,
-                )
+                Box {
+                    PreviewContent(
+                        viewState.items[page],
+                        viewState.userId,
+                        isFullScreen,
+                        viewState.host,
+                        viewState.appVersionHeader,
+                        viewState.maxTextPreviewSize,
+                        viewState.maxMarkdownPreviewSize,
+                        viewEvent,
+                        with(LocalDensity.current) { topBarHeightAnimated.toDp() },
+                        isFocused = pagerState.currentPage == page,
+                        userScrollEnabled = userScrollEnabled,
+                        // Settled, not current: dragging past halfway and back does not leave the file.
+                        isSettled = pagerState.settledPage == page,
+                        markdownImagesProvider = markdownImagesProvider,
+                    )
+                    if (openWithDownload == null) {
+                        val key = viewState.items[page].key
+                        OpenWithButton(
+                            placement = viewState.items[page].openWith,
+                            onOpenWith = { viewEvent.onOpenWith(key) },
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
+                }
             }
         }
         AnimatedVisibility(
@@ -195,12 +223,44 @@ fun Preview(
                 isTitleEncrypted = item?.isTitleEncrypted ?: false,
                 backgroundColor = Color.Transparent,
                 actions = {
-                    ActionButton(
-                        icon = CorePresentation.drawable.ic_proton_three_dots_vertical,
-                        contentDescription = I18N.string.content_description_more_options,
-                        onClick = viewEvent.onMoreOptions,
-                    )
+                    val openWith by (item?.openWith ?: flowOf(OpenWithPlacement.NONE))
+                        .collectAsState(OpenWithPlacement.NONE)
+                    if (openWithDownload != null) {
+                        ProtonTextButton(
+                            onClick = viewEvent.onCancelOpenWith,
+                            modifier = Modifier.testTag(PreviewComponentTestTag.openWithCancel),
+                        ) {
+                            Text(text = stringResource(id = I18N.string.common_cancel_action))
+                        }
+                    } else if (openWith == OpenWithPlacement.TOP_BAR) {
+                        ActionButton(
+                            modifier = Modifier.testTag(PreviewComponentTestTag.openWithAction),
+                            icon = CorePresentation.drawable.ic_proton_arrow_out_square,
+                            contentDescription = I18N.string.open_with_action,
+                            onClick = { item?.key?.let(viewEvent.onOpenWith) },
+                        )
+                    }
+                    // Hidden while Open with downloads, so the user cannot navigate away from it.
+                    if (openWithDownload == null) {
+                        ActionButton(
+                            icon = CorePresentation.drawable.ic_proton_three_dots_vertical,
+                            contentDescription = I18N.string.content_description_more_options,
+                            onClick = viewEvent.onMoreOptions,
+                        )
+                    }
                 },
+            )
+        }
+        openWithDownload?.let { download ->
+            val progress = download.progress?.let { progress ->
+                rememberFlowWithLifecycle(progress).collectAsState(null)
+            }
+            LinearProgressIndicator(
+                progress = progress?.value?.value,
+                height = ProgressHeight,
+                modifier = Modifier
+                    .padding(top = with(LocalDensity.current) { topBarHeightAnimated.toDp() })
+                    .testTag(PreviewComponentTestTag.openWithProgress),
             )
         }
     }
@@ -232,18 +292,35 @@ fun PreCachePhotoItems(items: List<PreviewViewState.Item>, currentPage: Int) {
 }
 
 @Composable
+@Suppress("LongParameterList")
 fun PreviewContent(
     item: PreviewViewState.Item,
+    userId: UserId?,
     isFullScreen: Boolean,
     host: String,
     appVersionHeader: String,
     maxTextPreviewSize: Bytes,
+    maxMarkdownPreviewSize: Bytes,
     viewEvent: PreviewViewEvent,
     topBarHeight: Dp,
     isFocused: Boolean,
     userScrollEnabled: MutableState<Boolean>,
+    isSettled: Boolean = isFocused,
+    markdownImagesProvider: MarkdownPreviewImagesProvider = MarkdownPreviewImagesProvider.Default,
 ) {
     val contentState by item.contentState.collectAsState(ContentState.Downloading(null))
+    // Leave room for the Open with button the pager shows below content that is not previewed
+    // (a generic icon, a text file too large to preview, a failed render), so it covers neither
+    // the content nor its own action, such as Download.
+    val openWith by item.openWith.collectAsState(OpenWithPlacement.NONE)
+    val bottomButtonSpace = if (openWith == OpenWithPlacement.BOTTOM) {
+        Modifier.padding(bottom = OpenWithButtonSpace)
+    } else {
+        Modifier
+    }
+    val markdownImages = item.fileId
+        ?.takeIf { userId != null && item.toComposable() == PreviewComposable.Markdown }
+        ?.let { fileId -> markdownImagesProvider.images(requireNotNull(userId), fileId, item.key, isSettled) }
     when (val contentStateLocal = contentState) {
         is ContentState.Downloading,
         is ContentState.Decrypting,
@@ -262,12 +339,15 @@ fun PreviewContent(
                     host,
                     appVersionHeader,
                     maxTextPreviewSize,
-                    item.category.toComposable(),
+                    maxMarkdownPreviewSize,
+                    item.toComposable(),
                     isFullScreen,
                     viewEvent,
                     topBarHeight,
                     isFocused,
                     userScrollEnabled,
+                    modifier = bottomButtonSpace,
+                    markdownImages = markdownImages,
                 )
             } else {
                 if (contentStateLocal is ContentState.Available) {
@@ -278,12 +358,15 @@ fun PreviewContent(
                         host = host,
                         appVersionHeader = appVersionHeader,
                         maxTextPreviewSize = maxTextPreviewSize,
-                        previewComposable = item.category.toComposable(),
+                        maxMarkdownPreviewSize = maxMarkdownPreviewSize,
+                        previewComposable = item.toComposable(),
                         isFullScreen = isFullScreen,
                         viewEvent = viewEvent,
                         topBarHeight = topBarHeight,
                         isFocused = isFocused,
                         userScrollEnabled = userScrollEnabled,
+                        modifier = bottomButtonSpace,
+                        markdownImages = markdownImages,
                     )
                 } else {
                     Deferred {
@@ -300,7 +383,9 @@ fun PreviewContent(
         ContentState.TooLargeToPreview -> TooLargeToPreview(
             fileTypeCategory = item.category,
             onDownload = viewEvent.onDownload,
-            modifier = Modifier.padding(top = topBarHeight),
+            modifier = Modifier
+                .padding(top = topBarHeight)
+                .then(bottomButtonSpace),
         )
         is ContentState.Error -> {
             when (contentStateLocal) {
@@ -309,11 +394,13 @@ fun PreviewContent(
                     action = stringResource(id = contentStateLocal.actionResId),
                     onAction = contentStateLocal.action,
                     fileTypeCategory = item.category,
+                    modifier = bottomButtonSpace,
                 )
                 is ContentState.Error.NonRetryable -> PreviewError(
                     message = contentStateLocal.message
                         ?: stringResource(id = contentStateLocal.messageResId),
                     fileTypeCategory = item.category,
+                    modifier = bottomButtonSpace,
                 )
             }
         }
@@ -358,6 +445,7 @@ fun PreviewContent(
     host: String,
     appVersionHeader: String,
     maxTextPreviewSize: Bytes,
+    maxMarkdownPreviewSize: Bytes,
     previewComposable: PreviewComposable,
     isFullScreen: Boolean,
     viewEvent: PreviewViewEvent,
@@ -367,6 +455,7 @@ fun PreviewContent(
     modifier: Modifier = Modifier,
     transformationState : TransformationState = rememberTransformationState(),
     onDoubleTap : () -> Unit = { transformationState.scale = 2F },
+    markdownImages: MarkdownPreviewImages? = null,
 ) {
     val dragEnable = transformationState.hasScale()
     val protonCloud = setOf(PreviewComposable.ProtonDoc, PreviewComposable.ProtonSheet)
@@ -434,6 +523,18 @@ fun PreviewContent(
             onRenderSucceeded = viewEvent.onRenderSucceeded,
             onRenderFailed = viewEvent.onRenderFailed,
             onDownload = viewEvent.onDownload,
+            onTooLargeToPreview = viewEvent.onTooLargeToPreview,
+        )
+        PreviewComposable.Markdown -> MarkdownPreview(
+            uri = requireIsInstance(source),
+            maxSize = maxTextPreviewSize,
+            maxMarkdownSize = maxMarkdownPreviewSize,
+            modifier = pointerInputModifier.padding(top = topBarHeight),
+            onRenderSucceeded = viewEvent.onRenderSucceeded,
+            onRenderFailed = viewEvent.onRenderFailed,
+            onDownload = viewEvent.onDownload,
+            onTooLargeToPreview = viewEvent.onTooLargeToPreview,
+            images = markdownImages,
         )
         PreviewComposable.ProtonDoc -> when (source) {
             is String -> {
@@ -555,6 +656,49 @@ internal fun PreviewError(
     }
 }
 
+/** The bottom Open with button of a page whose content cannot be previewed. */
+@Composable
+fun OpenWithButton(
+    placement: Flow<OpenWithPlacement>,
+    onOpenWith: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val openWith by placement.collectAsState(OpenWithPlacement.NONE)
+    if (openWith == OpenWithPlacement.BOTTOM) {
+        OpenWithButton(onOpenWith = onOpenWith, modifier = modifier)
+    }
+}
+
+@Composable
+fun OpenWithButton(
+    onOpenWith: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Same style as the action button of an empty list (ListEmpty), such as Upload in an empty folder.
+    ProtonSolidButton(
+        onClick = onOpenWith,
+        modifier = modifier
+            .navigationBarsPadding()
+            .conditional(isPortrait) {
+                this
+                    .padding(all = ProtonDimens.MediumSpacing)
+                    .fillMaxWidth()
+            }
+            .conditional(isLandscape) {
+                this
+                    .padding(all = ProtonDimens.SmallSpacing)
+                    .widthIn(min = OpenWithButtonMinWidth)
+            }
+            .heightIn(min = ProtonDimens.ListItemHeight)
+            .testTag(PreviewComponentTestTag.openWithButton),
+    ) {
+        Text(
+            text = stringResource(id = I18N.string.open_with_action),
+            modifier = Modifier.padding(horizontal = DefaultSpacing),
+        )
+    }
+}
+
 @Composable
 fun TooLargeToPreview(
     fileTypeCategory: FileTypeCategory,
@@ -641,6 +785,15 @@ fun PreviewNotFound(
 
 private val PlaceholderSize = 96.dp
 private val PlaceholderMessagePadding = 16.dp
+private val OpenWithButtonMinWidth = 300.dp
+
+/** The height [OpenWithButton] takes, including its padding, which depends on the orientation. */
+private val OpenWithButtonSpace: Dp
+    @Composable get() = ProtonDimens.ListItemHeight + when {
+        isPortrait -> ProtonDimens.MediumSpacing * 2
+        isLandscape -> ProtonDimens.SmallSpacing * 2
+        else -> 0.dp
+    }
 private val ProgressHeight = 2.dp
 
 
@@ -667,6 +820,7 @@ fun PreviewPreviewLoadingState() {
                     host = "proton.me",
                     appVersionHeader = "android-drive@1.0.0",
                     maxTextPreviewSize = 2.MiB,
+                    maxMarkdownPreviewSize = 512.KiB,
                 ),
                 viewEvent = object : PreviewViewEvent {
                     override val onTopAppBarNavigation: () -> Unit = {}
@@ -702,6 +856,110 @@ fun PreviewPreviewDownloading() {
 
 @Preview
 @Composable
+fun PreviewPreviewOpenWithButton() {
+    DriveTheme {
+        Surface {
+            Box {
+                UnknownPreview()
+                OpenWithButton(onOpenWith = {}, modifier = Modifier.align(Alignment.BottomCenter))
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+fun PreviewPreviewOpenWithTopBarAction() {
+    DriveTheme {
+        Surface {
+            Preview(
+                viewState = previewViewStateWithOpenWith(OpenWithPlacement.TOP_BAR, ContentState.Available(Uri.EMPTY)),
+                viewEvent = object : PreviewViewEvent {
+                    override val onTopAppBarNavigation = {}
+                    override val onMoreOptions = {}
+                    override val onSingleTap = {}
+                    override val onRenderSucceeded = { _: Any -> }
+                    override val onRenderFailed = { _: Throwable, _: Any -> }
+                    override val mediaControllerVisibility = { _: Boolean -> }
+                    override val onOpenInBrowser = {}
+                    override val onDownload = {}
+                    override val onProtonDocsDownloadResult = { _: Result<String> -> }
+                    override val onProtonDocsShowFileChooser =
+                        { _: ValueCallback<Array<Uri>>?, _: WebChromeClient.FileChooserParams? -> false }
+                    override val onWebViewRelease = { _: String -> }
+                },
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+fun PreviewPreviewOpenWithDownloading() {
+    DriveTheme {
+        Surface {
+            Preview(
+                viewState = previewViewStateWithOpenWith(OpenWithPlacement.TOP_BAR, ContentState.Available(Uri.EMPTY))
+                    .copy(openWithDownload = flowOf(OpenWithDownload(flowOf(Percentage(40))))),
+                viewEvent = object : PreviewViewEvent {
+                    override val onTopAppBarNavigation = {}
+                    override val onMoreOptions = {}
+                    override val onSingleTap = {}
+                    override val onRenderSucceeded = { _: Any -> }
+                    override val onRenderFailed = { _: Throwable, _: Any -> }
+                    override val mediaControllerVisibility = { _: Boolean -> }
+                    override val onOpenInBrowser = {}
+                    override val onDownload = {}
+                    override val onProtonDocsDownloadResult = { _: Result<String> -> }
+                    override val onProtonDocsShowFileChooser =
+                        { _: ValueCallback<Array<Uri>>?, _: WebChromeClient.FileChooserParams? -> false }
+                    override val onWebViewRelease = { _: String -> }
+                },
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+fun PreviewRenderErrorOpenWith() {
+    DriveTheme {
+        Surface {
+            Box {
+                PreviewError(
+                    message = "Could not render the file",
+                    fileTypeCategory = FileTypeCategory.Pdf,
+                    modifier = Modifier.padding(bottom = OpenWithButtonSpace),
+                )
+                OpenWithButton(onOpenWith = {}, modifier = Modifier.align(Alignment.BottomCenter))
+            }
+        }
+    }
+}
+
+private fun previewViewStateWithOpenWith(placement: OpenWithPlacement, contentState: ContentState) = PreviewViewState(
+    navigationIconResId = CorePresentation.drawable.ic_arrow_back,
+    navigationContentDescription = null,
+    isFullscreen = flowOf(false),
+    previewContentState = PreviewContentState.Content,
+    items = listOf(
+        PreviewViewState.Item(
+            key = "FILE",
+            title = "document.bin",
+            category = FileTypeCategory.Unknown,
+            contentState = flowOf(contentState),
+            openWith = flowOf(placement),
+        )
+    ),
+    currentIndex = 0,
+    host = "",
+    appVersionHeader = "",
+    maxTextPreviewSize = 1.MiB,
+    maxMarkdownPreviewSize = 512.KiB,
+)
+
+@Preview
+@Composable
 fun PreviewPreviewNotFound() {
     DriveTheme {
         Surface {
@@ -721,6 +979,17 @@ fun PreviewPreviewError() {
             )
         }
     }
+}
+
+/**
+ * The composable that renders the page: the single place that decides it. A [FileTypeCategory.Text]
+ * page marked [PreviewViewState.Item.isMarkdown] is rendered as Markdown; every other page as its
+ * category says.
+ */
+fun PreviewViewState.Item.toComposable(): PreviewComposable = if (category == FileTypeCategory.Text && isMarkdown) {
+    PreviewComposable.Markdown
+} else {
+    category.toComposable()
 }
 
 fun FileTypeCategory.toComposable(): PreviewComposable = when (this) {
@@ -757,6 +1026,7 @@ enum class PreviewComposable {
     ProtonDoc,
     ProtonSheet,
     Text,
+    Markdown,
     Unknown,
 }
 
@@ -765,4 +1035,8 @@ object PreviewComponentTestTag {
     const val placeholder = "preview placeholder"
     const val pager = "preview pager"
     const val mediaPreview = "preview media"
+    const val openWithAction = "preview open with action"
+    const val openWithButton = "preview open with button"
+    const val openWithCancel = "preview open with cancel"
+    const val openWithProgress = "preview open with progress"
 }

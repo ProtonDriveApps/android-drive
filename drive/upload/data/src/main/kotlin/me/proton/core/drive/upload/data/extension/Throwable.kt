@@ -18,8 +18,6 @@
 package me.proton.core.drive.upload.data.extension
 
 import android.content.Context
-import me.proton.android.drive.verifier.data.extension.log
-import me.proton.android.drive.verifier.domain.exception.VerifierException
 import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.base.data.entity.LoggerLevel
 import me.proton.core.drive.base.data.extension.isHttpError
@@ -47,7 +45,6 @@ private val Throwable.isMissingMediaLocationPermission: Boolean
 
 internal val Throwable.isRetryable: Boolean
     get() = when (this) {
-        is VerifierException -> this.cause.isRetryable
         is InconsistencyException -> true
         else -> isRetryable
     }
@@ -58,7 +55,6 @@ internal fun Throwable.log(
     level: LoggerLevel? = null,
 ): Throwable = this.also {
     when (this) {
-        is VerifierException -> this.log(tag, message.orEmpty())
         is InconsistencyException -> this.log(tag, message.orEmpty())
         is NotEnoughSpaceException -> this.log(tag, message.orEmpty())
         is UploadNotFoundException -> this.log(tag, message.orEmpty())
@@ -74,7 +70,7 @@ internal fun Throwable.toEventUploadReason(): Event.Upload.Reason = when (this) 
         Event.Upload.Reason.ERROR_OTHER
     }
     is ApiException -> toEventUploadReason()
-    is VerifierException, is VerificationException -> Event.Upload.Reason.ERROR_INTEGRITY
+    is VerificationException -> Event.Upload.Reason.ERROR_INTEGRITY
     is OperationAbortedException -> {
         val errorCause = cause
         when {
@@ -112,7 +108,7 @@ fun Throwable.toUploadErrorType(): UploadErrorsTotal.Type = when (this) {
         isHttpError(500..599) -> UploadErrorsTotal.Type.`5xx`
         else -> UploadErrorsTotal.Type.unknown
     }
-    is VerifierException, is VerificationException -> UploadErrorsTotal.Type.integrity_error
+    is VerificationException -> UploadErrorsTotal.Type.integrity_error
     else -> UploadErrorsTotal.Type.unknown
 }
 

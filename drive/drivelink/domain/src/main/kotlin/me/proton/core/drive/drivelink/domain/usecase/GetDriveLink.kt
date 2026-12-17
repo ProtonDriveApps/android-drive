@@ -44,7 +44,10 @@ import me.proton.core.drive.link.domain.repository.LinkRepository
 import me.proton.core.drive.link.domain.usecase.HasLink
 import me.proton.core.drive.share.crypto.domain.usecase.GetOrCreateMainShare
 import me.proton.core.drive.share.domain.entity.Share
+import me.proton.core.drive.link.domain.extension.linkId
 import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.core.drive.volume.domain.extension.volumeId
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class GetDriveLink @Inject constructor(
@@ -141,6 +144,20 @@ class GetDriveLink @Inject constructor(
         )
     }
 
+    // TODO: prefer the main share. That needs an ORDER BY on the DAO, DriveLink carries no share type.
+    /** A node exposed by more than one share resolves to the lowest share id, row order is not stable. */
+    operator fun invoke(
+        userId: UserId,
+        nodeUid: NodeUid,
+        excludedShareTypes: Set<Share.Type> = emptySet(),
+    ): Flow<DataResult<DriveLink>> =
+        invoke(userId, nodeUid.volumeId, nodeUid.linkId, excludedShareTypes)
+            .map { driveLinks ->
+                driveLinks
+                    .minByOrNull { driveLink -> driveLink.link.id.shareId.id }
+                    .asSuccessOrNullAsError()
+            }
+
     operator fun invoke(
         userId: UserId,
         volumeId: VolumeId,
@@ -158,4 +175,5 @@ class GetDriveLink @Inject constructor(
                             .let { link -> updateShareUserDisplayName(link) }
                     }
             }
+
 }

@@ -79,6 +79,8 @@
     <string name="settings_home_tab">Default home tab</string>
     <string name="settings_section_system">System</string>
     <string name="settings_clear_local_cache_entry">Clear local cache</string>
+    <string name="settings_clear_local_cache_calculating">Calculating…</string>
+    <string name="settings_clear_local_cache_used">Used %1$s</string>
     <string name="settings_show_log">Show log</string>
 
     <string name="debug_settings_section" translatable="false">Debug settings</string>
@@ -87,6 +89,7 @@
     <string name="debug_settings_base_url" translatable="false">Base URL</string>
     <string name="debug_settings_app_version_header" translatable="false">App version header</string>
     <string name="debug_settings_feature_flag_fresh_duration" translatable="false">Feature flag fresh duration (in minutes)</string>
+    <string name="debug_settings_thumbnail_batch_timeout" translatable="false">Thumbnail batch timeout (in milliseconds, applies after restart)</string>
     <string name="debug_settings_reset" translatable="false">Reset</string>
     <string name="debug_settings_reset_description" translatable="false">Restore default value for debug settings</string>
     <string name="debug_settings_change_environment" translatable="false">Change environment</string>

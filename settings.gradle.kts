@@ -77,14 +77,24 @@ pluginManagement {
 
 plugins {
     id("me.proton.core.gradle-plugins.include-core-build") version "1.3.0"
-    id("com.gradle.enterprise") version "3.13.1"
+    id("com.gradle.develocity") version "4.6.1"
 }
 
-gradleEnterprise {
+develocity {
     buildScan {
-        publishAlwaysIf(!System.getenv("BUILD_SCAN_PUBLISH").isNullOrEmpty())
-        termsOfServiceUrl = "https://gradle.com/terms-of-service"
-        termsOfServiceAgree = "yes"
+        val publishBuildScan = providers.environmentVariable("BUILD_SCAN_PUBLISH")
+            .map { it.isNotEmpty() }
+            .orElse(false)
+        publishing.onlyIf { publishBuildScan.get() }
+        // CI runners can be killed before a background upload finishes.
+        uploadInBackground = !providers.environmentVariable("CI").isPresent
+        termsOfUseUrl = "https://gradle.com/help/legal-terms-of-use"
+        termsOfUseAgree = "yes"
+        // 3.x did not capture them; keeps input file paths and hashes out of public scans.
+        capture {
+            fileFingerprints = false
+            resourceUsage = true
+        }
     }
 }
 

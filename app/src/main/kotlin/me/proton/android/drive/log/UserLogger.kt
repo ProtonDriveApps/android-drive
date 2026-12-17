@@ -81,7 +81,7 @@ open class UserLogger(
     private fun Throwable.announceThrowableEvent(message: String, level: Event.Logger.Level) {
         announceEvent(
             event = Event.Throwable(
-                message = message,
+                message = PiiScrubber.scrubImageProxyError(message),
                 throwable = this,
                 level = level,
             )
@@ -92,7 +92,7 @@ open class UserLogger(
         announceEvent(
             event = Event.Logger(
                 tag = tag,
-                message = message,
+                message = PiiScrubber.scrubImageProxyError(message),
                 level = level,
             )
         )

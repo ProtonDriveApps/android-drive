@@ -18,20 +18,23 @@
 
 package me.proton.core.drive.linkdownload.domain.usecase
 
-import me.proton.core.drive.link.domain.entity.FolderId
+import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.linkdownload.domain.repository.LinkDownloadRepository
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class AreAllFilesDownloaded @Inject constructor(
     private val repository: LinkDownloadRepository,
 ) {
 
-    suspend operator fun invoke(folderId: FolderId): Boolean =
+    suspend operator fun invoke(userId: UserId, folderUid: NodeUid): Boolean =
         repository.areAllFilesDownloaded(
-            folderId = folderId,
+            userId = userId,
+            folderUid = folderUid,
             excludeMimeTypes = setOf(
                 "application/vnd.proton.doc",
                 "application/vnd.proton.sheet",
             ),
         )
+
 }

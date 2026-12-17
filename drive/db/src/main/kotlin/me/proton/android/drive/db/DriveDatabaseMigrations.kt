@@ -40,6 +40,7 @@ import me.proton.core.drive.key.data.db.PublicAddressKeyDatabase
 import me.proton.core.drive.link.data.db.LinkDatabase
 import me.proton.core.drive.link.selection.data.db.LinkSelectionDatabase
 import me.proton.core.drive.linkdownload.data.db.LinkDownloadDatabase
+import me.proton.core.drive.linkoffline.data.db.LinkOfflineDatabase
 import me.proton.core.drive.linktrash.data.db.LinkTrashDatabase
 import me.proton.core.drive.linkupload.data.db.LinkUploadDatabase
 import me.proton.core.drive.log.data.db.LogDatabase
@@ -738,6 +739,26 @@ object DriveDatabaseMigrations {
     val MIGRATION_112_113 = object : Migration(112, 113) {
         override fun migrate(db: SupportSQLiteDatabase) {
             PhotoDatabase.MIGRATION_10.migrate(db)
+        }
+    }
+
+    val MIGRATION_113_114 = object : Migration(113, 114) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            LinkUploadDatabase.MIGRATION_13.migrate(db)
+        }
+    }
+
+    val MIGRATION_114_115 = object : Migration(114, 115) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            LinkTrashDatabase.MIGRATION_2.migrate(db)
+        }
+    }
+
+    val MIGRATION_115_116 = object : Migration(115, 116) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            LinkOfflineDatabase.MIGRATION_0.migrate(db)
+            LinkDownloadDatabase.MIGRATION_3.migrate(db)
+            DriveLinkDownloadDatabase.MIGRATION_3.migrate(db)
         }
     }
 }

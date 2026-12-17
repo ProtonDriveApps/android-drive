@@ -54,6 +54,8 @@ interface LinkUploadRepository {
 
     fun getUploadFileLinks(userId: UserId): Flow<List<UploadFileLink>>
 
+    suspend fun hasPendingUploadWithPermissionUri(permissionUri: String): Boolean
+
     fun getUploadFileLinks(userId: UserId, parentId: FolderId): Flow<List<UploadFileLink>>
 
     suspend fun getUploadFileLinks(
@@ -119,9 +121,14 @@ interface LinkUploadRepository {
 
     suspend fun updateUploadFileLinkName(uploadFileLinkId: Long, name: String)
 
-    suspend fun updateUploadFileLinkUri(uploadFileLinkId: Long, uriString: String)
+    suspend fun updateUploadFileLinkUri(uploadFileLinkId: Long, uriString: String, permissionUri: String?)
 
-    suspend fun updateUploadFileLinkUri(uploadFileLinkId: Long, uriString: String, shouldDeleteSourceUri: Boolean)
+    suspend fun updateUploadFileLinkUri(
+        uploadFileLinkId: Long,
+        uriString: String,
+        permissionUri: String?,
+        shouldDeleteSourceUri: Boolean,
+    )
 
     suspend fun updateUploadFileLinkSize(uploadFileLinkId: Long, size: Bytes)
 

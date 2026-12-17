@@ -28,5 +28,5 @@ driveModule(hilt = true) {
     api(project(":drive:drivelink-crypto:domain"))
     api(project(":drive:drivelink-paged:domain"))
     api(project(":drive:trash:domain"))
-    implementation(project(":drive:drivelink-sorting"))
+    implementation(project(":drive:drivelink-sorting:domain"))
 }

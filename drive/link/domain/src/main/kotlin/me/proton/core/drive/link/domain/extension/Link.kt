@@ -18,7 +18,12 @@
 
 package me.proton.core.drive.link.domain.extension
 
+import me.proton.core.drive.link.domain.entity.AlbumContext
+import me.proton.core.drive.link.domain.entity.FolderContext
 import me.proton.core.drive.link.domain.entity.Link
+import me.proton.core.drive.link.domain.entity.NodeContext
+import me.proton.core.drive.link.domain.entity.RevisionContext
+import me.proton.core.drive.volume.domain.entity.Volume
 import me.proton.core.drive.volume.domain.entity.VolumeId
 
 val Link.File.isPhoto : Boolean get() = photoCaptureTime != null
@@ -35,3 +40,10 @@ val Link.nameKey: String
 fun Link.nodeUid(volumeId: VolumeId) = id.nodeUid(volumeId)
 
 fun Link.File.revisionUid(volumeId: VolumeId) = id.revisionUid(volumeId, activeRevisionId)
+
+/** A file resolves to a [RevisionContext] as it always knows its active revision. */
+fun Link.nodeContext(volumeId: VolumeId, volumeType: Volume.Type): NodeContext = when (this) {
+    is Link.File -> RevisionContext(id.userId, revisionUid(volumeId), volumeType)
+    is Link.Folder -> FolderContext(id.userId, nodeUid(volumeId), volumeType)
+    is Link.Album -> AlbumContext(id.userId, nodeUid(volumeId), volumeType)
+}

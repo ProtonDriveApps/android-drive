@@ -20,44 +20,45 @@ package me.proton.core.drive.linkdownload.domain.repository
 import kotlinx.coroutines.flow.Flow
 import me.proton.core.domain.arch.DataResult
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.link.domain.entity.AlbumId
-import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.entity.FolderId
-import me.proton.core.drive.link.domain.entity.LinkId
+import me.proton.core.drive.link.domain.entity.RevisionContext
 import me.proton.core.drive.linkdownload.domain.entity.DownloadState
+import me.proton.drive.sdk.entity.NodeUid
 
 interface LinkDownloadRepository {
 
     /**
-     * Get reactive [DownloadState] for given [linkId] and [revisionId]
+     * Get reactive [DownloadState] for given [revisionContext]
      */
     fun getDownloadStateFlow(
-        linkId: LinkId,
-        revisionId: String,
+        revisionContext: RevisionContext,
     ): Flow<DataResult<DownloadState?>>
 
     /**
-     * Inserts or updates given [linkId] and [revisionId] with the given [downloadState]
+     * Inserts or updates given [revisionContext] with the given [downloadState]
      */
     suspend fun insertOrUpdateDownloadState(
-        linkId: LinkId,
-        revisionId: String,
+        revisionContext: RevisionContext,
         downloadState: DownloadState,
     )
 
     /**
-     * Removes [DownloadState] for given [linkId] and [revisionId]
+     * Removes [DownloadState] for given [revisionContext]
      */
     suspend fun removeDownloadState(
-        linkId: LinkId,
-        revisionId: String,
+        revisionContext: RevisionContext,
     )
 
     /**
-     * Tells if all non-excluded ([excludeMimeTypes]) links within a given [folderId] are downloaded
+     * Removes [DownloadState] of every revision of [nodeUids]
+     */
+    suspend fun removeDownloadStates(userId: UserId, nodeUids: List<NodeUid>)
+
+    /**
+     * Tells if all non-excluded ([excludeMimeTypes]) links within a given [folderUid] are downloaded
      */
     suspend fun areAllFilesDownloaded(
-        folderId: FolderId,
+        userId: UserId,
+        folderUid: NodeUid,
         excludeMimeTypes: Set<String> = emptySet(),
     ): Boolean
 
@@ -65,14 +66,17 @@ interface LinkDownloadRepository {
      * Tells if all photos (links) within a given album are downloaded
      */
     suspend fun areAllAlbumPhotosDownloaded(
-        albumId: AlbumId,
+        userId: UserId,
+        albumUid: NodeUid,
     ): Boolean
 
     fun getDownloadingCountFlow(userId: UserId): Flow<Long>
 
-    suspend fun hasSignatureVerificationFailed(fileId: FileId): Boolean
+    suspend fun hasSignatureVerificationFailed(userId: UserId, nodeUid: NodeUid): Boolean
 
-    suspend fun setSignatureVerificationFailed(fileId: FileId)
+    suspend fun setSignatureVerificationFailed(userId: UserId, nodeUid: NodeUid)
 
-    suspend fun removeSignatureVerificationFailed(fileId: FileId)
+    suspend fun removeSignatureVerificationFailed(userId: UserId, nodeUid: NodeUid)
+
+    suspend fun removeSignatureVerificationFailed(userId: UserId, nodeUids: List<NodeUid>)
 }

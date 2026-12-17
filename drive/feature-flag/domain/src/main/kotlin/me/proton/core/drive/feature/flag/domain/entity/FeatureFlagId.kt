@@ -46,12 +46,6 @@ sealed class FeatureFlagId(open val userId: UserId, open val id: String) {
         const val DOCS_CREATE_NEW_SHEET_ON_MOBILE_ENABLED = "DocsCreateNewSheetOnMobileEnabled"
         const val DOCS_SHEETS_DISABLED = "DocsSheetsDisabled"
         const val DRIVE_PHOTOS_TAGS_MIGRATION_DISABLED = "DrivePhotosTagsMigrationDisabled"
-        const val DRIVE_ANDROID_SDK_AVAILABLE_NAME = "DriveAndroidSDKAvailableName"
-        const val DRIVE_ANDROID_SDK_CREATE_FOLDER = "DriveAndroidSDKCreateFolder"
-        const val DRIVE_ANDROID_SDK_TRASH_NODE = "DriveAndroidSDKTrashNode"
-        const val DRIVE_ANDROID_SDK_TRASH_OPERATIONS = "DriveAndroidSDKTrashOperations"
-        const val DRIVE_ANDROID_SDK_DEVICES = "DriveAndroidSDKDevices"
-        const val DRIVE_ANDROID_SDK_LEAVE_SHARED_NODE = "DriveAndroidSDKLeaveSharedNode"
         const val DRIVE_DOWNLOAD_VERIFICATION_DISABLED = "DriveDownloadVerificationDisabled"
         const val DRIVE_UPLOAD_VERIFICATION_DISABLED = "DriveUploadVerificationDisabled"
         const val DRIVE_ANDROID_DOWNLOAD_FILE_PROGRESS_NOTIFICATION_DISABLED = "DriveAndroidDownloadFileProgressNotificationDisabled"
@@ -60,11 +54,16 @@ sealed class FeatureFlagId(open val userId: UserId, open val id: String) {
         const val DRIVE_ANDROID_SDK_UPDATE_PHOTOS = "DriveAndroidSDKUpdatePhotos"
         const val DRIVE_ANDROID_SDK_MOVE = "DriveAndroidSDKMove"
         const val DRIVE_ANDROID_SDK_QUEUE_FULL_CONSTRAINT = "DriveAndroidSDKQueueFullConstraint"
+        const val DRIVE_ANDROID_SDK_PHOTOS_CREATE_ALBUM = "DriveAndroidSDKPhotosCreateAlbum"
+        const val DRIVE_ANDROID_SDK_PHOTOS_UPDATE_ALBUM = "DriveAndroidSDKPhotosUpdateAlbum"
+        const val DRIVE_ANDROID_SDK_PHOTOS_SAVE_TO_TIMELINE = "DriveAndroidSDKPhotosSaveToTimeline"
         const val DRIVE_ANDROID_PHOTOS_SEPARATOR_SELECTION_DISABLED = "DriveAndroidPhotosSeparatorSelectionDisabled"
         const val DRIVE_ANDROID_BLACK_FRIDAY_2026 = "DriveAndroidBlackFriday2026"
         const val DRIVE_ANDROID_BLACK_FRIDAY_2026_UPGRADE = "DriveAndroidBlackFriday2026Upgrade"
         const val DRIVE_ANDROID_BLACK_FRIDAY_UPGRADE_OPT_OUT = "DriveAndroidBlackFridayUpgradeOptOut"
         const val DRIVE_ANDROID_TAB_TRANSITIONS = "DriveAndroidTabTransitions"
+        const val DRIVE_ANDROID_OPEN_WITH = "DriveAndroidOpenWith"
+        const val DRIVE_ANDROID_MARKDOWN_PREVIEW = "DriveAndroidMarkdownPreview"
 
         internal var developments : List<String> = listOf(
         )
@@ -88,16 +87,14 @@ sealed class FeatureFlagId(open val userId: UserId, open val id: String) {
         fun docsCreateNewSheetOnMobileEnabled(userId: UserId) = Unleash(userId, DOCS_CREATE_NEW_SHEET_ON_MOBILE_ENABLED)
         fun docsSheetsDisabled(userId: UserId) = Unleash(userId, DOCS_SHEETS_DISABLED)
         fun drivePhotosTagsMigrationDisabled(userId: UserId) = Unleash(userId, DRIVE_PHOTOS_TAGS_MIGRATION_DISABLED)
-        fun driveAndroidSDKAvailableName(userId: UserId) = Unleash(userId, DRIVE_ANDROID_SDK_AVAILABLE_NAME)
-        fun driveAndroidSDKCreateFolder(userId: UserId) = Unleash(userId, DRIVE_ANDROID_SDK_CREATE_FOLDER)
-        fun driveAndroidSDKTrashNode(userId: UserId) = Unleash(userId, DRIVE_ANDROID_SDK_TRASH_NODE)
-        fun driveAndroidSDKTrashOperations(userId: UserId) = Unleash(userId, DRIVE_ANDROID_SDK_TRASH_OPERATIONS)
-        fun driveAndroidSDKDevices(userId: UserId) = Unleash(userId, DRIVE_ANDROID_SDK_DEVICES)
-        fun driveAndroidSDKLeaveSharedNode(userId: UserId) = Unleash(userId, DRIVE_ANDROID_SDK_LEAVE_SHARED_NODE)
         fun driveAndroidSDKUpdatePhotos(userId: UserId) = Unleash(userId, DRIVE_ANDROID_SDK_UPDATE_PHOTOS)
         fun driveAndroidSDKMove(userId: UserId) = Unleash(userId, DRIVE_ANDROID_SDK_MOVE)
         fun driveAndroidSDKQueueFullConstraint(userId: UserId) =
             Unleash(userId, DRIVE_ANDROID_SDK_QUEUE_FULL_CONSTRAINT)
+        fun driveAndroidSDKPhotosCreateAlbum(userId: UserId) = Unleash(userId, DRIVE_ANDROID_SDK_PHOTOS_CREATE_ALBUM)
+        fun driveAndroidSDKPhotosUpdateAlbum(userId: UserId) = Unleash(userId, DRIVE_ANDROID_SDK_PHOTOS_UPDATE_ALBUM)
+        fun driveAndroidSDKPhotosSaveToTimeline(userId: UserId) =
+            Unleash(userId, DRIVE_ANDROID_SDK_PHOTOS_SAVE_TO_TIMELINE)
         fun driveDownloadVerificationDisabled(userId: UserId) = Unleash(userId, DRIVE_DOWNLOAD_VERIFICATION_DISABLED)
         fun driveUploadVerificationDisabled(userId: UserId) = Unleash(userId, DRIVE_UPLOAD_VERIFICATION_DISABLED)
         fun driveAndroidDownloadFileProgressNotificationDisabled(userId: UserId) = Unleash(userId, DRIVE_ANDROID_DOWNLOAD_FILE_PROGRESS_NOTIFICATION_DISABLED)
@@ -108,5 +105,7 @@ sealed class FeatureFlagId(open val userId: UserId, open val id: String) {
         fun driveAndroidBlackFriday2026Upgrade(userId: UserId) = Unleash(userId, DRIVE_ANDROID_BLACK_FRIDAY_2026_UPGRADE)
         fun driveAndroidBlackFridayUpgradeOptOut(userId: UserId) = Legacy(userId, DRIVE_ANDROID_BLACK_FRIDAY_UPGRADE_OPT_OUT)
         fun driveAndroidTabTransitions(userId: UserId) = Unleash(userId, DRIVE_ANDROID_TAB_TRANSITIONS)
+        fun driveAndroidOpenWith(userId: UserId) = Unleash(userId, DRIVE_ANDROID_OPEN_WITH)
+        fun driveAndroidMarkdownPreview(userId: UserId) = Unleash(userId, DRIVE_ANDROID_MARKDOWN_PREVIEW)
     }
 }

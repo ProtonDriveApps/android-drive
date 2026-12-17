@@ -26,9 +26,9 @@ android {
 
 driveModule(
     hilt = true,
-    socialTest = true,
 ) {
     api(project(":drive:upload:domain"))
     testImplementation(project(":drive:db-test"))
     testImplementation(project(":drive:stats:data"))
+    testImplementation(project(":drive:db"))
 }

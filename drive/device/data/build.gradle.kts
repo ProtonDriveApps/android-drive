@@ -27,10 +27,13 @@ android {
 driveModule(
     hilt = true,
     serialization = true,
+    socialTest = true,
 ) {
     api(project(":drive:base:data"))
     api(project(":drive:device:domain"))
 
     implementation(project(":drive:link:data"))
     implementation(project(":drive:share:data"))
+    testImplementation(project(":drive:db-test"))
+    testImplementation(project(":drive:db"))
 }

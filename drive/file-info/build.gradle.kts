@@ -30,8 +30,9 @@ driveModule(
     buildConfig = true,
 ) {
     api(project(":drive:base:presentation"))
-    api(project(":drive:drivelink"))
-    api(project(":drive:link"))
-    implementation(project(":drive:thumbnail"))
+    api(project(":drive:drivelink:domain"))
+    api(project(":drive:link:domain"))
+    api(project(":drive:link:presentation"))
+    implementation(project(":drive:thumbnail:presentation"))
     implementation(libs.coil.compose)
 }

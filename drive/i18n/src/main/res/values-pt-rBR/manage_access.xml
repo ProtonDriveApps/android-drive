@@ -40,7 +40,7 @@
         Example:
             You won’t be able to share "Some folder" after changing your access to viewer. The owner or an editor with sharing access can restore your edit access. You can’t undo this change yourself.
     -->
-  <string name="manage_access_change_access_to_viewer_description">"You won\’t be able to share \"%1$s\" after changing your access to viewer. The owner or an editor with sharing access can restore your edit access. You can\’t undo this change yourself."</string>
+  <string name="manage_access_change_access_to_viewer_description">"Você não poderá compartilhar \"%1$s\" após alterar seu acesso para visualizador. O proprietário ou um editor com permissão para compartilhar pode restaurar seu acesso de edição. Você não pode desfazer esta alteração por conta própria."</string>
   <string name="manage_access_change_access_to_viewer_action">Alterar meu acesso</string>
   <string name="manage_access_new_editor_permissions_title">Novas permissões de editor</string>
   <string name="manage_access_new_editor_permissions_description">Os editores agora podem gerenciar o compartilhamento e convidar outras pessoas. Você pode desativar essa função a qualquer momento.</string>

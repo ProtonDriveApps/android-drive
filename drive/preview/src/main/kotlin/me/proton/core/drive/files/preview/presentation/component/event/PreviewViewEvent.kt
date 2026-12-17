@@ -21,6 +21,7 @@ package me.proton.core.drive.files.preview.presentation.component.event
 import android.net.Uri
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient.FileChooserParams
+import me.proton.core.drive.files.preview.presentation.component.state.PreviewViewState
 
 interface PreviewViewEvent {
     val onTopAppBarNavigation: () -> Unit
@@ -34,4 +35,10 @@ interface PreviewViewEvent {
     val onProtonDocsDownloadResult: (Result<String>) -> Unit
     val onProtonDocsShowFileChooser: (ValueCallback<Array<Uri>>?, FileChooserParams?) -> Boolean
     val onWebViewRelease: (String) -> Unit
+    /** Open the file of the page with this [PreviewViewState.Item.key] with another app. */
+    val onOpenWith: (String) -> Unit get() = {}
+    val onCancelOpenWith: () -> Unit get() = {}
+
+    /** A text file turned out to be too large to preview after it was downloaded; [Any] is its source. */
+    val onTooLargeToPreview: (Any) -> Unit get() = {}
 }

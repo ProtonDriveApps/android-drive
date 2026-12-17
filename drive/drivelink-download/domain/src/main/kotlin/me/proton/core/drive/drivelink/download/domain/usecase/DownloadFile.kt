@@ -18,6 +18,7 @@
 
 package me.proton.core.drive.drivelink.download.domain.usecase
 
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withTimeout
 import me.proton.android.drive.verifier.domain.exception.ContentDigestVerifierException
 import me.proton.core.drive.base.domain.entity.Percentage
+import me.proton.core.drive.base.domain.exception.SdkQueueTimeoutException
 import me.proton.core.drive.base.domain.extension.bytes
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.extension.mapWithPrevious
@@ -39,6 +41,7 @@ import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.GetDownloadStagingTempFolder
 import me.proton.core.drive.base.domain.usecase.IsRetryable
 import me.proton.core.drive.base.domain.usecase.ReportError
+import me.proton.core.drive.base.domain.util.closeOnFailure
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.drivelink.crypto.domain.usecase.IntegrityMetricsNotifier
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadSdkManager
@@ -67,6 +70,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import javax.inject.Inject
 
+/** Reports its failures except an [SdkQueueTimeoutException], which callers log. */
 class DownloadFile @Inject constructor(
     private val downloadSdkManager: DownloadSdkManager,
     private val moveFileIfExists: MoveFileIfExists,
@@ -108,7 +112,7 @@ class DownloadFile @Inject constructor(
                         revisionUid = revisionContext.revisionUid,
                     ) { client ->
                         // TODO implement enqueue without timeout and noWaiting = true
-                        withTimeout(configurationProvider.sdkQueueTimeout) {
+                        withSdkQueueTimeout {
                             client.downloader(
                                 PhotosDownloaderRequest(
                                     nodeUid = revisionContext.nodeUid,
@@ -125,7 +129,7 @@ class DownloadFile @Inject constructor(
                         revisionUid = revisionContext.revisionUid,
                     ) { client ->
                         // TODO implement enqueue without timeout and noWaiting = true
-                        withTimeout(configurationProvider.sdkQueueTimeout) {
+                        withSdkQueueTimeout {
                             client.downloader(
                                 FileDownloaderRequest(
                                     revisionUid = revisionContext.revisionUid,
@@ -140,10 +144,12 @@ class DownloadFile @Inject constructor(
             }
 
             val controller = downloadSdkManager.controller(revisionContext.revisionUid) { downloader ->
-                downloader.downloadToStream(
-                    coroutineScope = this,
-                    channel = tmpFile.outputStream().channel
-                )
+                tmpFile.outputStream().channel.closeOnFailure { channel ->
+                    downloader.downloadToStream(
+                        coroutineScope = this,
+                        channel = channel
+                    )
+                }
             }
             val job = controller.progressFlow
                 .filterNotNull()
@@ -156,10 +162,10 @@ class DownloadFile @Inject constructor(
                     downloadSpeedManager.add(revisionContext.userId, bytesDownloaded)
                 }
                 .launchIn(this)
-            controller.tryResume(this)
-            downloadSpeedManager.resume()
             @Suppress("SwallowedException")
             try {
+                controller.tryResume(this)
+                downloadSpeedManager.resume()
                 removeSignatureVerificationFailed(revisionContext.userId, revisionContext.nodeUid).getOrNull(
                     tag = DOWNLOAD,
                     message = "Failed to remove that signature verification failed"
@@ -254,12 +260,21 @@ class DownloadFile @Inject constructor(
                     .getOrThrow()
             }
         }.onFailure { error ->
-            reportError(
-                tag = DOWNLOAD,
-                error = error,
-                message = "Cannot download ${revisionContext.revisionUid.linkId} (sdk)",
-            )
+            // Callers log a queue timeout as a warning, without a Sentry event
+            if (error !is SdkQueueTimeoutException) {
+                reportError(
+                    tag = DOWNLOAD,
+                    error = error,
+                    message = "Cannot download ${revisionContext.revisionUid.linkId} (sdk)"
+                )
+            }
         }
+    }
+
+    private suspend fun <T> withSdkQueueTimeout(block: suspend () -> T): T = try {
+        withTimeout(configurationProvider.sdkQueueTimeout) { block() }
+    } catch (exception: TimeoutCancellationException) {
+        throw SdkQueueTimeoutException(configurationProvider.sdkQueueTimeout, exception)
     }
 
     private suspend fun DownloadController.isNotVerified(error: DownloadAbortedException): Boolean {

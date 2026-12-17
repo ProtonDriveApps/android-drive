@@ -24,6 +24,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,16 +32,47 @@ import javax.inject.Singleton
 class TestUpdateEventAction @Inject constructor() : UpdateEventAction {
 
     private val lock = Mutex()
+
+    /** The share of each call to the share overload. */
+    val shareRequests: MutableList<ShareId> = mutableListOf()
+
+    /** The node of each call to the node overload. */
+    val nodeUidRequests: MutableList<NodeUid> = mutableListOf()
+
+    /** The user and volume while the volume overload runs its block, null outside it. */
+    var volumeScope: Pair<UserId, VolumeId>? = null
+        private set
+
     override suspend fun <T> invoke(
         shareId: ShareId,
         overrideMinimumFetchInterval: Boolean,
         block: suspend () -> T,
-    ): T = lock.withLock { block() }
+    ): T = lock.withLock {
+        shareRequests += shareId
+        block()
+    }
 
     override suspend fun <T> invoke(
         userId: UserId,
         volumeId: VolumeId,
         overrideMinimumFetchInterval: Boolean,
         block: suspend () -> T,
-    ): T = lock.withLock { block() }
+    ): T = lock.withLock {
+        volumeScope = userId to volumeId
+        try {
+            block()
+        } finally {
+            volumeScope = null
+        }
+    }
+
+    override suspend fun <T> invoke(
+        userId: UserId,
+        nodeUid: NodeUid,
+        overrideMinimumFetchInterval: Boolean,
+        block: suspend () -> T
+    ): T {
+        lock.withLock { nodeUidRequests += nodeUid }
+        return super.invoke(userId, nodeUid, overrideMinimumFetchInterval, block)
+    }
 }

@@ -27,5 +27,3 @@ android {
 driveModule(hilt = true) {
     api(project(":drive:link:domain"))
 }
-
-configureJacoco()

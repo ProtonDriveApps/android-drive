@@ -31,7 +31,7 @@
   <string name="common_download">Pobierz</string>
   <string name="common_downloaded">Pobrano</string>
   <string name="common_downloading">Pobieranie</string>
-  <string name="common_waiting_for_download">Waiting for download</string>
+  <string name="common_waiting_for_download">Oczekiwanie na pobieranie</string>
   <string name="common_link">Link</string>
   <string name="common_password">Hasło</string>
   <string name="common_retry">Spróbuj ponownie</string>
@@ -111,7 +111,7 @@
   <string name="common_delete_permanently_action">Usuń trwale</string>
   <string name="common_make_available_offline_action">Dodaj do dostępu w trybie offline</string>
   <string name="common_remove_from_offline_available_action">Usuń z dostępu w trybie offline</string>
-  <string name="common_remove_all_from_offline_available_action">Remove all from offline available</string>
+  <string name="common_remove_all_from_offline_available_action">Usuń wszystko z trybu offline</string>
   <string name="common_get_link_action">Uzyskaj link</string>
   <string name="common_manage_link_action">Zarządzaj linkiem</string>
   <string name="common_manage_access_action">Zarządzaj dostępem</string>
@@ -128,10 +128,10 @@
   <string name="common_save_all_action">Zapisz wszystko</string>
   <string name="common_add_to_albums_action">Dodaj do albumów</string>
   <string name="common_tag_photo_action">Zeskanuj zdjęcie pod kątem tagów</string>
-  <string name="common_save_as_action">Save as</string>
+  <string name="common_save_as_action">Zapisz jako</string>
   <string name="common_open_action">Otwórz</string>
   <string name="common_back_action">Wstecz</string>
-  <string name="common_open_side_menu_action">Open side menu</string>
+  <string name="common_open_side_menu_action">Otwórz menu boczne</string>
   <string name="common_not_now">Nie teraz</string>
   <!-- endregion -->
   <!-- region Common file types -->

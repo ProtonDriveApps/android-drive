@@ -27,8 +27,11 @@ android {
 driveModule(
     hilt = true,
     room = true,
+    socialTest = true,
 ) {
     api(project(":drive:link:data"))
     api(project(":drive:link-trash:domain"))
     implementation(project(":drive:volume:data"))
+    testImplementation(project(":drive:db-test"))
+    testImplementation(project(":drive:db"))
 }

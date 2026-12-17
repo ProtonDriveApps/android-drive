@@ -21,14 +21,26 @@ package me.proton.core.drive.test.usecase
 import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.drivelink.crypto.domain.usecase.IntegrityMetricsNotifier
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class TestIntegrityMetricsNotifier @Inject constructor(): IntegrityMetricsNotifier {
+
+    val downloadVerifierCalls: MutableList<DownloadVerifierCall> = mutableListOf()
+
     override suspend fun downloadVerifier(
         fileSize: Bytes,
         isSuccess: Boolean,
         checksumVerified: Boolean,
         throwable: Throwable?
     ) {
-        // do nothing
+        downloadVerifierCalls += DownloadVerifierCall(fileSize, isSuccess, checksumVerified, throwable)
     }
+
+    data class DownloadVerifierCall(
+        val fileSize: Bytes,
+        val isSuccess: Boolean,
+        val checksumVerified: Boolean,
+        val throwable: Throwable?
+    )
 }

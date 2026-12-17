@@ -63,6 +63,31 @@ fun String.toFileTypeCategory(): FileTypeCategory = with(lowercase(Locale.getDef
     }
 }
 
+/**
+ * Whether a file is Markdown: its mime type (without parameters such as `charset`, case
+ * insensitive) is `text/markdown` or `text/x-markdown`, or it is `text/plain` and [name] ends in
+ * `.md` or `.markdown` (case insensitive). Pass [name] only when it is decrypted, null otherwise.
+ */
+fun isMarkdown(mimeType: String, name: String?): Boolean {
+    val type = mimeType.substringBefore(';').trim().lowercase(Locale.ROOT)
+    return type in markdownMimeTypes || type == TEXT_PLAIN && name.hasMarkdownExtension()
+}
+
+private fun String?.hasMarkdownExtension(): Boolean =
+    this != null && lowercase(Locale.ROOT).let { name -> markdownExtensions.any(name::endsWith) }
+
+private const val TEXT_PLAIN = "text/plain"
+
+private val markdownMimeTypes = listOf(
+    "text/markdown",
+    "text/x-markdown",
+)
+
+private val markdownExtensions = listOf(
+    ".md",
+    ".markdown",
+)
+
 // region MimeType lists
 private val audioMimeTypes = listOf(
     "application/x-cdf"

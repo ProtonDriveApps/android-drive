@@ -23,7 +23,10 @@ android {
     namespace = "me.proton.core.drive.drivelink.photo.domain"
 }
 
-driveModule(hilt = true) {
+driveModule(
+    hilt = true,
+    socialTest = true,
+) {
     api(project(":drive:backup:domain"))
     api(project(":drive:documentsprovider:domain"))
     api(project(":drive:drivelink:domain"))

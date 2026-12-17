@@ -20,22 +20,25 @@ package me.proton.core.drive.upload.domain.usecase
 
 import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.base.domain.entity.Percentage
+import me.proton.core.drive.base.domain.extension.getOrNull
+import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.upload.domain.manager.UploadSdkManager
-import me.proton.core.drive.upload.domain.resolver.UriResolver
 import javax.inject.Inject
 
 class RemoveUploadFileAndAnnounceCancelled @Inject constructor(
     private val removeUploadFile: RemoveUploadFile,
     private val announceUploadEvent: AnnounceUploadEvent,
     private val uploadSdkManager: UploadSdkManager,
-    private val uriResolver: UriResolver,
+    private val releaseUploadUri: ReleaseUploadUri,
 ) {
     suspend operator fun invoke(uploadFileLink: UploadFileLink) = coRunCatching {
         uploadSdkManager.cancel(uploadFileLink.id)
-        uploadFileLink.uriString?.let { uriResolver.release(it) }
         removeUploadFile(uploadFileLink).getOrThrow()
+        uploadFileLink.uriString?.let { uriString ->
+            releaseUploadUri(uriString).getOrNull(LogTag.UPLOAD, "Cannot release uri")
+        }
         announceUploadEvent(
             uploadFileLink = uploadFileLink,
             uploadEvent = Event.Upload(

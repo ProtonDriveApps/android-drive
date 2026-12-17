@@ -26,6 +26,8 @@ import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.drivelink.crypto.domain.usecase.DecryptDriveLinks
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
+import me.proton.core.drive.link.domain.extension.userId
+import me.proton.core.drive.drivelink.domain.extension.nodeUid
 import me.proton.core.drive.linktrash.domain.usecase.IsLinkOrAnyAncestorTrashed
 import javax.inject.Inject
 
@@ -39,7 +41,9 @@ class GetDecryptedOfflineDriveLinks @Inject constructor(
     operator fun invoke(userId: UserId, fromIndex: Int, count: Int): Flow<Result<List<DriveLink>>> =
         getOfflineDriveLinks(userId, fromIndex, count).mapCatching { driveLinks ->
             decryptDriveLinks(
-                driveLinks.filterNot { driveLink -> isLinkOrAnyAncestorTrashed(driveLink.id) }
+                driveLinks.filterNot { driveLink ->
+                    isLinkOrAnyAncestorTrashed(driveLink.id.userId, driveLink.nodeUid)
+                }
             )
         }
 

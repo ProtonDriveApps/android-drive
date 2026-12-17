@@ -18,28 +18,24 @@
 
 package me.proton.core.drive.drivelink.download.domain.entity
 
+import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.link.domain.entity.RevisionContext
-import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.extension.nodeUid
-import me.proton.core.drive.link.domain.extension.userId
-import me.proton.core.drive.link.domain.extension.revisionUid
 import me.proton.core.drive.volume.domain.entity.Volume
 import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.core.drive.volume.domain.extension.volumeId
 import me.proton.drive.sdk.entity.NodeUid
 import me.proton.drive.sdk.entity.RevisionUid
 
 data class DownloadFileLink(
     val id: Long = 0,
-    val volumeId: VolumeId,
-    val fileId: FileId,
-    val revisionId: String,
+    val revisionContext: RevisionContext,
     val priority: Long,
     val retryable: Boolean,
     val state: State,
     val numberOfRetries: Int,
     val lastRunTimestamp: Long? = null,
     val networkType: NetworkType = NetworkType.ANY,
-    val volumeType: Volume.Type,
 ) {
     enum class State {
         IDLE,
@@ -53,12 +49,12 @@ data class DownloadFileLink(
     }
 }
 
-val DownloadFileLink.revisionUid: RevisionUid get() = fileId.revisionUid(volumeId, revisionId)
+val DownloadFileLink.userId: UserId get() = revisionContext.userId
 
-val DownloadFileLink.nodeUid: NodeUid get() = fileId.nodeUid(volumeId)
+val DownloadFileLink.revisionUid: RevisionUid get() = revisionContext.revisionUid
 
-val DownloadFileLink.revisionContext: RevisionContext get() = RevisionContext(
-    userId = fileId.userId,
-    revisionUid = revisionUid,
-    volumeType = volumeType,
-)
+val DownloadFileLink.nodeUid: NodeUid get() = revisionUid.nodeUid
+
+val DownloadFileLink.volumeId: VolumeId get() = nodeUid.volumeId
+
+val DownloadFileLink.volumeType: Volume.Type get() = revisionContext.volumeType

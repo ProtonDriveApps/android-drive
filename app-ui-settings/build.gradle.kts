@@ -31,10 +31,10 @@ driveModule(
 )
 
 dependencies {
-    implementation(project(":drive:base"))
+    implementation(project(":drive:base:data"))
     implementation(libs.androidx.core.appCompat)
     implementation(libs.androidx.dataStore.core)
     implementation(libs.androidx.dataStore.preferences)
 
-    testFixturesImplementation(project(":drive:base"))
+    testFixturesImplementation(project(":drive:base:domain"))
 }

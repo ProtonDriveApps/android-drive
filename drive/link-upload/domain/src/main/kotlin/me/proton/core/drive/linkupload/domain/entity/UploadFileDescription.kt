@@ -24,6 +24,7 @@ import me.proton.core.drive.base.domain.entity.TimestampMs
 data class UploadFileDescription(
     val uri: String,
     val properties: UploadFileProperties? = null,
+    val permissionUriString: String? = null,
 )
 
 data class UploadFileProperties(

@@ -55,7 +55,7 @@ import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_UPLOAD_FILE_LINK_I
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_URI_STRING
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_USER_ID
 import me.proton.core.drive.upload.domain.exception.ContentSizeChangedException
-import me.proton.core.drive.upload.domain.exception.SdkQueueTimeoutException
+import me.proton.core.drive.base.domain.exception.SdkQueueTimeoutException
 import me.proton.core.drive.upload.domain.manager.UploadErrorManager
 import me.proton.core.drive.upload.domain.usecase.CreateNewFileSdk
 import java.io.FileNotFoundException

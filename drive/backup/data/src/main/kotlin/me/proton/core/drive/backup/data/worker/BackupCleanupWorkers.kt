@@ -52,7 +52,7 @@ class BackupCleanupWorkers @Inject constructor(
             emptyList()
         } else {
             getFolderFromFile(userId, uriString)
-                .getOrNull(BACKUP, "Cannot get folder from file: $uriString")
+                .getOrNull(BACKUP, "Cannot get folder from file of upload ${uploadFileLink.id}")
                 ?.let { backupFolder ->
                     listOf(
                         BackupScheduleUploadFolderWorker.getWorkRequest(

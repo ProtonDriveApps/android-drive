@@ -28,8 +28,11 @@ driveModule(
     hilt = true,
     room = true,
     serialization = true,
+    socialTest = true,
 ) {
     api(project(":drive:link:data"))
     api(project(":drive:link-offline:domain"))
     implementation(project(":drive:photo:data"))
+    testImplementation(project(":drive:db-test"))
+    testImplementation(project(":drive:db"))
 }

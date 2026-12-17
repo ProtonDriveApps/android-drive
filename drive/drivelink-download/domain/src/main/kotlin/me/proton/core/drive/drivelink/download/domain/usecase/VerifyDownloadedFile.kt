@@ -20,11 +20,7 @@ package me.proton.core.drive.drivelink.download.domain.usecase
 
 import me.proton.android.drive.verifier.domain.usecase.VerifyContentDigest
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.extension.getOrNull
-import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.drivelink.domain.entity.DriveLink
-import me.proton.core.drive.drivelink.crypto.domain.usecase.GetContentDigest
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveDownloadVerificationDisabled
 import me.proton.core.drive.feature.flag.domain.extension.off
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
@@ -33,22 +29,8 @@ import javax.inject.Inject
 
 class VerifyDownloadedFile @Inject constructor(
     private val verifyContentDigest: VerifyContentDigest,
-    private val getContentDigest: GetContentDigest,
     private val getFeatureFlag: GetFeatureFlag,
 ) {
-
-    suspend operator fun invoke(
-        driveLink: DriveLink.File,
-        file: File,
-    ): Result<Unit> = coRunCatching {
-        invoke(
-            claimed = getContentDigest(driveLink).getOrNull(
-                tag = LogTag.DOWNLOAD,
-                message = "Failed to get content digest",
-            ).orEmpty(),
-            file = file,
-        ).getOrThrow()
-    }
 
     suspend operator fun invoke(
         claimed: String,
