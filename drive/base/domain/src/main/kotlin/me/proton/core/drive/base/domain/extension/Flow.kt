@@ -21,16 +21,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import me.proton.core.domain.arch.DataResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 
 fun <T> flowOf(block: suspend () -> T): Flow<T> = flow { emit(block()) }
 
 fun <R, T> Flow<Result<T>>.mapCatching(transform: suspend (T) -> R): Flow<Result<R>> =
-    map { value -> coRunCatching { transform(value.getOrThrow()) } }
+    map { value -> coRunCatchingException { transform(value.getOrThrow()) } }
 
 @JvmName("mapCatchingDataResult")
 fun <R, T> Flow<DataResult<T>>.mapCatching(transform: suspend (T) -> R): Flow<Result<R>> =
-    filterSuccessOrError().map { value -> coRunCatching { transform(value.toResult().getOrThrow()) } }
+    filterSuccessOrError().map { value -> coRunCatchingException { transform(value.toResult().getOrThrow()) } }
 
 inline fun <R, T> Flow<T>.mapWithPrevious(crossinline transform: suspend (T?, T) -> R): Flow<R> {
     var previous: T? = null

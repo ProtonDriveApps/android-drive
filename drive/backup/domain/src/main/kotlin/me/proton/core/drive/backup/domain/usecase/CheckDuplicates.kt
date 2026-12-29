@@ -27,7 +27,7 @@ import me.proton.core.drive.base.domain.extension.getHexMessageDigest
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.ReportError
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.file.GetContentHash
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.usecase.GetNodeKey
@@ -50,7 +50,7 @@ class CheckDuplicates @Inject constructor(
     suspend operator fun invoke(
         backupFolder: BackupFolder,
         pageSize: Int = configurationProvider.dbPageSize,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         val folderId = backupFolder.folderId
         val nodeKey = getNodeKey(folderId).getOrThrow()
         do {
@@ -126,7 +126,7 @@ class CheckDuplicates @Inject constructor(
     private suspend fun BackupFile.getContentHash(
         folderId: FolderId,
         nodeKey: Key.Node,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         uriResolver.useInputStream(uriString) { inputStream ->
             inputStream.getHexMessageDigest(
                 algorithm = configurationProvider.contentDigestAlgorithm

@@ -23,32 +23,17 @@ import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.UpdateSharePermissions
 import me.proton.core.drive.drivelink.domain.usecase.UpdateShareUserDisplayName
 import me.proton.core.drive.drivelink.selection.domain.repository.DriveLinkSelectionRepository
-import me.proton.core.drive.link.domain.entity.ParentId
 import me.proton.core.drive.link.selection.domain.entity.SelectionId
-import me.proton.core.drive.link.selection.domain.usecase.DeselectLinks
 import javax.inject.Inject
 
 class GetSelectedDriveLinks @Inject constructor(
     private val repository: DriveLinkSelectionRepository,
-    private val deselectLinks: DeselectLinks,
     private val updateSharePermissions: UpdateSharePermissions,
     private val updateShareUserDisplayName: UpdateShareUserDisplayName,
 ) {
 
     operator fun invoke(selectionId: SelectionId): Flow<List<DriveLink>> =
         getSelectedDriveLinks(selectionId)
-
-    operator fun invoke(selectionId: SelectionId, parentId: ParentId): Flow<List<DriveLink>> =
-        getSelectedDriveLinks(selectionId)
-            .map { driveLinks ->
-                driveLinks.filter { driveLink -> driveLink.parentId == parentId }
-                    .also { children ->
-                        deselectLinks(
-                            selectionId,
-                            (driveLinks - children.toSet()).map { driveLink -> driveLink.id },
-                        ).getOrThrow()
-                    }
-            }
 
     private fun getSelectedDriveLinks(selectionId: SelectionId): Flow<List<DriveLink>> =
         repository.getSelectedDriveLinks(selectionId)

@@ -19,7 +19,7 @@ package me.proton.core.drive.crypto.domain.usecase
 
 import me.proton.core.crypto.common.pgp.DecryptedText
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.repository.DecryptedTextRepository
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.entity.UnlockedKey
@@ -53,7 +53,7 @@ class DecryptLinkName @Inject constructor(
     suspend operator fun invoke(
         link: Link,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<DecryptedText> = coRunCatching {
+    ): Result<DecryptedText> = coRunCatchingException {
         decryptedTextRepository.getDecryptedText(link.userId, link.nameKey)
             ?: getLinkParentKey(link).mapCatching { parentKey ->
                 unlockKey(parentKey.keyHolder) { unlockedKey ->
@@ -66,7 +66,7 @@ class DecryptLinkName @Inject constructor(
         unlockedKey: UnlockedKey,
         linkId: LinkId,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<DecryptedText> = coRunCatching(coroutineContext) {
+    ): Result<DecryptedText> = coRunCatchingException(coroutineContext) {
         val link = getLink(linkId).toResult().getOrThrow()
         decryptedTextRepository.getDecryptedText(link.userId, link.nameKey)
             ?: decryptAndVerifyLinkName(unlockedKey, link, coroutineContext).getOrThrow()
@@ -76,7 +76,7 @@ class DecryptLinkName @Inject constructor(
         unlockedKey: UnlockedKey,
         link: Link,
         coroutineContext: CoroutineContext,
-    ): Result<DecryptedText> = coRunCatching {
+    ): Result<DecryptedText> = coRunCatchingException {
         val email = link.nameSignatureEmail ?: link.signatureEmail
         val verificationKeys = getVerificationKeys(
             link = link,

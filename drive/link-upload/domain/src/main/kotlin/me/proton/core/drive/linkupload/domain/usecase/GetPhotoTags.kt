@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.linkupload.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.PhotoTag
 import me.proton.core.drive.linkupload.domain.repository.LinkUploadRepository
 import javax.inject.Inject
@@ -28,7 +28,7 @@ class GetPhotoTags @Inject constructor(
 ) {
     suspend operator fun invoke(
         uploadFileLinkId: Long,
-    ): Result<Set<PhotoTag>> = coRunCatching {
+    ): Result<Set<PhotoTag>> = coRunCatchingException {
         linkUploadRepository.getUploadFileLinkPhotoTags(uploadFileLinkId)
     }
 }

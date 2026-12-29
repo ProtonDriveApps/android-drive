@@ -18,7 +18,7 @@
 package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.extension.keyId
 import me.proton.core.drive.key.domain.repository.KeyRepository
@@ -35,7 +35,7 @@ class GetShareKey @Inject constructor(
     private val keyRepository: KeyRepository,
     private val buildShareKey: BuildShareKey,
 ) {
-    suspend operator fun invoke(share: Share): Result<Key.Node> = coRunCatching {
+    suspend operator fun invoke(share: Share): Result<Key.Node> = coRunCatchingException {
         val userId = share.id.userId
         keyRepository.getKey(userId, share.keyId) as? Key.Node
             ?: buildShareKey(share)
@@ -43,7 +43,7 @@ class GetShareKey @Inject constructor(
                 .getOrThrow()
     }
 
-    suspend operator fun invoke(shareId: ShareId): Result<Key.Node> = coRunCatching {
+    suspend operator fun invoke(shareId: ShareId): Result<Key.Node> = coRunCatchingException {
         invoke(
             share = getShare(shareId).toResult().getOrThrow(),
         ).getOrThrow()

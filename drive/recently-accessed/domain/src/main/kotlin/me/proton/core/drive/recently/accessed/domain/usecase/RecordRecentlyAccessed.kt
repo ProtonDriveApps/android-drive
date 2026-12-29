@@ -23,12 +23,8 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.util.coRunCatchingException
-import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveMobileRecentlyAccessed
-import me.proton.core.drive.feature.flag.domain.extension.on
-import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
 import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.link.domain.extension.isProtonCloudFile
-import me.proton.core.drive.link.domain.usecase.GetLink
+import me.proton.core.drive.link.domain.usecase.IsProtonCloudFile
 import me.proton.core.drive.recently.accessed.domain.entity.RecentlyAccessed
 import me.proton.core.drive.recently.accessed.domain.manager.RecentlyAccessedManager
 import me.proton.core.drive.recently.accessed.domain.repository.RecentlyAccessedRepository
@@ -36,8 +32,7 @@ import me.proton.core.drive.share.domain.usecase.GetShare
 import javax.inject.Inject
 
 class RecordRecentlyAccessed @Inject constructor(
-    private val getFeatureFlag: GetFeatureFlag,
-    private val getLink: GetLink,
+    private val isProtonCloudFile: IsProtonCloudFile,
     private val getShare: GetShare,
     private val repository: RecentlyAccessedRepository,
     private val manager: RecentlyAccessedManager,
@@ -48,9 +43,6 @@ class RecordRecentlyAccessed @Inject constructor(
         linkIds: List<LinkId>,
         accessTime: TimestampMs = TimestampMs(),
     ) = coRunCatchingException {
-        if (!getFeatureFlag(driveMobileRecentlyAccessed(userId)).on) {
-            return@coRunCatchingException
-        }
         val recorded = linkIds.count { linkId ->
             coRunCatchingException { record(linkId, accessTime) }.getOrDefault(false)
         }
@@ -60,8 +52,7 @@ class RecordRecentlyAccessed @Inject constructor(
     }
 
     private suspend fun record(linkId: LinkId, accessTime: TimestampMs): Boolean {
-        val link = getLink(linkId, flowOf(false)).toResult().getOrThrow()
-        if (link.isProtonCloudFile) {
+        if (isProtonCloudFile(linkId).getOrThrow()) {
             return false
         }
         val share = getShare(linkId.shareId, flowOf(false)).toResult().getOrThrow()

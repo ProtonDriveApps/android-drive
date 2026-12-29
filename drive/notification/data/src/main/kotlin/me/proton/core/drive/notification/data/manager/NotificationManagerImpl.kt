@@ -31,7 +31,7 @@ import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.base.data.entity.LoggerLevel.WARNING
 import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.notification.data.extension.buildNotificationChannelCompat
 import me.proton.core.drive.notification.data.extension.id
 import me.proton.core.drive.notification.data.provider.NotificationBuilderProvider
@@ -46,14 +46,15 @@ class NotificationManagerImpl @Inject constructor(
     @ApplicationContext private val appContext: Context,
 ) : NotificationManager {
 
-    override fun notify(notificationId: NotificationId, events: List<Event>) {
+    override suspend fun notify(notificationId: NotificationId, events: List<Event>) {
         if (Build.VERSION.SDK_INT < TIRAMISU ||
             ContextCompat.checkSelfPermission(appContext, POST_NOTIFICATIONS) == PERMISSION_GRANTED
         ) {
+            val builder = notificationBuilderProvider.get(notificationId, events) ?: return
             notificationManagerCompat.notify(
                 notificationId.tag,
                 notificationId.id,
-                notificationBuilderProvider.get(notificationId, events).build(),
+                builder.build(),
             )
         }
     }
@@ -100,7 +101,7 @@ class NotificationManagerImpl @Inject constructor(
     override fun hasValidChannel(notificationId: NotificationId): Boolean =
         notificationManagerCompat.getNotificationChannel(notificationId.channel.id) != null
 
-    private fun deleteNotificationChannel(channelId: String) = coRunCatching {
+    private fun deleteNotificationChannel(channelId: String) = coRunCatchingException {
         notificationManagerCompat.deleteNotificationChannel(channelId)
     }
         .recoverCatching { error ->
@@ -116,7 +117,7 @@ class NotificationManagerImpl @Inject constructor(
         }
         .getOrThrow()
 
-    private fun deleteNotificationChannelGroup(userId: UserId) = coRunCatching {
+    private fun deleteNotificationChannelGroup(userId: UserId) = coRunCatchingException {
         notificationManagerCompat.deleteNotificationChannelGroup(userId.id)
     }
         .recoverCatching { error ->

@@ -43,6 +43,7 @@
         android:name=".App"
         android:memtagMode="async"
         android:allowBackup="false"
+        android:hasFragileUserData="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -116,30 +117,6 @@
             android:exported="false"
             tools:node="merge">
             <meta-data
-                android:name="me.proton.android.drive.initializer.MainInitializer"
-                android:value="androidx.startup"
-                tools:node="remove"/>
-            <meta-data
-                android:name="me.proton.android.drive.initializer.DocumentsProviderInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
-                android:name="me.proton.android.drive.initializer.AutoLockInitializer"
-                android:value="androidx.startup"
-                tools:node="remove"/><!-- Initialized by MainInitializer -->
-            <meta-data
-                android:name="me.proton.android.drive.initializer.NotificationChannelInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
-                android:name="me.proton.android.drive.initializer.CleanupInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
-                android:name="me.proton.android.drive.initializer.SentryInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
                 android:name="androidx.work.WorkManagerInitializer"
                 android:value="androidx.startup"
                 tools:node="remove" />
@@ -148,27 +125,7 @@
                 android:value="androidx.startup"
                 tools:node="remove" /><!-- Initialized by MainInitializer -->
             <meta-data
-                android:name="me.proton.android.drive.initializer.WorkManagerInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
                 android:name="me.proton.core.plan.presentation.UnredeemedPurchaseInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
-                android:name="me.proton.android.drive.initializer.AccountStateHandlerInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
-                android:name="me.proton.android.drive.initializer.AccountRemovedHandlerInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
-                android:name="me.proton.android.drive.initializer.ShortcutInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
-                android:name="me.proton.android.drive.initializer.EventManagerInitializer"
                 android:value="androidx.startup"
                 tools:node="remove" /><!-- Initialized by MainInitializer -->
             <meta-data
@@ -177,18 +134,6 @@
                 tools:node="remove" /><!-- Initialized by MainInitializer -->
             <meta-data
                 android:name="me.proton.core.network.presentation.init.UnAuthSessionFetcherInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
-                android:name="me.proton.android.drive.initializer.LoggerInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
-                android:name="me.proton.android.drive.initializer.UncaughtExceptionHandlerInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" /><!-- Initialized by MainInitializer -->
-            <meta-data
-                android:name="me.proton.core.crypto.validator.presentation.init.CryptoValidatorInitializer"
                 android:value="androidx.startup"
                 tools:node="remove" /><!-- Initialized by MainInitializer -->
             <meta-data
@@ -201,10 +146,6 @@
                 tools:node="remove" /><!-- Initialized by MainInitializer -->
             <meta-data
                 android:name="me.proton.core.userrecovery.presentation.compose.DeviceRecoveryInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" />
-            <meta-data
-                android:name="me.proton.android.drive.initializer.ProtonDriveSdkInitializer"
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
@@ -247,6 +188,19 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+
+        <!--
+            ML Kit (the document scanner and audio transcription) sends usage events to Google through
+            Firebase DataTransport, whose only backend here is CCT. Without it, the events are dropped on
+            the device instead of being stored and uploaded. ML Kit offers no setting for this.
+        -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="merge">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                tools:node="remove" />
+        </service>
     </application>
 
 </manifest>

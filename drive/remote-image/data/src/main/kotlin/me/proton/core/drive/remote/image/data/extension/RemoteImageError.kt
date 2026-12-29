@@ -56,6 +56,8 @@ internal suspend fun RemoteImageRoute.toRemoteImageError(error: IOException): Re
 }
 
 /** Maps a failed proxy call to a [RemoteImageError] without keeping its cause or message. */
+// ApiResult.Error belongs to Proton Core: keep a fallback for a subtype it may add
+@Suppress("REDUNDANT_ELSE_IN_WHEN")
 internal fun ApiResult.Error.toRemoteImageError(): RemoteImageError = when (this) {
     is ApiResult.Error.Http -> RemoteImageError.Http(httpCode)
     is ApiResult.Error.Parse -> RemoteImageError.Proxy(RemoteImageError.Reason.MALFORMED_RESPONSE)

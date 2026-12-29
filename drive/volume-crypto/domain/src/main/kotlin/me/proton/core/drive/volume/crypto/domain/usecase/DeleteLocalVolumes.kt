@@ -20,7 +20,7 @@ package me.proton.core.drive.volume.crypto.domain.usecase
 
 import kotlinx.coroutines.flow.flowOf
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.share.domain.entity.ShareId
@@ -35,7 +35,7 @@ class DeleteLocalVolumes @Inject constructor(
     private val repository: VolumeRepository,
 ) {
 
-    suspend operator fun invoke(linkIds: List<LinkId>) = coRunCatching {
+    suspend operator fun invoke(linkIds: List<LinkId>) = coRunCatchingException {
         linkIds.groupBy { linkId -> linkId.userId }.forEach { (userId, linkIds) ->
             val linkIdStrings =  linkIds.map { linkId -> linkId.id }
             getVolumes(userId, flowOf(false))

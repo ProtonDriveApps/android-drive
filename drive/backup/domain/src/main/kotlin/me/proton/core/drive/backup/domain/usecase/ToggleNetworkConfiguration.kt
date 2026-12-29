@@ -21,7 +21,7 @@ package me.proton.core.drive.backup.domain.usecase
 import kotlinx.coroutines.flow.firstOrNull
 import me.proton.core.drive.backup.domain.entity.BackupConfiguration
 import me.proton.core.drive.backup.domain.entity.BackupNetworkType
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import javax.inject.Inject
 
@@ -32,7 +32,7 @@ class ToggleNetworkConfiguration @Inject constructor(
     suspend operator fun invoke(
         folderId: FolderId,
         defaultConfiguration: (FolderId) -> BackupConfiguration? = { null },
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         (getConfiguration(folderId).firstOrNull()
             ?: defaultConfiguration(folderId))?.let { configuration ->
             updateConfiguration(

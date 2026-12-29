@@ -22,7 +22,7 @@ import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.keystore.encrypt
 import me.proton.core.crypto.common.keystore.use
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.usecase.DecryptData
 import me.proton.core.drive.key.domain.entity.Key
@@ -43,7 +43,7 @@ class BuildSharePrivateKey @Inject constructor(
         email: String,
         shareKey: String,
         passphrase: String,
-    ): Result<Key.Node> = coRunCatching {
+    ): Result<Key.Node> = coRunCatchingException {
         decryptData(
             decryptKey = getAddressKeys(
                 userId = userId,

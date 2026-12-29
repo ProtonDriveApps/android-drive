@@ -74,7 +74,6 @@
     <item quantity="one"> %1$d item</item>
     <item quantity="other">%1$d itens</item>
   </plurals>
-  <string name="files_upload_verification_failed">Erro no envio: a verificação dos dados não funcionou.</string>
   <!--
         Variable %1$d is a quantity of folders that were created
         Example:

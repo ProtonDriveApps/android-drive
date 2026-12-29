@@ -27,7 +27,6 @@ android {
 driveModule(
     hilt = true,
     room = true,
-    buildConfig = true,
     socialTest = true,
 ) {
     api(project(":drive:link:data"))

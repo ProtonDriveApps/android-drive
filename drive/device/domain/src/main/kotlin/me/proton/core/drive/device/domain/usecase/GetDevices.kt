@@ -27,6 +27,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.asSuccess
 import me.proton.core.drive.base.domain.extension.flowOf
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
+import me.proton.core.drive.base.domain.repository.BaseRepository
 import me.proton.core.drive.base.domain.repository.listFetcherEmitOnEmpty
 import me.proton.core.drive.device.domain.entity.Device
 import me.proton.core.drive.device.domain.repository.DeviceRepository
@@ -35,10 +36,11 @@ import javax.inject.Inject
 class GetDevices @Inject constructor(
     private val deviceRepository: DeviceRepository,
     private val configurationProvider: ConfigurationProvider,
+    private val baseRepository: BaseRepository,
 ) {
     operator fun invoke(
         userId: UserId,
-        refresh: Flow<Boolean> = flowOf { true }
+        refresh: Flow<Boolean> = flowOf { !hasFetchedDevices(userId) }
     ): Flow<DataResult<List<Device>>> =
         refresh.transform { shouldRefresh ->
             if (shouldRefresh) {
@@ -54,4 +56,7 @@ class GetDevices @Inject constructor(
                 }
             )
         }
+
+    private suspend fun hasFetchedDevices(userId: UserId): Boolean =
+        baseRepository.getLastFetch(userId, deviceRepository.getDevicesUrl()) != null
 }

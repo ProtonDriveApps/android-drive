@@ -19,7 +19,7 @@
 package me.proton.android.drive.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.promo.domain.entity.BlackFriday2026Offer
 import me.proton.core.drive.promo.domain.usecase.ShouldShowBlackFriday2026Promo
 import me.proton.drive.android.settings.domain.UiSettingsRepository
@@ -40,15 +40,15 @@ class ShouldShowOverlay @Inject constructor(
         userId: UserId,
         currentHomeTab: HomeTab?,
         blackFriday2026Offer: suspend () -> BlackFriday2026Offer?,
-    ): Result<UserOverlay?> = coRunCatching {
+    ): Result<UserOverlay?> = coRunCatchingException {
         if (repository.hasShownOverlay()) {
-            return@coRunCatching null
+            return@coRunCatchingException null
         }
         if (shouldShowOnboarding(userId).getOrThrow()) {
-            return@coRunCatching UserOverlay.Onboarding
+            return@coRunCatchingException UserOverlay.Onboarding
         }
         if (shouldShowBlackFriday2026Promo(userId, blackFriday2026Offer()).getOrThrow()) {
-            return@coRunCatching UserOverlay.Promo
+            return@coRunCatchingException UserOverlay.Promo
         }
         val whatsNewKey = shouldShowWhatsNew(userId, currentHomeTab).getOrThrow()
         if (whatsNewKey != null) {

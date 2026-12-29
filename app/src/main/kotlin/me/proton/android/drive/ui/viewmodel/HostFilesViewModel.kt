@@ -26,6 +26,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -35,7 +36,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import me.proton.android.drive.ui.effect.SnackbarEffect
+import me.proton.core.domain.arch.DataResult
 import me.proton.core.domain.arch.mapSuccessValueOrNull
+import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.presentation.common.getThemeDrawableId
 import me.proton.core.drive.base.presentation.component.ProtonSnackbarType
@@ -60,11 +63,25 @@ import me.proton.core.drive.i18n.R as I18N
 @Suppress("StaticFieldLeak")
 abstract class HostFilesViewModel(
     protected val appContext: Context,
-    getDriveLink: GetDecryptedDriveLink,
-    getPagedDriveLinks: GetPagedDriveLinksList,
+    getDriveLink: (UserId, ParentId?) -> Flow<DataResult<DriveLink>>,
+    getPagedDriveLinks: (FolderId) -> Flow<PagingData<DriveLink>>,
     savedStateHandle: SavedStateHandle,
     protected val configurationProvider: ConfigurationProvider,
 ) : ViewModel(), UserViewModel by UserViewModel(savedStateHandle) {
+    constructor(
+        appContext: Context,
+        getDriveLink: GetDecryptedDriveLink,
+        getPagedDriveLinks: GetPagedDriveLinksList,
+        savedStateHandle: SavedStateHandle,
+        configurationProvider: ConfigurationProvider,
+    ) : this(
+        appContext = appContext,
+        getDriveLink = { userId, parentId -> getDriveLink(userId = userId, parentId = parentId) },
+        getPagedDriveLinks = { folderId -> getPagedDriveLinks(folderId = folderId) },
+        savedStateHandle = savedStateHandle,
+        configurationProvider = configurationProvider,
+    )
+
     protected abstract val parentId: FolderId?
     protected val _listEffect = MutableSharedFlow<ListEffect>()
     val listEffect: SharedFlow<ListEffect>
@@ -93,7 +110,7 @@ abstract class HostFilesViewModel(
     protected val parentLink = trigger
         .transformLatest { parentId ->
             listContentState.value = ListContentState.Loading
-            emitAll(getDriveLink(userId = userId, parentId = parentId))
+            emitAll(getDriveLink(userId, parentId))
         }
         .mapSuccessValueOrNull()
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
@@ -101,7 +118,7 @@ abstract class HostFilesViewModel(
         .transformLatest { driveLink ->
             emit(PagingData.empty())
             if (driveLink != null && driveLink is Folder) {
-                emitAll(getPagedDriveLinks(folderId = driveLink.id))
+                emitAll(getPagedDriveLinks(driveLink.id))
             }
         }.cachedIn(viewModelScope)
     private val isRootFolder: Boolean get() = parentId == null

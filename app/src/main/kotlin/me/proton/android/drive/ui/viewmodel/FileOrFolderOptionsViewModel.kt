@@ -200,7 +200,10 @@ class FileOrFolderOptionsViewModel @Inject constructor(
                 )
                 .map { option ->
                     when (option) {
-                        is Option.DeletePermanently -> option.build(runAction, navigateToDelete)
+                        is Option.DeletePermanently -> option.build(runAction) { linkId ->
+                            navigateToDelete(linkId)
+                            deselectLinks()
+                        }
                         is Option.FavoriteToggle -> option.build(runAction) { driveLink ->
                             applicationScope.launch {
                                 toggleFavoriteAction(driveLink)

@@ -93,7 +93,7 @@ import me.proton.core.drive.base.domain.log.LogTag.VIEW_MODEL
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
 import me.proton.core.drive.base.domain.usecase.ReportError
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.extension.require
 import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
 import me.proton.core.drive.documentsprovider.domain.usecase.ExportToDownload
@@ -803,7 +803,7 @@ class FolderContentProvider(
                 }
             }
         }
-        coRunCatching {
+        coRunCatchingException {
             sortDriveLinks(
                 sorting = sorting,
                 driveLinks = driveLinks,
@@ -875,7 +875,7 @@ class OfflineContentProvider(
                 }
             }
         }
-        coRunCatching {
+        coRunCatchingException {
             sortDriveLinks(
                 sorting = sorting,
                 driveLinks = driveLinks,

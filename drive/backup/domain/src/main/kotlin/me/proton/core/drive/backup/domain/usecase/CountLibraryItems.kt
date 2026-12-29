@@ -19,7 +19,7 @@
 package me.proton.core.drive.backup.domain.usecase
 
 import me.proton.core.drive.backup.domain.repository.CountLibraryItemsRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import javax.inject.Inject
 
@@ -27,7 +27,7 @@ class CountLibraryItems @Inject constructor(
     private val repository: CountLibraryItemsRepository,
     private val getAllFolders: GetAllFolders,
 ) {
-    suspend operator fun invoke(folderId: FolderId) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId) = coRunCatchingException {
         val bucketIds = getAllFolders(folderId).getOrThrow().map { backupFolder ->
             backupFolder.bucketId
         }

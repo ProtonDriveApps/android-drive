@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.photo.domain.usecase.GetPhotoCount
 import me.proton.core.drive.user.domain.entity.UserMessage
 import me.proton.core.drive.user.domain.extension.hasSubscriptionWithMoreStorage
@@ -53,6 +53,6 @@ class ShowUpsell @Inject constructor(
         photoCount >= configurationProvider.photosUpsellPhotoCount
 
     private suspend fun isFreeUser(userId: UserId) =
-        coRunCatching { getUser(userId, false) }.getOrNull()
+        coRunCatchingException { getUser(userId, false) }.getOrNull()
             ?.hasSubscriptionWithMoreStorage?.not()
 }

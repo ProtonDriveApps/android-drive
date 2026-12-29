@@ -37,7 +37,7 @@ import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.provider.ProtonPhotosClientProvider
 import me.proton.core.drive.base.domain.usecase.GetOrCreateClientUid
 import me.proton.core.drive.base.domain.usecase.GetPermanentFolder
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId
 import me.proton.core.drive.feature.flag.domain.extension.on
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
@@ -70,7 +70,7 @@ class AppProtonPhotosClientProvider @Inject constructor(
     private val scopes = UserSupervisorIOScopes(DRIVE_SDK)
     private val clients = mutableMapOf<UserId, ProtonPhotosClient>()
 
-    override suspend fun getOrCreate(userId: UserId): Result<ProtonPhotosClient> = coRunCatching {
+    override suspend fun getOrCreate(userId: UserId): Result<ProtonPhotosClient> = coRunCatchingException {
         mutex.withLock {
             clients.getOrPut(userId) {
                 val scope = scopes[userId]
@@ -92,7 +92,7 @@ class AppProtonPhotosClientProvider @Inject constructor(
     private suspend fun createProtonPhotosClient(
         coroutineScope: CoroutineScope,
         userId: UserId
-    ): Result<ProtonPhotosClient> = coRunCatching {
+    ): Result<ProtonPhotosClient> = coRunCatchingException {
         CoreLogger.d(
             DRIVE_SDK,
             "Creating sdk proton photos client for ${userId.id.logId()}"

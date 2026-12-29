@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import me.proton.core.drive.base.domain.extension.mapCatching
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.crypto.domain.usecase.DecryptDriveLinks
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.link.domain.entity.FolderId
@@ -40,7 +40,7 @@ class GetDecryptedDriveLinks @Inject constructor(
                 decryptDriveLinks(driveLinks)
             }
 
-    suspend operator fun invoke(parentId: FolderId): Result<List<DriveLink>> = coRunCatching {
+    suspend operator fun invoke(parentId: FolderId): Result<List<DriveLink>> = coRunCatchingException {
         val count = configurationProvider.dbPageSize
         val driveLinks = mutableListOf<DriveLink>()
         var loaded: Int

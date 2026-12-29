@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.linkupload.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderContext
 import me.proton.core.drive.linkupload.domain.entity.NetworkTypeProviderType
 import me.proton.core.drive.linkupload.domain.entity.UploadBulk
@@ -38,7 +38,7 @@ class CreateUploadBulk @Inject constructor(
         shouldAnnounceEvent: Boolean,
         priority: Long,
         shouldBroadcastErrorMessage: Boolean,
-    ): Result<UploadBulk> = coRunCatching {
+    ): Result<UploadBulk> = coRunCatchingException {
         linkUploadRepository.insertUploadBulk(
             UploadBulk(
                 parentFolderContext = parentFolderContext,

@@ -20,7 +20,7 @@ package me.proton.android.drive.usecase
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.TimestampS
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.ratingAndroidDrive
 import me.proton.core.drive.feature.flag.domain.repository.FeatureFlagRepository
 import me.proton.drive.android.settings.domain.UiSettingsRepository
@@ -34,7 +34,7 @@ class MarkRatingBoosterAsShown @Inject constructor(
         timestamp: TimestampS = TimestampS(),
         userId: UserId
     ): Result<Unit> =
-        coRunCatching {
+        coRunCatchingException {
             uiSettingsRepository.updateRatingBoosterShown(timestamp)
             featureFlagRepository.update(
                 featureFlagId = ratingAndroidDrive(userId),

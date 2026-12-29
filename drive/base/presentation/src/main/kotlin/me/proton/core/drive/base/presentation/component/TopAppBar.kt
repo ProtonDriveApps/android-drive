@@ -35,7 +35,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,8 +49,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.compose.theme.ProtonDimens.DefaultButtonMinHeight
 import me.proton.core.compose.theme.ProtonDimens.DefaultIconSize
 import me.proton.core.compose.theme.ProtonDimens.ExtraSmallSpacing
@@ -241,7 +240,7 @@ fun TopBarActions(
     actionFlow: Flow<Set<Action>>,
     iconTintColor: Color = IconTintColor,
 ) {
-    val actions by rememberFlowWithLifecycle(flow = actionFlow).collectAsState(initial = emptySet())
+    val actions by actionFlow.collectAsStateWithLifecycle(initialValue = emptySet())
     actions.forEach { action ->
         when (action) {
             is Action.Icon -> ActionButton(

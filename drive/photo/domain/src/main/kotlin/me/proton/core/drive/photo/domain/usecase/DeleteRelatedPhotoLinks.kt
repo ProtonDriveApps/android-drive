@@ -19,7 +19,7 @@
 package me.proton.core.drive.photo.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.usecase.DeleteLinks
 import me.proton.core.drive.share.domain.usecase.GetShare
@@ -30,7 +30,7 @@ class DeleteRelatedPhotoLinks @Inject constructor(
     private val deleteLinks: DeleteLinks,
     private val getShare: GetShare,
 ) {
-    suspend operator fun invoke(linkIds: List<FileId>): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(linkIds: List<FileId>): Result<Unit> = coRunCatchingException {
         linkIds.onEach { linkId ->
             getShare(linkId.shareId).toResult().getOrNull()?.let { share ->
                 val relatedPhotoIds = getRelatedPhotoIds(share.volumeId, linkId).getOrThrow()

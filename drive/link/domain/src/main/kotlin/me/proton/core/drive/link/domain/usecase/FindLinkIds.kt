@@ -18,7 +18,7 @@
 package me.proton.core.drive.link.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.repository.LinkRepository
 import me.proton.core.drive.volume.domain.entity.VolumeId
@@ -32,7 +32,7 @@ class FindLinkIds @Inject constructor(
         userId: UserId,
         volumeId: VolumeId,
         linkId: String,
-    ): Result<List<LinkId>> = coRunCatching {
+    ): Result<List<LinkId>> = coRunCatchingException {
         linkRepository.findLinkIds(userId, volumeId, linkId)
     }
 }

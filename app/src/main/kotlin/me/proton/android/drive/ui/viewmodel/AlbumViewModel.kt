@@ -88,7 +88,7 @@ import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.extension.isNameEncrypted
 import me.proton.core.drive.drivelink.photo.domain.paging.PhotoDriveLinks
 import me.proton.core.drive.drivelink.photo.domain.usecase.GetPagedAlbumPhotoListingsList
-import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedDriveLinks
+import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedLinkIds
 import me.proton.core.drive.drivelink.selection.domain.usecase.SelectAll
 import me.proton.core.drive.drivelink.shared.presentation.extension.toViewState
 import me.proton.core.drive.link.domain.entity.AlbumId
@@ -121,7 +121,7 @@ class AlbumViewModel @Inject constructor(
     selectLinks: SelectLinks,
     deselectLinks: DeselectLinks,
     selectAll: SelectAll,
-    getSelectedDriveLinks: GetSelectedDriveLinks,
+    getSelectedLinkIds: GetSelectedLinkIds,
     getPhotoListingCount: GetPhotoListingCount,
     addToAlbumInfo: AddToAlbumInfo,
     removeFromAlbumInfo: RemoveFromAlbumInfo,
@@ -140,7 +140,7 @@ class AlbumViewModel @Inject constructor(
     selectLinks = selectLinks,
     deselectLinks = deselectLinks,
     selectAll = selectAll,
-    getSelectedDriveLinks = getSelectedDriveLinks,
+    getSelectedLinkIds = getSelectedLinkIds,
     getPhotoListingCount = getPhotoListingCount,
     addToAlbumInfo = addToAlbumInfo,
     removeFromAlbumInfo = removeFromAlbumInfo,
@@ -386,7 +386,6 @@ class AlbumViewModel @Inject constructor(
         override val onDriveLink = { driveLink: DriveLink ->
             onDriveLink(driveLink) {
                 driveLinkShareFlow.tryEmit(driveLink)
-                Unit
             }
         }
         override val onSelectDriveLink = { driveLink: DriveLink ->

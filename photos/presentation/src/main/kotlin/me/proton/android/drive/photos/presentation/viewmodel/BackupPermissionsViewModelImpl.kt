@@ -21,6 +21,7 @@ package me.proton.android.drive.photos.presentation.viewmodel
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -75,6 +76,7 @@ class BackupPermissionsViewModelImpl @Inject constructor(
         shouldRequestNotificationPermission = false,
     )
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override val viewState: Flow<BackupPermissionsViewState> = accountManager.getPrimaryAccount()
         .filterNotNull()
         .transformLatest { account ->

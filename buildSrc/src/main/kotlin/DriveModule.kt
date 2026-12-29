@@ -89,7 +89,7 @@ fun Project.driveModule(
             }
             release {
                 isMinifyEnabled = true
-                //isShrinkResources = true // should be replaced by useResourceShrinker
+                isShrinkResources = true
                 proguardFiles(
                     getDefaultProguardFile("proguard-android-optimize.txt"),
                     "proguard-rules.pro"

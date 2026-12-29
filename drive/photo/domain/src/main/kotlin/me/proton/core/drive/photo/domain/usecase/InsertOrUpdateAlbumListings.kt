@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.photo.domain.entity.AlbumListing
 import me.proton.core.drive.photo.domain.repository.AlbumRepository
 import javax.inject.Inject
@@ -29,7 +29,7 @@ class InsertOrUpdateAlbumListings @Inject constructor(
 
     suspend operator fun invoke(
         albumListings: List<AlbumListing>,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         albumRepository.insertOrUpdateAlbumListings(albumListings)
     }
 }

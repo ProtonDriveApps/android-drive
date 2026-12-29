@@ -37,7 +37,7 @@ import me.proton.core.drive.device.domain.entity.Device
 import me.proton.core.drive.device.domain.entity.DeviceId
 import me.proton.core.drive.device.domain.extension.isNameEncrypted
 import me.proton.core.drive.device.domain.extension.name
-import me.proton.core.drive.drivelink.device.domain.usecase.GetDecryptedDevice
+import me.proton.core.drive.device.domain.usecase.GetDevice
 import me.proton.core.drive.drivelink.device.domain.usecase.RenameDevice
 import me.proton.core.drive.drivelink.rename.presentation.RenameEffect
 import me.proton.core.drive.drivelink.rename.presentation.viewmodel.RenameViewModel
@@ -49,7 +49,7 @@ import me.proton.core.drive.i18n.R as I18N
 class RenameDeviceViewModel @Inject constructor(
     @ApplicationContext appContext: Context,
     savedStateHandle: SavedStateHandle,
-    getDevice: GetDecryptedDevice,
+    getDevice: GetDevice,
     private val renameDevice: RenameDevice,
     private val broadcastMessages: BroadcastMessages,
 ) : RenameViewModel(appContext, savedStateHandle) {

@@ -27,7 +27,7 @@ import me.proton.core.drive.announce.event.domain.usecase.AnnounceEvent
 import me.proton.core.drive.base.domain.extension.isFatal
 import me.proton.core.drive.base.domain.usecase.ClearCacheFolder
 import me.proton.core.drive.base.domain.usecase.GetInternalStorageInfo
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.CoreLogger
 import java.io.IOException
 import javax.inject.Inject
@@ -42,7 +42,7 @@ class HandleUncaughtException @Inject constructor(
         if (error.isFatal) {
             return Result.success(false)
         }
-        return coRunCatching {
+        return coRunCatchingException {
             val isNoSpaceLeftOnDevice = getInternalStorageInfo().getOrThrow().available.value == 0L
             if (isNoSpaceLeftOnDevice) runBlocking {
                 announceEvent(Event.NoSpaceLeftOnDevice)

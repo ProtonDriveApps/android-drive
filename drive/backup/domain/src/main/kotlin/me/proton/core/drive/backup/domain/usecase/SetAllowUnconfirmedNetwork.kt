@@ -21,7 +21,7 @@ package me.proton.core.drive.backup.domain.usecase
 import kotlinx.coroutines.flow.firstOrNull
 import me.proton.core.drive.backup.domain.entity.BackupConfiguration
 import me.proton.core.drive.backup.domain.entity.BackupNetworkType
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import javax.inject.Inject
 
@@ -29,7 +29,7 @@ class SetAllowUnconfirmedNetwork @Inject constructor(
     private val getConfiguration: GetConfiguration,
     private val updateConfiguration: UpdateConfiguration,
 ) {
-    suspend operator fun invoke(folderId: FolderId, allow: Boolean) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId, allow: Boolean) = coRunCatchingException {
         val configuration = getConfiguration(folderId).firstOrNull() ?: BackupConfiguration(
             folderId = folderId,
             networkType = BackupNetworkType.UNMETERED,

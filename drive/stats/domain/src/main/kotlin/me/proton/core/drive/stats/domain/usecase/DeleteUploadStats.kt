@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.stats.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.stats.domain.repository.UploadStatsRepository
 import javax.inject.Inject
@@ -28,7 +28,7 @@ class DeleteUploadStats @Inject constructor(
 ) {
     suspend operator fun invoke(
         folderId: FolderId,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         repository.delete(folderId)
     }
 }

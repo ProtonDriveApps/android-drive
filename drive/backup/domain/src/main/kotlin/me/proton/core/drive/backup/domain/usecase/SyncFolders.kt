@@ -27,7 +27,7 @@ import me.proton.core.drive.backup.domain.entity.BucketUpdate
 import me.proton.core.drive.backup.domain.manager.BackupManager
 import me.proton.core.drive.backup.domain.manager.BackupPermissionsManager
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.util.kotlin.CoreLogger
@@ -40,7 +40,7 @@ class SyncFolders @Inject constructor(
     private val announceEvent: AnnounceEvent,
     private val backupPermissionsManager: BackupPermissionsManager,
 ) {
-    suspend operator fun invoke(backupFolder: BackupFolder, uploadPriority: Long) = coRunCatching {
+    suspend operator fun invoke(backupFolder: BackupFolder, uploadPriority: Long) = coRunCatchingException {
         // Granting a permission in system settings does not restart the process, so re-check a denied
         // cache; the refresh also lets BackupInitializer restart the backup once permissions are granted
         val permissions = backupPermissionsManager.getBackupPermissions()
@@ -49,7 +49,7 @@ class SyncFolders @Inject constructor(
         if (permissions is BackupPermissions.Denied) {
             // Every upload would fail with a SecurityException
             CoreLogger.i(BACKUP, "Skipping sync, backup permissions are denied")
-            return@coRunCatching
+            return@coRunCatchingException
         }
         backupManager.sync(backupFolder, uploadPriority)
         announceEvent(backupFolder.folderId.userId, Event.BackupSync(
@@ -58,13 +58,13 @@ class SyncFolders @Inject constructor(
         ))
     }
 
-    suspend operator fun invoke(folderId: FolderId, uploadPriority: Long) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId, uploadPriority: Long) = coRunCatchingException {
         getAllFolders(folderId).getOrThrow().onEach { backupFolder ->
             invoke(backupFolder, uploadPriority)
         }
     }
 
-    suspend operator fun invoke(userId: UserId, uploadPriority: Long) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, uploadPriority: Long) = coRunCatchingException {
         getAllFolders(userId).getOrThrow().onEach { backupFolder ->
             invoke(backupFolder, uploadPriority)
         }
@@ -75,7 +75,7 @@ class SyncFolders @Inject constructor(
         bucketUpdates: List<BucketUpdate>,
         uploadPriority: Long,
         allBuckets: Boolean = false,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         getAllFolders(userId)
             .getOrThrow()
             .associateWith { backupFolder ->

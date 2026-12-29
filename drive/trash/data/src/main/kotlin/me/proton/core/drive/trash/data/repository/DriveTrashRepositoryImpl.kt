@@ -23,7 +23,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.SaveAction
 import me.proton.core.drive.link.domain.entity.Link
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.repository.LinkRepository
 import me.proton.core.drive.link.domain.usecase.InsertOrUpdateLinks
@@ -78,7 +78,7 @@ class DriveTrashRepositoryImpl @Inject constructor(
         volumeId: VolumeId,
         pageIndex: Int,
         pageSize: Int,
-    ): Result<Pair<List<Link>, SaveAction>> = coRunCatching {
+    ): Result<Pair<List<Link>, SaveAction>> = coRunCatchingException {
         val allParents = mutableSetOf<Link>()
         val allLinks = mutableSetOf<Link>()
         val fetchedLinks = mutableSetOf<Link>()

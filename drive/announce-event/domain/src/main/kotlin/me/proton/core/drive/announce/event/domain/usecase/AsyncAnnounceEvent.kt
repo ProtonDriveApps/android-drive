@@ -27,7 +27,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.announce.event.domain.handler.EventHandler
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -45,7 +45,7 @@ class AsyncAnnounceEvent @Inject constructor(
     ) = coroutineScope.launch {
         val deferred = eventHandlers.map { handler ->
             async {
-                coRunCatching {
+                coRunCatchingException {
                     handler.onEvent(userId, event)
                 }.onFailure { error ->
                     CoreLogger.w(
@@ -70,7 +70,7 @@ class AsyncAnnounceEvent @Inject constructor(
     ) = coroutineScope.launch {
         val deferred = eventHandlers.map { handler ->
             async {
-                coRunCatching {
+                coRunCatchingException {
                     handler.onEvents(userId, events)
                 }.onFailure { error ->
                     CoreLogger.w(

@@ -22,7 +22,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import me.proton.core.compose.flow.rememberAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.proton.core.compose.viewmodel.hiltViewModelOrNull
 import me.proton.core.drive.base.presentation.component.ProtonSettingsToggleItem
 import me.proton.core.usersettings.presentation.compose.R
@@ -38,7 +38,7 @@ fun TelemetrySettingToggleItem(
 ) {
     val state = when (viewModel) {
         null -> State()
-        else -> rememberAsState(viewModel.state, viewModel.initialState).value
+        else -> viewModel.state.collectAsStateWithLifecycle().value
     }
     TelemetrySettingToggleItem(
         modifier = modifier,

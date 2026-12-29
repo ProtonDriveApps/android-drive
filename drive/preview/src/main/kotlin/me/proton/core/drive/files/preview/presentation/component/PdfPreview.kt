@@ -68,10 +68,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.overline
 import java.io.IOException
 import kotlin.math.min
 import kotlin.math.roundToInt
+import me.proton.core.compose.theme.overlineNorm
 
 @Composable
 fun PdfPreview(
@@ -221,7 +221,7 @@ fun PageNumber(
                 .background(ProtonTheme.colors.backgroundSecondary, ProtonTheme.shapes.medium)
                 .padding(4.dp),
             text = "$pageNumber / $pageCount",
-            style = ProtonTheme.typography.overline
+            style = ProtonTheme.typography.overlineNorm
         )
     }
 }

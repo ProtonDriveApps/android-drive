@@ -21,7 +21,7 @@ import me.proton.android.drive.lock.domain.entity.AppLockType
 import me.proton.android.drive.lock.domain.entity.LockKey
 import me.proton.android.drive.lock.domain.lock.Lock
 import me.proton.android.drive.lock.domain.manager.AppLockManager
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.GeneratePassphrase
 import javax.inject.Inject
 
@@ -33,7 +33,7 @@ class EnableAppLock @Inject constructor(
     private val locks: @JvmSuppressWildcards Map<AppLockType, Lock>,
 ) {
 
-    suspend operator fun invoke(lockType: AppLockType = AppLockType.SYSTEM) = coRunCatching {
+    suspend operator fun invoke(lockType: AppLockType = AppLockType.SYSTEM) = coRunCatchingException {
         val passphrase = generatePassphrase()
         val secretKey = generateSecretKey(passphrase).getOrThrow()
         val appLock = getAppLock(secretKey, lockType).getOrThrow()

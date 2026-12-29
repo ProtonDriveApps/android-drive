@@ -96,7 +96,9 @@ fun File.findModules(recursive: Boolean = false): Iterable<String> {
         "src"
     )
 
-    fun File.childrenDirectories() = listFiles { _, name -> name !in blacklist }!!.filter { it.isDirectory }
+    // Sorted: listFiles order depends on the checkout and would reorder the aggregators' classpaths, and their cache keys.
+    fun File.childrenDirectories() =
+        listFiles { _, name -> name !in blacklist }!!.filter { it.isDirectory }.sortedBy { it.name }
 
     fun File.isProject() =
         File(this, "settings.gradle.kts").exists() || File(this, "settings.gradle").exists()

@@ -19,7 +19,7 @@
 package me.proton.core.drive.log.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.log.domain.entity.Log
 import me.proton.core.drive.log.domain.repository.LogRepository
 import javax.inject.Inject
@@ -28,7 +28,7 @@ class ToggleLogOrigin @Inject constructor(
     private val repository: LogRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId, origin: Log.Origin): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(userId: UserId, origin: Log.Origin): Result<Unit> = coRunCatchingException {
         repository.toggleLogOrigin(userId, origin)
     }
 }

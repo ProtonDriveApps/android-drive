@@ -20,13 +20,13 @@ package me.proton.core.drive.backup.domain.usecase
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.backup.domain.manager.BackupManager
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class UnwatchFolders @Inject constructor(
     private val manager: BackupManager,
 ) {
-    suspend operator fun invoke(userId: UserId) = coRunCatching{
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException{
         manager.unwatchFolders(userId)
     }
 }

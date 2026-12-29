@@ -57,7 +57,6 @@ allprojects {
     }
     afterEvaluate {
         configurations.findByName("androidTestImplementation")?.run {
-            exclude(group = "io.mockk", module = "mockk-agent-jvm")
             exclude(group = "org.checkerframework", module = "checker")
         }
         configurations.all {
@@ -77,6 +76,8 @@ subprojects {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-android-extensions-runtime")
     }
     loadByteBuddyAgentAtStartup()
+    pinNdkVersion()
+    filterLibraryAbis()
     // Robolectric downloads its android-all jars itself at test time, from Maven Central unless
     // told otherwise; CI points it at an internal mirror.
     providers.environmentVariable("ROBOLECTRIC_DEPENDENCY_REPO_URL").orNull?.let { repoUrl ->
@@ -98,6 +99,7 @@ plugins {
     id("me.proton.drive.unit-test-coverage")
     alias(libs.plugins.proton.detekt)
     alias(libs.plugins.paparazzi) apply false
+    alias(libs.plugins.sentry) apply false
 }
 
 // The Proton detekt plugin enables autoCorrect, which makes every detekt run rewrite source files.

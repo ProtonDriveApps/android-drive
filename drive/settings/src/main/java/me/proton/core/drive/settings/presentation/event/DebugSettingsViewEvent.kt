@@ -28,7 +28,9 @@ interface DebugSettingsViewEvent {
     val onReset: () -> Unit
     val onApplyEnvironmentChange: (host: String, baseUrl: String) -> Unit
     val onUpdateFeatureFlagFreshDuration: (String) -> Unit
-    val onToggleUseVerifier: (Boolean) -> Unit
     val onToggleSendPhotoTagsInCommit: (Boolean) -> Unit
     val onUpdateThumbnailBatchTimeout: (String) -> Unit
+    val onToggleUpgradeHintSimulateSuggested: (Boolean) -> Unit
+    val onToggleUpgradeHintSimulateRequired: (Boolean) -> Unit
+    val onToggleUpgradeHintSimulateFeature: (Boolean) -> Unit
 }

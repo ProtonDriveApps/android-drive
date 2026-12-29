@@ -47,7 +47,6 @@ import me.proton.core.drive.linkupload.domain.usecase.IncrementAttempts
 import me.proton.core.drive.linkupload.domain.usecase.sdk.ResolveNameConflict
 import me.proton.core.drive.upload.data.exception.UploadCleanupException
 import me.proton.core.drive.upload.data.extension.getFileSize
-import me.proton.core.drive.upload.data.extension.getSizeData
 import me.proton.core.drive.upload.data.extension.isRetryable
 import me.proton.core.drive.upload.data.extension.log
 import me.proton.core.drive.upload.data.extension.logTag
@@ -55,13 +54,15 @@ import me.proton.core.drive.upload.data.extension.retryOrAbort
 import me.proton.core.drive.upload.data.extension.setSize
 import me.proton.core.drive.upload.data.extension.uniqueUploadWorkName
 import me.proton.core.drive.upload.data.provider.NetworkTypeProvider
+import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_CONTENT_DIGEST
+import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_SIZE
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_UPLOAD_FILE_LINK_ID
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_URI_STRING
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_USER_ID
 import me.proton.core.drive.upload.domain.exception.UploadNotFoundException
 import me.proton.core.drive.upload.domain.manager.UploadErrorManager
 import me.proton.core.drive.upload.domain.manager.UploadSdkManager
-import me.proton.core.drive.upload.domain.usecase.UploadFileSdk
+import me.proton.core.drive.upload.domain.usecase.UploadFile
 import me.proton.core.drive.upload.domain.usecase.sdk.ResolveContentSizeMismatch
 import me.proton.core.drive.worker.domain.entity.Constraint
 import me.proton.core.drive.worker.domain.usecase.WorkerRuns
@@ -81,7 +82,7 @@ class UploadFileSdkWorker @AssistedInject constructor(
     broadcastMessages: BroadcastMessages,
     getUploadFileLink: GetUploadFileLink,
     uploadErrorManager: UploadErrorManager,
-    private val uploadFileSdk: UploadFileSdk,
+    private val uploadFile: UploadFile,
     private val resolveNameConflict: ResolveNameConflict,
     private val resolveContentSizeMismatch: ResolveContentSizeMismatch,
     private val uploadSdkManager: UploadSdkManager,
@@ -110,7 +111,7 @@ class UploadFileSdkWorker @AssistedInject constructor(
         awaitAllowedNetwork(networkTypeProviders, uploadFileLink)
         requireNotNull(networkTypeProviders[uploadFileLink.networkTypeProviderType])
             .reportUsage(uploadFileLink.parentLinkId)
-        return uploadFileSdk(
+        return uploadFile(
             uploadFileLink = uploadFileLink,
             uriString = uriString,
         ) { size ->
@@ -137,17 +138,22 @@ class UploadFileSdkWorker @AssistedInject constructor(
                     )
                 }
             },
-            onSuccess = {
+            onSuccess = { uploaded ->
                 CoreLogger.i(uploadFileLink.logTag(), "Upload via sdk succeed")
                 itemLifecycle.finished(
                     flow = ItemLifecycle.Flow.UPLOAD,
                     id = uploadFileLink.id.toString(),
                     outcome = ItemLifecycle.Outcome.SUCCEEDED,
                 )
-                Result.success(getSizeData(uploadFileLink.size?.value ?: 0))
+                Result.success(uploadedData(uploadFileLink.size?.value ?: 0, uploaded.contentDigest))
             }
         )
     }
+
+    private fun uploadedData(size: Long, contentDigest: String?): Data = Data.Builder()
+        .putLong(KEY_SIZE, size)
+        .apply { contentDigest?.let { digest -> putString(KEY_CONTENT_DIGEST, digest) } }
+        .build()
 
     private suspend fun Throwable.handle(uploadFileLink: UploadFileLink): Boolean {
         if (uploadFileLink.attempts >= configurationProvider.uploadMaxRetries) {

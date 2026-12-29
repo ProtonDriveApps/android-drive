@@ -23,13 +23,15 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
-import me.proton.core.drive.base.domain.util.coRunCatching
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 
 fun Uri.exportTo(
     contentResolver: ContentResolver,
     destinationUri: Uri,
-): Result<Unit> = coRunCatching {
+): Result<Unit> = coRunCatchingException {
     contentResolver.openInputStream(this)!!.use { inputStream ->
         contentResolver.openOutputStream(destinationUri)!!.use { outputStream ->
             inputStream.copyTo(outputStream)
@@ -37,12 +39,16 @@ fun Uri.exportTo(
     }
 }
 
+/**
+ * The copy is not interrupted by a cancellation, but a cancelled export does not publish the copy:
+ * the pending item is deleted so that the export can save the file again when it is run again.
+ */
 @RequiresApi(Build.VERSION_CODES.Q)
 @Suppress("unused")
-fun Uri.exportToMediaStoreDownloads(
+suspend fun Uri.exportToMediaStoreDownloads(
     contentResolver: ContentResolver,
     driveLink: DriveLink.File,
-): Result<Unit> = coRunCatching {
+): Result<Unit> = coRunCatchingException {
     val values = ContentValues().apply {
         put(MediaStore.Downloads.DISPLAY_NAME, driveLink.name)
         put(MediaStore.Downloads.MIME_TYPE, driveLink.mimeType)
@@ -52,13 +58,23 @@ fun Uri.exportToMediaStoreDownloads(
         MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
         values,
     )!!.let { contentUri ->
-        contentResolver.openInputStream(this)!!.use { inputStream ->
-            contentResolver.openOutputStream(contentUri)!!.use { outputStream ->
-                inputStream.copyTo(outputStream)
+        var published = false
+        try {
+            contentResolver.openInputStream(this)!!.use { inputStream ->
+                contentResolver.openOutputStream(contentUri)!!.use { outputStream ->
+                    inputStream.copyTo(outputStream)
+                }
+                currentCoroutineContext().ensureActive()
+                values.clear()
+                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                contentResolver.update(contentUri, values, null, null)
+                published = true
             }
-            values.clear()
-            values.put(MediaStore.Downloads.IS_PENDING, 0)
-            contentResolver.update(contentUri, values, null, null)
+        } finally {
+            if (!published) {
+                // Must not replace the original error; MediaStore removes stale pending items itself
+                coRunCatchingException { contentResolver.delete(contentUri, null, null) }
+            }
         }
     }
 }

@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.transform
 import me.proton.core.domain.arch.DataResult
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
 import me.proton.core.drive.link.domain.entity.AlbumId
@@ -77,7 +77,7 @@ class GetPagedAlbumPhotoListingsList @Inject constructor(
                 )
             },
             deleteAllLocalAlbumPhotoListings = {
-                coRunCatching {
+                coRunCatchingException {
                     albumRepository.deleteAllAlbumPhotoListings(
                         userId = album.userId,
                         volumeId = album.volumeId,

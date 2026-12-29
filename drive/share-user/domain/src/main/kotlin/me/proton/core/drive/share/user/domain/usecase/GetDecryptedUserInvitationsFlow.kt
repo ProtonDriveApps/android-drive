@@ -28,7 +28,7 @@ import me.proton.core.drive.base.domain.extension.asSuccess
 import me.proton.core.drive.base.domain.extension.flowOf
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag.ENCRYPTION
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.usecase.DecryptText
 import me.proton.core.drive.cryptobase.domain.usecase.UnlockKey
@@ -66,7 +66,7 @@ class GetDecryptedUserInvitationsFlow @Inject constructor(
     private suspend fun UserInvitationDetails.decryptLinkName(
         userId: UserId,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         val privateShareKey = getSharePrivateKey(userId).getOrThrow()
         val name = unlockKey(privateShareKey.keyHolder) { unlockedKey ->
             decryptText(
@@ -80,7 +80,7 @@ class GetDecryptedUserInvitationsFlow @Inject constructor(
 
     private suspend fun UserInvitationDetails.getSharePrivateKey(
         userId: UserId
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         getSharePrivateKey(
             userId = userId,
             email = inviteeEmail,

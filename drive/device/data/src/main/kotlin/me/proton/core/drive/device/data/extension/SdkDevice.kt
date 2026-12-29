@@ -36,8 +36,8 @@ fun Device.toDeviceEntity(userId: UserId): DeviceEntity {
         linkId = rootFolderNodeUid.linkId,
         id = deviceUid.deviceId,
         type = type.toLong(),
-        // SDK does not expose the device's share name
-        name = "",
+        // Blank when the SDK could not decrypt it; a blank name shows as encrypted
+        name = name.getOrNull().orEmpty(),
         // SDK does not expose the sync state
         syncState = SYNC_STATE_UNKNOWN,
         creationTime = creationTime.epochSecond,

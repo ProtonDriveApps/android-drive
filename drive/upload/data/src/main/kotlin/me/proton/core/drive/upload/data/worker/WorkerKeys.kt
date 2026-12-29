@@ -23,6 +23,7 @@ object WorkerKeys {
     const val KEY_SHARE_ID = "key.shareId"
     const val KEY_FOLDER_ID = "key.folderId"
     const val KEY_SIZE = "key.size"
+    const val KEY_CONTENT_DIGEST = "key.contentDigest"
     const val KEY_BLOCK_INDEX = "key.blockIndex"
     const val KEY_BLOCK_TOKEN = "key.blockToken"
     const val KEY_BLOCK_URL = "key.blockUrl"

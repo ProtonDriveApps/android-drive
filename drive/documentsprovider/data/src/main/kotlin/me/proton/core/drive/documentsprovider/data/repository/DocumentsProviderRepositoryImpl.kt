@@ -46,4 +46,6 @@ class DocumentsProviderRepositoryImpl @Inject constructor(
         val uri = DriveDocumentsProvider.getUri(context, documentId)
         context.contentResolver.notifyChange(uri, null)
     }
+
+    override fun notifyRootsChanged() = DriveDocumentsProvider.notifyRootsHaveChanged(context)
 }

@@ -29,9 +29,13 @@ driveModule(
     compose = true,
     i18n = true,
     showkase = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:base:presentation"))
 
     implementation(project(":drive:user:presentation"))
     implementation(libs.core.plan.presentation.compose)
+
+    testImplementation(libs.androidx.compose.ui.test.junit)
+    testImplementation(libs.androidx.compose.uiTestManifest)
 }

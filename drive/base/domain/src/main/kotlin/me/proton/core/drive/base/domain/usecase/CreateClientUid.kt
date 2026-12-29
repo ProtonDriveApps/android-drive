@@ -20,14 +20,14 @@ package me.proton.core.drive.base.domain.usecase
 
 import me.proton.core.drive.base.domain.entity.ClientUid
 import me.proton.core.drive.base.domain.repository.ClientUidRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class CreateClientUid @Inject constructor(
     private val repository: ClientUidRepository,
     private val createUuid: CreateUuid,
 ) {
-    suspend operator fun invoke(): Result<ClientUid> = coRunCatching {
+    suspend operator fun invoke(): Result<ClientUid> = coRunCatchingException {
         createUuid().toString().also { clientUid ->
             repository.insert(clientUid)
         }

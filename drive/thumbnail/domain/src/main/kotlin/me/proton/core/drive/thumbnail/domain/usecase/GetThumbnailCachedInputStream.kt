@@ -19,7 +19,7 @@
 package me.proton.core.drive.thumbnail.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.file.base.domain.entity.ThumbnailType
 import me.proton.core.drive.link.domain.entity.RevisionContext
 import me.proton.core.drive.volume.domain.entity.Volume
@@ -29,7 +29,7 @@ import java.io.InputStream
 import javax.inject.Inject
 
 class GetThumbnailCachedInputStream @Inject constructor(
-    private val getThumbnailSdk: GetThumbnailSdk,
+    private val getThumbnail: GetThumbnail,
     private val getThumbnailDecryptedFile: GetThumbnailDecryptedFile,
 ) {
 
@@ -39,7 +39,7 @@ class GetThumbnailCachedInputStream @Inject constructor(
         volumeType: Volume.Type,
         type: ThumbnailType,
         inCacheFolder: Boolean,
-    ): Result<InputStream> = coRunCatching {
+    ): Result<InputStream> = coRunCatchingException {
         val thumbnailFile = getThumbnailDecryptedFile(
             userId = userId,
             revisionUid = revisionUid,
@@ -51,7 +51,7 @@ class GetThumbnailCachedInputStream @Inject constructor(
         } else {
             thumbnailFile.createNewFile()
             thumbnailFile.outputStream().use { outputStream ->
-                getThumbnailSdk(
+                getThumbnail(
                     revisionContext = RevisionContext(
                         userId = userId,
                         revisionUid = revisionUid,

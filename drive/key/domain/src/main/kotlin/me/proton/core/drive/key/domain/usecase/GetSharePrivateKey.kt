@@ -18,7 +18,7 @@
 package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.repository.KeyRepository
 import me.proton.core.drive.share.domain.usecase.GetShare
@@ -36,7 +36,7 @@ class GetSharePrivateKey @Inject constructor(
         email: String,
         shareKey: String,
         passphrase: String,
-    ): Result<Key.Node> = coRunCatching {
+    ): Result<Key.Node> = coRunCatchingException {
         val keyId = email + passphrase
         keyRepository.getKey(userId, keyId) as? Key.Node
             ?: buildSharePrivateKey(

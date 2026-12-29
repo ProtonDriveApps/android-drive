@@ -23,7 +23,7 @@ import me.proton.core.crypto.common.pgp.EncryptedMessage
 import me.proton.core.crypto.common.pgp.SessionKey
 import me.proton.core.crypto.common.pgp.keyPacket
 import me.proton.core.crypto.common.pgp.split
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.key.domain.decryptSessionKey
 import me.proton.core.key.domain.entity.keyholder.KeyHolder
@@ -39,7 +39,7 @@ class GetSessionKeyFromEncryptedMessage @Inject constructor(
         decryptKey: KeyHolder,
         message: EncryptedMessage,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<SessionKey> = coRunCatching(coroutineContext) {
+    ): Result<SessionKey> = coRunCatchingException(coroutineContext) {
         decryptKey.useKeys(cryptoContext) {
             decryptSessionKey(message.split(cryptoContext.pgpCrypto).keyPacket())
         }

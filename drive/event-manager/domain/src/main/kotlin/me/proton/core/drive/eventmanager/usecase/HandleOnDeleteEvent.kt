@@ -21,7 +21,7 @@ package me.proton.core.drive.eventmanager.usecase
 import kotlinx.coroutines.flow.first
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag.EVENTS
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLinks
 import me.proton.core.drive.drivelink.download.domain.usecase.CancelDownload
@@ -39,6 +39,7 @@ import me.proton.core.drive.linkdownload.domain.usecase.RemoveDownloadState
 import me.proton.core.drive.linkdownload.domain.usecase.RemoveSignatureVerificationFailed
 import me.proton.core.drive.linkoffline.domain.usecase.RemoveOffline
 import me.proton.core.drive.linktrash.domain.usecase.RemoveTrashState
+import me.proton.core.drive.pending.upload.domain.usecase.DeleteSavedFiles
 import me.proton.core.drive.photo.domain.usecase.DeleteAlbumListings
 import me.proton.core.drive.photo.domain.usecase.DeleteAlbumPhotoListings
 import me.proton.core.drive.photo.domain.usecase.DeletePhotoListings
@@ -66,63 +67,63 @@ class HandleOnDeleteEvent @Inject constructor(
     private val removeOffline: RemoveOffline,
     private val removeSignatureVerificationFailed: RemoveSignatureVerificationFailed,
     private val removeDownloadState: RemoveDownloadState,
+    private val deleteSavedFiles: DeleteSavedFiles,
 ) {
 
-    suspend operator fun invoke(
-        linkIds: List<LinkId>,
-        stopOnFailure: Boolean = false,
-    ): Result<Unit> = coRunCatching {
-        if (linkIds.isEmpty()) {
-            return@coRunCatching
-        }
-        val driveLinks = getDriveLinks(linkIds).first()
-        // The state tables lost their LinkEntity cascade, so their rows go explicitly.
-        val nodeUidsByUser = driveLinks.groupBy(
-            keySelector = { driveLink -> driveLink.id.userId },
-            valueTransform = { driveLink -> driveLink.id.nodeUid(driveLink.volumeId) },
-        )
-        // Before the cancel: DownloadCleanup skips a node that is still marked offline.
-        nodeUidsByUser.forEach { (userId, nodeUids) ->
-            removeOffline(userId, nodeUids).logOrThrowIf(stopOnFailure)
-        }
-        driveLinks
-            .forEach { driveLink ->
-                cancelDownload(driveLink.downloadContext)
-                when (driveLink) {
-                    is DriveLink.File -> deleteLocalContent(driveLink)
-                        .logOrThrowIf(stopOnFailure)
-                    is DriveLink.Folder -> getChildren(driveLink.id, false)
-                        .onSuccess { children ->
-                            invoke(children.ids, stopOnFailure).logOrThrowIf(stopOnFailure)
-                        }
-                        .logOrThrowIf(stopOnFailure)
-                    is DriveLink.Album -> getAllAlbumDirectChildren(driveLink.volumeId, driveLink.id)
-                        .onSuccess { children ->
-                            if (children.isNotEmpty()) {
-                                invoke(children, stopOnFailure).logOrThrowIf(stopOnFailure)
+    suspend operator fun invoke(linkIds: List<LinkId>, stopOnFailure: Boolean = false): Result<Unit> =
+        coRunCatchingException {
+            if (linkIds.isEmpty()) {
+                return@coRunCatchingException
+            }
+            val driveLinks = getDriveLinks(linkIds).first()
+            // The state tables lost their LinkEntity cascade, so their rows go explicitly.
+            val nodeUidsByUser = driveLinks.groupBy(
+                keySelector = { driveLink -> driveLink.id.userId },
+                valueTransform = { driveLink -> driveLink.id.nodeUid(driveLink.volumeId) },
+            )
+            // Before the cancel: DownloadCleanup skips a node that is still marked offline.
+            nodeUidsByUser.forEach { (userId, nodeUids) ->
+                removeOffline(userId, nodeUids).logOrThrowIf(stopOnFailure)
+            }
+            driveLinks
+                .forEach { driveLink ->
+                    cancelDownload(driveLink.downloadContext)
+                    when (driveLink) {
+                        is DriveLink.File -> deleteLocalContent(driveLink)
+                            .logOrThrowIf(stopOnFailure)
+                        is DriveLink.Folder -> getChildren(driveLink.id, false)
+                            .onSuccess { children ->
+                                invoke(children.ids, stopOnFailure).logOrThrowIf(stopOnFailure)
                             }
-                        }
-                        .logOrThrowIf(stopOnFailure)
+                            .logOrThrowIf(stopOnFailure)
+                        is DriveLink.Album -> getAllAlbumDirectChildren(driveLink.volumeId, driveLink.id)
+                            .onSuccess { children ->
+                                if (children.isNotEmpty()) {
+                                    invoke(children, stopOnFailure).logOrThrowIf(stopOnFailure)
+                                }
+                            }
+                            .logOrThrowIf(stopOnFailure)
+                    }
                 }
+            // After the cancels: DownloadCleanup also skips a node under a folder still kept offline.
+            nodeUidsByUser.forEach { (userId, nodeUids) ->
+                removeDownloadState(userId, nodeUids).logOrThrowIf(stopOnFailure)
+                removeSignatureVerificationFailed(userId, nodeUids).logOrThrowIf(stopOnFailure)
             }
-        // After the cancels: DownloadCleanup also skips a node under a folder still kept offline.
-        nodeUidsByUser.forEach { (userId, nodeUids) ->
-            removeDownloadState(userId, nodeUids).logOrThrowIf(stopOnFailure)
-            removeSignatureVerificationFailed(userId, nodeUids).logOrThrowIf(stopOnFailure)
+            driveLinks
+                .groupBy({ driveLink -> driveLink.volumeId }) { driveLink -> driveLink.id }
+                .forEach { (volumeId, ids) ->
+                    coRunCatchingException { removeTrashState(volumeId, ids) }.logOrThrowIf(stopOnFailure)
+                }
+            deleteSavedFiles(linkIds).logOrThrowIf(stopOnFailure)
+            deleteLocalVolumes(linkIds).logOrThrowIf(stopOnFailure)
+            deleteLocalShares(linkIds).logOrThrowIf(stopOnFailure)
+            deleteLinks(linkIds).logOrThrowIf(stopOnFailure)
+            deletePhotoListings(linkIds).logOrThrowIf(stopOnFailure)
+            deleteAlbumPhotoListings(linkIds).logOrThrowIf(stopOnFailure)
+            deleteAlbumListings(linkIds.filterIsInstance<AlbumId>()).logOrThrowIf(stopOnFailure)
+            deleteRelatedPhotoLinks(linkIds.filterIsInstance<FileId>()).logOrThrowIf(stopOnFailure)
         }
-        driveLinks
-            .groupBy({ driveLink -> driveLink.volumeId }) { driveLink -> driveLink.id }
-            .forEach { (volumeId, ids) ->
-                coRunCatching { removeTrashState(volumeId, ids) }.logOrThrowIf(stopOnFailure)
-            }
-        deleteLocalVolumes(linkIds).logOrThrowIf(stopOnFailure)
-        deleteLocalShares(linkIds).logOrThrowIf(stopOnFailure)
-        deleteLinks(linkIds).logOrThrowIf(stopOnFailure)
-        deletePhotoListings(linkIds).logOrThrowIf(stopOnFailure)
-        deleteAlbumPhotoListings(linkIds).logOrThrowIf(stopOnFailure)
-        deleteAlbumListings(linkIds.filterIsInstance<AlbumId>()).logOrThrowIf(stopOnFailure)
-        deleteRelatedPhotoLinks(linkIds.filterIsInstance<FileId>()).logOrThrowIf(stopOnFailure)
-    }
 
     private fun Result<*>.logOrThrowIf(shouldThrow: Boolean) {
         if (shouldThrow) {

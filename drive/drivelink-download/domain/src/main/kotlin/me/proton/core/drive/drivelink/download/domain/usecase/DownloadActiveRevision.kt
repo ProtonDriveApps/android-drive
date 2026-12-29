@@ -17,26 +17,24 @@
  */
 package me.proton.core.drive.drivelink.download.domain.usecase
 
-import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.download.domain.entity.NetworkType
-import me.proton.core.drive.drivelink.download.domain.extension.revisionContext
 import me.proton.core.drive.link.domain.entity.FileId
+import me.proton.core.drive.link.domain.usecase.GetFileInfo
 import javax.inject.Inject
 
-/** Queues the download of the file's active revision, as cached locally. */
+/** Queues the download of the file's active revision as [GetFileInfo] reports it. */
 class DownloadActiveRevision @Inject constructor(
-    private val getDriveLink: GetDriveLink,
+    private val getFileInfo: GetFileInfo,
     private val download: Download,
 ) {
     suspend operator fun invoke(
         fileId: FileId,
         retryable: Boolean,
         networkType: NetworkType,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         download(
-            nodeContext = getDriveLink(fileId).toResult().getOrThrow().revisionContext,
+            nodeContext = checkNotNull(getFileInfo(fileId).getOrThrow()) { "File not found" }.revisionContext,
             retryable = retryable,
             networkType = networkType,
         ).getOrThrow()

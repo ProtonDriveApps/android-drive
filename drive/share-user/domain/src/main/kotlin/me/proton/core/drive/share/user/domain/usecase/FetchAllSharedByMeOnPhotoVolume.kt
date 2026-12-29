@@ -21,7 +21,7 @@ package me.proton.core.drive.share.user.domain.usecase
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.SaveAction
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.repository.LinkRepository
 import me.proton.core.drive.share.user.domain.entity.ShareTargetType
@@ -39,7 +39,7 @@ class FetchAllSharedByMeOnPhotoVolume @Inject constructor(
     private val linkRepository: LinkRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId): Result<Pair<SharedListing, SaveAction>> = coRunCatching {
+    suspend operator fun invoke(userId: UserId): Result<Pair<SharedListing, SaveAction>> = coRunCatchingException {
         val result: MutableList<Pair<SharedListing, SaveAction>> = mutableListOf()
         getActiveVolumes(userId)
             .toResult()

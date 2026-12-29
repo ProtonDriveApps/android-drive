@@ -35,7 +35,7 @@ class UploadErrorManagerImpl @Inject constructor() : UploadErrorManager{
         CoreLogger.d(
             error.uploadFileLink.id.logTag(),
             error.throwable,
-            "Posting error for: ${error.uploadFileLink.uriString} with tags: ${error.tags}"
+            "Posting error with tags: ${error.tags}"
         )
         // in addition of extraBufferCapacity, tryEmit will emit
         // even if the caller scope was cancelled

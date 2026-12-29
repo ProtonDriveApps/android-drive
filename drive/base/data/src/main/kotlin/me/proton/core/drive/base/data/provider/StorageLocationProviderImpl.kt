@@ -24,7 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.provider.StorageLocationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import java.io.File
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -36,7 +36,7 @@ class StorageLocationProviderImpl @Inject constructor(
 
     override suspend fun getCacheFolder(): File = appContext.cacheDir
 
-    override suspend fun getCacheFolder(userId: UserId, path: String): File = coRunCatching(coroutineContext) {
+    override suspend fun getCacheFolder(userId: UserId, path: String): File = coRunCatchingException(coroutineContext) {
         with (userId.getFolder(appContext.cacheDir)) {
             if (path.isBlank()) {
                 this
@@ -46,32 +46,34 @@ class StorageLocationProviderImpl @Inject constructor(
         }
     }.getOrThrow()
 
-    override suspend fun getPermanentFolder(userId: UserId, path: String): File = coRunCatching(coroutineContext) {
-        with (userId.getFolder(appContext.filesDir)) {
-            if (path.isBlank()) {
-                this
-            } else {
-                File(this, path).apply { mkdirs() }
+    override suspend fun getPermanentFolder(userId: UserId, path: String): File =
+        coRunCatchingException(coroutineContext) {
+            with (userId.getFolder(appContext.filesDir)) {
+                if (path.isBlank()) {
+                    this
+                } else {
+                    File(this, path).apply { mkdirs() }
+                }
             }
-        }
-    }.getOrThrow()
+        }.getOrThrow()
 
-    override suspend fun getPermanentTempFolder(userId: UserId, path: String): File = coRunCatching(coroutineContext) {
-        with (userId.getTempFolder(appContext.filesDir)) {
-            mkdirs()
-            if (path.isBlank()) {
-                this
-            } else {
-                File(this, path).apply { mkdirs() }
+    override suspend fun getPermanentTempFolder(userId: UserId, path: String): File =
+        coRunCatchingException(coroutineContext) {
+            with (userId.getTempFolder(appContext.filesDir)) {
+                mkdirs()
+                if (path.isBlank()) {
+                    this
+                } else {
+                    File(this, path).apply { mkdirs() }
+                }
             }
-        }
-    }.getOrThrow()
+        }.getOrThrow()
 
-    override suspend fun getCacheTempFolder(userId: UserId): File = coRunCatching(coroutineContext) {
+    override suspend fun getCacheTempFolder(userId: UserId): File = coRunCatchingException(coroutineContext) {
         userId.getTempFolder(appContext.cacheDir)
     }.getOrThrow()
 
-    override fun getDebugLogFolder(): File = coRunCatching {
+    override fun getDebugLogFolder(): File = coRunCatchingException {
         File(appContext.cacheDir, "$TEMP_FOLDER/log").apply { mkdirs() }
     }.getOrThrow()
 

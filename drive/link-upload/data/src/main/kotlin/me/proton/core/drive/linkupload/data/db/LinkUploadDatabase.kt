@@ -661,5 +661,15 @@ interface LinkUploadDatabase : Database {
                 }
             }
         }
+
+        val MIGRATION_14 = object : DatabaseMigration {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    ALTER TABLE `LinkUploadEntity` ADD COLUMN `${Column.REVISION_ID}` TEXT DEFAULT NULL
+                    """.trimIndent()
+                )
+            }
+        }
     }
 }

@@ -21,13 +21,13 @@ package me.proton.core.drive.test.usecase
 import me.proton.core.drive.base.domain.entity.MemoryInfo
 import me.proton.core.drive.base.domain.extension.bytes
 import me.proton.core.drive.base.domain.usecase.GetMemoryInfo
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class TestGetMemoryInfo @Inject constructor() : GetMemoryInfo {
 
     var memoryInfo: MemoryInfo = MemoryInfo(true, 0.bytes)
-    override fun invoke(): Result<MemoryInfo> = coRunCatching {
+    override fun invoke(): Result<MemoryInfo> = coRunCatchingException {
         memoryInfo
     }
 }

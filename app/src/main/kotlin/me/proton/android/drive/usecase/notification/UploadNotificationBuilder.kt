@@ -25,28 +25,37 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
 import me.proton.android.drive.extension.deepLinkBaseUrl
 import me.proton.android.drive.receiver.NotificationBroadcastReceiver
 import me.proton.android.drive.receiver.NotificationBroadcastReceiver.Companion.ACTION_CANCEL_ALL
 import me.proton.android.drive.receiver.NotificationBroadcastReceiver.Companion.EXTRA_NOTIFICATION_ID
 import me.proton.android.drive.ui.navigation.Screen
+import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.announce.event.domain.entity.Event
+import me.proton.core.drive.base.domain.extension.getOrNull
+import me.proton.core.drive.base.domain.log.LogTag
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.extension.quantityString
 import me.proton.core.drive.notification.domain.entity.NotificationId
+import me.proton.core.drive.pending.upload.domain.entity.PendingUploadState
+import me.proton.core.drive.pending.upload.domain.usecase.GetPendingUploads
 import me.proton.core.util.kotlin.serialize
 import javax.inject.Inject
+import javax.inject.Provider
 import me.proton.core.drive.i18n.R as I18N
 
 class UploadNotificationBuilder @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val commonBuilder: CommonNotificationBuilder,
     private val contentIntent: CreateContentPendingIntent,
+    private val getPendingUploads: Provider<GetPendingUploads>
 ) {
-    operator fun invoke(notificationId: NotificationId.User, events: List<Event.Upload>) =
+    suspend operator fun invoke(notificationId: NotificationId.User, events: List<Event.Upload>) =
         with (events) {
             commonBuilder(notificationId, first())
                 .setContentTitle(title)
-                .setContentIntent(notificationId)
+                .setContentIntent(notificationId, contentRoute(notificationId.channel.userId))
                 .setContentText(text)
                 .setProgress(maxProgress, progress, false)
                 .addAction(notificationId, this)
@@ -71,13 +80,17 @@ class UploadNotificationBuilder @Inject constructor(
         }
 
     private fun NotificationCompat.Builder.setContentIntent(
-        notificationId: NotificationId.User
+        notificationId: NotificationId.User,
+        route: String
     ): NotificationCompat.Builder = setContentIntent(
         contentIntent(
             notificationId = notificationId,
-            uri = "${appContext.deepLinkBaseUrl}/${Screen.Files(notificationId.channel.userId)}".toUri(),
+            uri = "${appContext.deepLinkBaseUrl}/$route".toUri()
         )
     )
+
+    private val List<Event.Upload>.reportsFailedUploads: Boolean get() =
+        uploadingCount == 0 && count(Event.Upload.UploadState.UPLOAD_FAILED) > 0
 
     private val List<Event.Upload>.text: String get() {
         val uploading = uploadingCount
@@ -129,6 +142,19 @@ class UploadNotificationBuilder @Inject constructor(
         uploadingCount.takeIf { it > 0 }?.let {
             ((sumOf { upload -> upload.percentage.value.toDouble() } * 100).toInt())
         } ?: 0
+
+    private suspend fun List<Event.Upload>.contentRoute(userId: UserId): String =
+        if (reportsFailedUploads && hasFailedPendingUploads(userId)) {
+            Screen.PendingUploads(userId)
+        } else {
+            Screen.Files(userId)
+        }
+
+    private suspend fun hasFailedPendingUploads(userId: UserId): Boolean = coRunCatchingException {
+        getPendingUploads.get()(userId).first().any { pendingUpload ->
+            pendingUpload.state is PendingUploadState.Failed || pendingUpload.state is PendingUploadState.Cancelled
+        }
+    }.getOrNull(LogTag.NOTIFICATION, "Cannot read pending uploads") ?: false
 
     private fun NotificationCompat.Builder.addAction(
         notificationId: NotificationId,

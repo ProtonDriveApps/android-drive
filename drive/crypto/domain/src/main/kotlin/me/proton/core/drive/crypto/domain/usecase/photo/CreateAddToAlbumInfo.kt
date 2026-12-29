@@ -24,7 +24,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.DecryptLinkName
 import me.proton.core.drive.crypto.domain.usecase.HmacSha256
 import me.proton.core.drive.crypto.domain.usecase.file.GetContentHash
@@ -65,7 +65,7 @@ class CreateAddToAlbumInfo @Inject constructor(
         photoId: FileId,
         albumId: AlbumId,
         contentDigest: String?,
-    ): Result<AddToAlbumInfo> = coRunCatching {
+    ): Result<AddToAlbumInfo> = coRunCatchingException {
         val album = getLink(albumId).toResult().getOrThrow()
         val albumKey = getNodeKey(album).getOrThrow()
         val photo = getLink(photoId).toResult().getOrThrow()
@@ -106,7 +106,7 @@ class CreateAddToAlbumInfo @Inject constructor(
         albumId: AlbumId,
         contentDigests: Map<FileId, String?>,
     ): Result<List<AddToAlbumInfo>> = withContext(Dispatchers.IO) {
-        coRunCatching {
+        coRunCatchingException {
             val album = getLink(albumId).toResult().getOrThrow()
             val albumKey = getNodeKey(album).getOrThrow()
             val albumHashKey = getNodeHashKey(album, albumKey).getOrThrow()

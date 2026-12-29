@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.flowWithLifecycle
 import androidx.paging.PagingData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -76,7 +77,6 @@ import me.proton.android.drive.ui.viewmodel.PhotosViewModel
 import me.proton.android.drive.ui.viewstate.HomeScaffoldState
 import me.proton.android.drive.ui.viewstate.PhotosAndAlbumsViewState
 import me.proton.android.drive.ui.viewstate.PhotosAndAlbumsViewState.Tab
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.compose.theme.ProtonDimens
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.headlineSmallNorm
@@ -276,8 +276,8 @@ fun PhotosTab(
 
     viewModel.HandleHomeEffect(homeScaffoldState)
 
-    val photos = rememberFlowWithLifecycle(flow = viewModel.photoItems)
-    val listEffect = rememberFlowWithLifecycle(flow = viewModel.listEffect)
+    val photos = remember(viewModel.photoItems, lifecycle) { viewModel.photoItems.flowWithLifecycle(lifecycle) }
+    val listEffect = remember(viewModel.listEffect, lifecycle) { viewModel.listEffect.flowWithLifecycle(lifecycle) }
 
     LaunchedEffect(viewModel, LocalContext.current) {
         viewModel.photosEffect.onEach { effect ->

@@ -42,6 +42,7 @@ fun MultipleFileOrFolderOptions(
     navigateToMove: (selectionId: SelectionId, folderId: FolderId?) -> Unit,
     navigateToAddToAlbumsOptions: (SelectionId) -> Unit,
     navigateToShareMultiplePhotosOptions: (SelectionId) -> Unit,
+    navigateToDeleteFromTrash: (SelectionId) -> Unit,
     dismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -56,6 +57,7 @@ fun MultipleFileOrFolderOptions(
             navigateToMove = navigateToMove,
             navigateToAddToAlbumsOptions = navigateToAddToAlbumsOptions,
             navigateToShareMultiplePhotosOptions = navigateToShareMultiplePhotosOptions,
+            navigateToDeleteFromTrash = navigateToDeleteFromTrash,
             dismiss = dismiss,
         ).flowWithLifecycle(
             lifecycle = lifecycle,

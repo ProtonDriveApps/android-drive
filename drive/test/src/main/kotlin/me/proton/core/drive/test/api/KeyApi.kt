@@ -21,30 +21,10 @@ package me.proton.core.drive.test.api
 import me.proton.core.key.data.api.response.ActivePublicKeysResponse
 import me.proton.core.key.data.api.response.AddressDataResponse
 import me.proton.core.key.data.api.response.PublicAddressKeyResponse
-import me.proton.core.key.data.api.response.PublicAddressKeysResponse
 import me.proton.core.key.domain.entity.key.KeyFlags
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 
-
-fun MockWebServer.getPublicAddressKeys(block: RequestContext.() -> MockResponse) = routing {
-    get("/core/v4/keys", block)
-}
-
-fun MockWebServer.getPublicAddressKeys() = getPublicAddressKeys {
-    jsonResponse {
-        val email = recordedRequest.requestUrl?.queryParameter("Email")
-        PublicAddressKeysResponse(
-            recipientType = 1,
-            keys = listOf(
-                PublicAddressKeyResponse(
-                    flags = 2,
-                    publicKey = "public-key-$email"
-                )
-            )
-        )
-    }
-}
 
 fun MockWebServer.getPublicAddressKeysAll(block: RequestContext.() -> MockResponse) = routing {
     get("/core/v4/keys/all", block)

@@ -20,7 +20,7 @@ package me.proton.core.drive.linknode.domain.usecase
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linknode.domain.entity.NodeContextAncestry
 import me.proton.core.drive.linknode.domain.entity.NodeContextNode
 import me.proton.core.drive.linknode.domain.repository.NodeContextNodeRepository
@@ -31,18 +31,16 @@ import javax.inject.Inject
 class GetNodeContextNode @Inject constructor(
     private val repository: NodeContextNodeRepository,
 ) {
-    suspend operator fun invoke(
-        userId: UserId,
-        nodeUid: NodeUid,
-    ): Result<List<NodeContextNode>> = coRunCatching {
-        repository.getAncestryPaths(userId, nodeUid)
-            .mapNotNull { path ->
-                // A partially cached share yields a path that starts below its root. Drop that path
-                // only: failing the call would answer "no ancestor" for the healthy paths too.
-                runCatching { path.toNodeContextNode() }
-                    .getOrNull(LogTag.DEFAULT, "Dropping incomplete ancestry path")
-            }
-    }
+    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid): Result<List<NodeContextNode>> =
+        coRunCatchingException {
+            repository.getAncestryPaths(userId, nodeUid)
+                .mapNotNull { path ->
+                    // A partially cached share yields a path that starts below its root. Drop that path
+                    // only: failing the call would answer "no ancestor" for the healthy paths too.
+                    runCatching { path.toNodeContextNode() }
+                        .getOrNull(LogTag.DEFAULT, "Dropping incomplete ancestry path")
+                }
+        }
 
     /** Each path arrives root first, so a node's parent is already built when it is created. */
     private fun List<NodeContextAncestry>.toNodeContextNode(): NodeContextNode? {

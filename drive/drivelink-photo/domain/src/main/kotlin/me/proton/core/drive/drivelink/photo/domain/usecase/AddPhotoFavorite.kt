@@ -19,7 +19,7 @@
 package me.proton.core.drive.drivelink.photo.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.photo.CreatePhotoFavoriteInfo
 import me.proton.core.drive.documentsprovider.domain.usecase.GetContentDigest
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
@@ -40,7 +40,7 @@ class AddPhotoFavorite @Inject constructor(
     private val updateEventAction: UpdateEventAction,
 ) {
 
-    suspend operator fun invoke(photo: DriveLink.File) = coRunCatching {
+    suspend operator fun invoke(photo: DriveLink.File) = coRunCatchingException {
         updateEventAction(photo.userId, photo.volumeId) {
             val parentId = photo.parentId
             repository.addFavorite(

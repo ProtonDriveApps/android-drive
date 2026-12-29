@@ -20,7 +20,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 import me.proton.core.crypto.common.pgp.DecryptedText
 import me.proton.core.crypto.common.pgp.VerificationStatus
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.entity.UnlockedKey
 import me.proton.core.drive.cryptobase.domain.exception.VerificationException
@@ -39,7 +39,7 @@ class DecryptAndVerifyText @Inject constructor() {
         verifyKeyRing: PublicKeyRing,
         verificationFailedContext: String = "",
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<DecryptedText> = coRunCatching(coroutineContext) {
+    ): Result<DecryptedText> = coRunCatchingException(coroutineContext) {
         withUnlockedKey(unlockedKey) { key ->
             key.decryptAndVerifyText(text, verifyKeyRing)
         }.also { decryptedText ->

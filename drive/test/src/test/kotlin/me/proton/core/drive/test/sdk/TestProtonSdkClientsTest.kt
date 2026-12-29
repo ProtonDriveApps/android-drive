@@ -29,7 +29,6 @@ import me.proton.drive.sdk.entity.AvailableNameTarget
 import me.proton.drive.sdk.entity.Device
 import me.proton.drive.sdk.entity.DeviceUid
 import me.proton.drive.sdk.entity.FileDownloaderRequest
-import me.proton.drive.sdk.entity.FileThumbnail
 import me.proton.drive.sdk.entity.FileUploaderRequest
 import me.proton.drive.sdk.entity.LegacyNodeUid
 import me.proton.drive.sdk.entity.Node
@@ -39,10 +38,14 @@ import me.proton.drive.sdk.entity.NodeUid
 import me.proton.drive.sdk.entity.ParentNodeUid
 import me.proton.drive.sdk.entity.PhotoNode
 import me.proton.drive.sdk.entity.PhotoTag
+import me.proton.drive.sdk.entity.PhotoDuplicateMatch
+import me.proton.drive.sdk.entity.PhotoDuplicateMatchType
+import me.proton.drive.sdk.entity.PhotoDuplicateQuery
 import me.proton.drive.sdk.entity.PhotoTagsUpdate
 import me.proton.drive.sdk.entity.PhotosDownloaderRequest
 import me.proton.drive.sdk.entity.PhotosUploaderRequest
 import me.proton.drive.sdk.entity.RecentlyAccessedReportItem
+import me.proton.drive.sdk.entity.RevisionThumbnail
 import me.proton.drive.sdk.entity.RevisionUid
 import me.proton.drive.sdk.entity.ThumbnailType
 import org.junit.Assert.assertArrayEquals
@@ -136,14 +139,19 @@ class TestProtonSdkClientsTest {
     @Test
     fun `enumerateThumbnails emits a result per requested uid and records the request`() = runTest {
         val bytes = byteArrayOf(1, 2, 3)
-        client.thumbnails[FILE_UID to ThumbnailType.THUMBNAIL] = bytes
+        client.thumbnails[REVISION_UID to ThumbnailType.THUMBNAIL] = bytes
 
-        val thumbnails = client.enumerateThumbnails(listOf(FILE_UID, UNKNOWN_UID), ThumbnailType.THUMBNAIL).toList()
+        val thumbnails = client
+            .enumerateThumbnails(listOf(REVISION_UID, UNKNOWN_REVISION_UID), ThumbnailType.THUMBNAIL)
+            .toList()
 
-        assertEquals(listOf(FILE_UID, UNKNOWN_UID), thumbnails.map(FileThumbnail::uid))
+        assertEquals(listOf(REVISION_UID, UNKNOWN_REVISION_UID), thumbnails.map(RevisionThumbnail::uid))
         assertArrayEquals(bytes, thumbnails[0].result.getOrThrow())
         assertTrue(thumbnails[1].result.isFailure)
-        assertEquals(listOf(listOf(FILE_UID, UNKNOWN_UID) to ThumbnailType.THUMBNAIL), client.thumbnailRequests)
+        assertEquals(
+            listOf(listOf(REVISION_UID, UNKNOWN_REVISION_UID) to ThumbnailType.THUMBNAIL),
+            client.thumbnailRequests
+        )
     }
 
     @Test
@@ -204,7 +212,6 @@ class TestProtonSdkClientsTest {
     @Test
     fun `nodes are found by uid value whatever the uid type, as the SDK does`() = runTest {
         client.nodes[TARGET_UID] = folderNode(uid = TARGET_UID)
-        client.thumbnails[FILE_UID to ThumbnailType.THUMBNAIL] = byteArrayOf(1)
 
         client.moveNodes(listOf(NodeMoveItem(FILE_UID, PARENT_UID, "file.txt", "moved.txt")), TARGET_UID).toList()
         val parentUid = requireNotNull(client.nodes.getValue(FILE_UID).parentUid)
@@ -215,8 +222,6 @@ class TestProtonSdkClientsTest {
             listOf(NodeResultPair.Success(parentUid)),
             client.trashNodes(listOf(parentUid)).toList()
         )
-        val thumbnails = client.enumerateThumbnails(listOf(ParentNodeUid(FILE_UID.value)), ThumbnailType.THUMBNAIL)
-        assertTrue(thumbnails.toList().single().result.isSuccess)
     }
 
     @Test
@@ -301,7 +306,7 @@ class TestProtonSdkClientsTest {
             nodes[FILE_UID] = fileNode(uid = FILE_UID)
             trashTime = TRASH_TIME
             recordEveryCall()
-            thumbnails[FILE_UID to ThumbnailType.THUMBNAIL] = byteArrayOf(1)
+            thumbnails[REVISION_UID to ThumbnailType.THUMBNAIL] = byteArrayOf(1)
             availableNames["a.txt"] = "a (1).txt"
             newFolderUids["chosen"] = TARGET_UID
             devices[DEVICE_UID] = device(uid = DEVICE_UID)
@@ -340,9 +345,13 @@ class TestProtonSdkClientsTest {
             updatePhotos(listOf(PhotoTagsUpdate(PHOTO_UID, tagsToAdd = listOf(PhotoTag.Favorite)))).toList()
             downloader(PhotosDownloaderRequest(PHOTO_UID))
             uploader(PHOTOS_UPLOADER_REQUEST)
-            thumbnails[PHOTO_UID to ThumbnailType.THUMBNAIL] = byteArrayOf(1)
+            thumbnails[PHOTO_REVISION_UID to ThumbnailType.THUMBNAIL] = byteArrayOf(1)
             nextDownloaders += DOWNLOADER
             nextUploaders += UPLOADER
+            photoDuplicates["photo.jpg"] = listOf(PhotoDuplicateMatch.Removed(null))
+            findPhotoDuplicates(listOf(PhotoDuplicateQuery("0", "photo.jpg")), setOf(PhotoDuplicateMatchType.Removed)) {
+                byteArrayOf()
+            }.toList()
         }
         val into = TestProtonPhotosClient()
 
@@ -354,6 +363,7 @@ class TestProtonSdkClientsTest {
         assertEquals(TRASH_TIME, copied.trashTime)
         assertEquals(listOf(DOWNLOADER), copied.nextDownloaders)
         assertEquals(listOf(UPLOADER), copied.nextUploaders)
+        assertEquals(source.photoDuplicates, copied.photoDuplicates)
         assertCopiedInput(TestProtonPhotosClient::class.java, source, copied)
         assertRecordedEmpty(TestProtonPhotosClient::class.java, copied)
     }
@@ -460,7 +470,7 @@ class TestProtonSdkClientsTest {
     }
 
     private suspend fun TestProtonDriveClient.recordEveryCall() {
-        enumerateThumbnails(listOf(FILE_UID), ThumbnailType.THUMBNAIL).toList()
+        enumerateThumbnails(listOf(REVISION_UID), ThumbnailType.THUMBNAIL).toList()
         leaveSharedNode(FILE_UID)
         reportRecentlyAccessed(listOf(RecentlyAccessedReportItem(FILE_UID, Instant.EPOCH)))
         emptyTrash()
@@ -505,7 +515,7 @@ class TestProtonSdkClientsTest {
             .toList()
         assertTrue(recorded.isNotEmpty())
         recorded.forEach { (declaring, name) ->
-            val value = declaring.getDeclaredField(name).apply { isAccessible = true }.get(client)
+            val value: Any? = declaring.getDeclaredField(name).apply { isAccessible = true }.get(client)
             val empty = when (value) {
                 is Collection<*> -> value.isEmpty()
                 is Int -> value == 0
@@ -551,9 +561,11 @@ class TestProtonSdkClientsTest {
                 )
             ),
             TestProtonPhotosClient::class.java to Fields(
-                copied = setOf("nextDownloaders", "nextUploaders"),
+                copied = setOf("nextDownloaders", "nextUploaders", "photoDuplicates"),
                 recorded = setOf(
                     "photoUpdates",
+                    "photoDuplicateRequests",
+                    "generatedSha1s",
                     "downloaderRequests",
                     "createdDownloaders",
                     "uploaderRequests",
@@ -563,6 +575,7 @@ class TestProtonSdkClientsTest {
         )
         val DEVICE_UID = DeviceUid("device-id")
         val REVISION_UID = RevisionUid("volume-id~file-id~revision-file-id")
+        val UNKNOWN_REVISION_UID = RevisionUid("volume-id~unknown-id~revision-unknown-id")
         val DOWNLOADER = TestDownloader()
         val UPLOADER = TestUploader()
         val FILE_UPLOADER_REQUEST = FileUploaderRequest(
@@ -583,6 +596,7 @@ class TestProtonSdkClientsTest {
         )
         val FILE_UID = NodeUid("volume-id~file-id")
         val PHOTO_UID = photoNode().uid
+        val PHOTO_REVISION_UID = RevisionUid("${PHOTO_UID.value}~revision-photo-id")
         val PARENT_UID = NodeUid("volume-id~parent-id")
         val TARGET_UID = NodeUid("volume-id~target-id")
         val UNKNOWN_UID = NodeUid("volume-id~unknown-id")

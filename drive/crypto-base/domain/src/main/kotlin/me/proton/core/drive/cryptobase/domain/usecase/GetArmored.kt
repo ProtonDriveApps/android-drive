@@ -21,7 +21,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.pgp.Armored
 import me.proton.core.crypto.common.pgp.Unarmored
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -32,7 +32,7 @@ class GetArmored @Inject constructor(
     suspend operator fun invoke(
         data: Unarmored,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<Armored> = coRunCatching(coroutineContext) {
+    ): Result<Armored> = coRunCatchingException(coroutineContext) {
         cryptoContext.pgpCrypto.getArmored(data)
     }
 }

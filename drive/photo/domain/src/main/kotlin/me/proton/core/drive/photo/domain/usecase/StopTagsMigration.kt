@@ -21,7 +21,7 @@ package me.proton.core.drive.photo.domain.usecase
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.log.LogTag.PHOTO
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.photo.domain.manager.PhotoTagWorkManager
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import me.proton.core.util.kotlin.CoreLogger
@@ -31,7 +31,7 @@ class StopTagsMigration @Inject constructor(
     private val removeAllTagsMigrationFile: RemoveAllTagsMigrationFile,
     private val workManager: PhotoTagWorkManager,
 ) {
-    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatchingException {
         CoreLogger.i(PHOTO, "Stopping tags migration for volume: ${volumeId.id.logId()}")
         removeAllTagsMigrationFile(userId, volumeId).getOrThrow()
         workManager.cancel(userId, volumeId)

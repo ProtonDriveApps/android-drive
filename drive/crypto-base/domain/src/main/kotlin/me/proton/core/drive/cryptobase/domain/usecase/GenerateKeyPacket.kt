@@ -19,7 +19,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.pgp.KeyPacket
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.key.domain.encryptSessionKey
 import me.proton.core.key.domain.entity.keyholder.KeyHolder
@@ -34,7 +34,7 @@ class GenerateKeyPacket @Inject constructor(
     suspend operator fun invoke(
         encryptKey: KeyHolder,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<KeyPacket> = coRunCatching(coroutineContext) {
+    ): Result<KeyPacket> = coRunCatchingException(coroutineContext) {
         encryptKey.useKeys(cryptoContext) {
             encryptSessionKey(
                 generateNewSessionKey()

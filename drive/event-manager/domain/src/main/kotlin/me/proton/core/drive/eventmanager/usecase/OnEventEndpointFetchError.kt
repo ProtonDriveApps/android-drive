@@ -23,7 +23,7 @@ import me.proton.core.drive.base.domain.api.ProtonApiCode.INVALID_REQUIREMENTS
 import me.proton.core.drive.base.domain.api.ProtonApiCode.NOT_ALLOWED
 import me.proton.core.drive.base.domain.api.ProtonApiCode.NOT_EXISTS
 import me.proton.core.drive.base.domain.extension.hasThrowableOrCauseProtonErrorCode
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import javax.inject.Inject
 
@@ -36,7 +36,7 @@ class OnEventEndpointFetchError @Inject constructor(
         volumeId: VolumeId,
         error: Throwable,
         stopEventLoop: suspend () -> Unit,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         when {
             error.hasThrowableOrCauseProtonErrorCode(INVALID_REQUIREMENTS) ||
             error.hasThrowableOrCauseProtonErrorCode(NOT_EXISTS) -> {

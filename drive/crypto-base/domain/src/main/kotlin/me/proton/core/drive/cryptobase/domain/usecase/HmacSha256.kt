@@ -19,7 +19,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.pgp.hmacSha256
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.key.domain.decryptAndVerifyHashKey
 import me.proton.core.key.domain.entity.keyholder.KeyHolder
@@ -37,7 +37,7 @@ class HmacSha256 @Inject constructor(
         encryptedHashKey: String,
         input: String,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ) = coRunCatching(coroutineContext) {
+    ) = coRunCatchingException(coroutineContext) {
         decryptKey.useKeysAs(cryptoContext) { nodeKey ->
             nodeKey.decryptAndVerifyHashKey(
                 hashKey = encryptedHashKey,

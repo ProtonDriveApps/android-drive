@@ -21,7 +21,7 @@ package me.proton.core.drive.photo.domain.usecase
 import kotlinx.coroutines.flow.toList
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.provider.ProtonPhotosClientProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.link.domain.entity.PhotoTag
 import me.proton.core.drive.link.domain.extension.toSdkPhotoTag
@@ -38,7 +38,7 @@ class AddPhotoTagSdk @Inject constructor(
         userId: UserId,
         nodeUid: NodeUid,
         tags: Set<PhotoTag>,
-    ): Result<List<NodeResultPair>> = coRunCatching {
+    ): Result<List<NodeResultPair>> = coRunCatchingException {
         updateEventAction(userId, nodeUid) {
             protonPhotosClientProvider.getOrCreate(userId).getOrThrow()
                 .updatePhotos(

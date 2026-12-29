@@ -120,8 +120,8 @@ object PiiScrubber {
     private val ERROR_KEY = Regex("""(?i)\berror=""")
 
     /**
-     * Absolute paths and content URIs that embed user filenames (customer
-     * content). Internal app paths under `/data/data` are left alone.
+     * Absolute paths, file and content URIs that embed user filenames (customer
+     * content), app-private ones included (see [APP_PRIVATE_PATH]).
      */
     private val CONTENT_URI = Regex("""content://[^\s"')]+""")
 
@@ -130,7 +130,42 @@ object PiiScrubber {
 
     /** Document id, also mid-uri in a `/document/<id>/children` query. */
     private val DOCUMENT_SEGMENT = Regex("""/document/[^/\s"')]+""")
-    private val STORAGE_PATH = Regex("""/(?:storage/emulated/\d+|sdcard|mnt/sdcard)/[^\s"')]+""")
+    private const val STORAGE_HEAD = """/(?:storage/emulated/\d+|sdcard|mnt/sdcard)/"""
+
+    /** An app's data directory (e.g. a scan in `cache/`); the package and app directory are kept. */
+    private const val APP_PRIVATE_HEAD = """/data/(?:user(?:_de)?/\d+|data)/[^/\s"]++/[^/\s"]++/"""
+
+    /** File name, spaced folders included; ends at an error suffix, a scrubbed path, a URI, a closing quote or EOL. */
+    private const val FILE_NAME =
+        """((?:[^\s":]++|"(?![,}\]\r\n]|$)|:(?! open failed:| The destination file already exists)""" +
+            """|\h++(?!->\h++/|$STORAGE_HEAD|$APP_PRIVATE_HEAD""" +
+            """|[a-z]++://|\((?:No such file or directory|Permission denied)\)))*+)"""
+
+    private const val HEX4 = """[0-9a-f][0-9a-f][0-9a-f][0-9a-f]"""
+    private const val PENDING_ID = """$HEX4$HEX4-$HEX4-$HEX4-$HEX4-$HEX4$HEX4$HEX4"""
+    private const val PENDING_FOLDER = """/pending/$PENDING_ID/"""
+    private const val PENDING_NAME_PUNCTUATION = """[:,;.\]]?"""
+    private const val PENDING_NAME_END = """$PENDING_NAME_PUNCTUATION(?:[/\s"')]|$)"""
+
+    private const val APP_PRIVATE_DIRECTORY = """($APP_PRIVATE_HEAD(?:[^/\s"')]++/)*+)"""
+    private const val APP_PRIVATE_NAME_PART =
+        """[^\s":]++|"(?!,"[A-Za-z_]++":|[}\]\r\n]|$)|:(?! open failed:| The destination file already exists)""" +
+            """|\h++(?!->\h++/|$STORAGE_HEAD|$APP_PRIVATE_HEAD""" +
+            """|[a-z]++://|\((?:No such file or directory|Permission denied)\))"""
+
+    private val STORAGE_PATH = pathWithFileName(STORAGE_HEAD)
+    private val FILE_URI =
+        Regex("""(file://(?!$STORAGE_HEAD|$APP_PRIVATE_HEAD)(?:[^\s"/]*+/)*+)([^\s"]*+)""")
+    private val APP_PRIVATE_PATH =
+        Regex("""(?:(?<!")|(?<=":"))$APP_PRIVATE_DIRECTORY((?:$APP_PRIVATE_NAME_PART)*+)""")
+    private val QUOTED_APP_PRIVATE_PATH = Regex(
+        """(?<=")(?<!":")$APP_PRIVATE_DIRECTORY((?:[^\r\n]*(?=(?<!\\)"))?(?:$APP_PRIVATE_NAME_PART)*+)"""
+    )
+    private val PENDING_FILE_NAME =
+        Regex("""($PENDING_FOLDER)(?!(?:\.incoming)?$PENDING_NAME_END)[^/\s"')]+?(?=$PENDING_NAME_END)""")
+    private val INCOMING_FILE_NAME = Regex("""\.incoming$PENDING_NAME_PUNCTUATION""")
+    private val PENDING_ID_FILE_NAME = Regex("""$PENDING_ID$PENDING_NAME_PUNCTUATION""")
+    private val PENDING_FOLDER_AT_END = Regex("""$PENDING_FOLDER$""")
 
     private val WRAPPED_SECRET =
         Regex("""\b((?:SessionId|ProtonPaymentToken|GooglePurchaseToken)\((?:id|value)=)[^)\s,]++""")
@@ -173,7 +208,10 @@ object PiiScrubber {
     }
 
     /** Redact PII / secrets from a free-text string. Safe to call on any log line. */
-    fun scrubText(text: String): String =
+    fun scrubText(text: String): String = runCatching { scrubPatterns(text) }.getOrElse { REDACTED }
+
+    // Fails closed if a pattern throws (a JVM StackOverflowError); an ICU overflow on Android is a silent no-match.
+    private fun scrubPatterns(text: String): String =
         text
             .replace(SENSITIVE_HEADER) { "${it.groupValues[1]}${it.groupValues[2]}$REDACTED" }
             .replace(JWT, REDACTED)
@@ -190,7 +228,11 @@ object PiiScrubber {
             .replace(LABEL_PATH_FIELD) { "${it.groupValues[1]}${it.groupValues[2]}$REDACTED${it.groupValues[2]}" }
             .replace(EMAIL) { redactEmail(it.value) }
             .replace(CONTENT_URI) { redactContentUri(it.value) }
-            .replace(STORAGE_PATH) { redactFilename(it.value) }
+            .replace(STORAGE_PATH, ::redactPathFileName)
+            .replace(FILE_URI, ::redactPathFileName)
+            .replace(APP_PRIVATE_PATH, ::redactAppPrivateFileName)
+            .replace(QUOTED_APP_PRIVATE_PATH, ::redactAppPrivateFileName)
+            .replace(PENDING_FILE_NAME) { "${it.groupValues[1]}$REDACTED" }
 
     /** Proton account email vs external contact email — different token, no value kept. */
     private fun redactEmail(email: String): String {
@@ -204,6 +246,22 @@ object PiiScrubber {
         redactFilename(uri)
             .replace(TREE_SEGMENT, "/tree/$REDACTED")
             .replace(DOCUMENT_SEGMENT, "/document/$REDACTED")
+
+    /** Groups a path into its directories, without whitespace, quotes or parentheses, and its file name. */
+    private fun pathWithFileName(head: String) =
+        Regex("""($head(?:[^/\s"')]++/)*+)$FILE_NAME""")
+
+    private fun redactPathFileName(match: MatchResult): String {
+        val (directory, fileName) = match.destructured
+        return if (fileName.isEmpty()) directory else directory + REDACTED
+    }
+
+    private fun redactAppPrivateFileName(match: MatchResult): String {
+        val (directory, fileName) = match.destructured
+        val isLeftAsIs = INCOMING_FILE_NAME.matches(fileName) && PENDING_FOLDER_AT_END.containsMatchIn(directory) ||
+            PENDING_ID_FILE_NAME.matches(fileName) && directory.endsWith("/pending/")
+        return if (isLeftAsIs) match.value else redactPathFileName(match)
+    }
 
     /** Keep the directory (useful for debugging), redact only the filename (customer content). */
     private fun redactFilename(path: String): String {

@@ -24,7 +24,7 @@ import me.proton.core.drive.base.domain.extension.isOlderThen
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.repository.BaseRepository
 import me.proton.core.drive.base.domain.usecase.FetchOrganization.Companion.ORGANIZATION_URL
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.user.domain.extension.hasSubscription
 import me.proton.core.user.domain.repository.UserRepository
 import me.proton.core.usersettings.domain.entity.Organization
@@ -40,21 +40,21 @@ class HasBusinessPlan @Inject constructor(
     private val fetchOrganization: FetchOrganization,
     private val configurationProvider: ConfigurationProvider,
 ) {
-    suspend operator fun invoke(userId: UserId): Result<Boolean> = coRunCatching {
+    suspend operator fun invoke(userId: UserId): Result<Boolean> = coRunCatchingException {
         if (userRepository.getUser(userId).hasSubscription().not()) {
             // Free user
-            return@coRunCatching false
+            return@coRunCatchingException false
         }
         getOrganization(userId)?.hasBusinessPlan ?: false
     }
 
-    suspend fun refreshIfStale(userId: UserId) = coRunCatching {
+    suspend fun refreshIfStale(userId: UserId) = coRunCatchingException {
         if (shouldRefreshCache(userId)) {
             fetchOrganization(userId).getOrThrow()
         }
     }
 
-    private suspend fun getOrganization(userId: UserId): Organization? = coRunCatching {
+    private suspend fun getOrganization(userId: UserId): Organization? = coRunCatchingException {
         organizationRepository.getOrganization(userId, false)
     }.getOrNull() ?: fetchOrganizationIfItWasNeverFetched(userId)
 

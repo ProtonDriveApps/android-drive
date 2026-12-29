@@ -26,6 +26,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,33 +36,35 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.proton.android.drive.extension.getDefaultMessage
-import me.proton.android.drive.extension.log
 import me.proton.android.drive.ui.handler.FolderCreatedHandler
 import me.proton.android.drive.ui.handler.FolderCreatedHandlerDelegate
 import me.proton.android.drive.ui.navigation.UploadParameters
+import me.proton.android.drive.ui.navigation.UriWithFileName
 import me.proton.android.drive.ui.viewevent.UploadToViewEvent
 import me.proton.android.drive.ui.viewstate.UploadToViewState
 import me.proton.android.drive.usecase.ValidateExternalUri
 import me.proton.core.domain.arch.mapSuccessValueOrNull
 import me.proton.core.drive.base.domain.log.LogTag.VIEW_MODEL
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.usecase.CreateUuid
 import me.proton.core.drive.base.presentation.entity.ObscuredTouch
 import me.proton.core.drive.drivelink.crypto.domain.usecase.GetDecryptedDriveLink
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.extension.isNameEncrypted
 import me.proton.core.drive.drivelink.list.domain.usecase.GetPagedDriveLinksList
 import me.proton.core.drive.drivelink.upload.domain.entity.Notifications
-import me.proton.core.drive.drivelink.upload.domain.usecase.UploadFiles
 import me.proton.core.drive.link.domain.entity.FolderId
-import me.proton.core.drive.linkupload.domain.entity.UploadFileDescription
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
+import me.proton.core.drive.pending.upload.domain.entity.PendingUpload
+import me.proton.core.drive.pending.upload.domain.exception.MissingPendingUploadsException
+import me.proton.core.drive.pending.upload.domain.usecase.AddPendingFileFromUri
+import me.proton.core.drive.pending.upload.domain.usecase.DeletePendingUploads
+import me.proton.core.drive.pending.upload.domain.usecase.UploadPendingFiles
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.sorting.domain.entity.Sorting
 import me.proton.core.drive.upload.domain.exception.NotEnoughSpaceException
-import me.proton.core.drive.upload.domain.provider.FileProvider
-import me.proton.core.drive.upload.domain.usecase.CopyUriToCacheTempFolder
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
@@ -71,10 +75,11 @@ import me.proton.core.presentation.R as CorePresentation
 @HiltViewModel
 class UploadToViewModel @Inject constructor(
     @ApplicationContext appContext: Context,
-    savedStateHandle: SavedStateHandle,
-    private val copyUriToCacheTempFolder: CopyUriToCacheTempFolder,
-    private val uploadFiles: UploadFiles,
-    private val fileProvider: FileProvider,
+    private val savedStateHandle: SavedStateHandle,
+    private val addPendingFileFromUri: AddPendingFileFromUri,
+    private val uploadPendingFiles: UploadPendingFiles,
+    private val deletePendingUploads: DeletePendingUploads,
+    private val createUuid: CreateUuid,
     getDriveLink: GetDecryptedDriveLink,
     getPagedDriveLinks: GetPagedDriveLinksList,
     configurationProvider: ConfigurationProvider,
@@ -85,6 +90,14 @@ class UploadToViewModel @Inject constructor(
 
     val folderCreatedFlow: Flow<FolderId> = folderCreatedHandlerDelegate.folderCreatedFlow
     private var obscuredUploadMessageJob: Job? = null
+    private var uploadJob: Job? = null
+    private val pendingUploadIds: MutableMap<Int, String> = savedStateHandle.get<Array<String?>>(PENDING_UPLOAD_IDS)
+        .orEmpty()
+        .withIndex()
+        .mapNotNull { (index, id) -> id?.let { index to id } }
+        .toMap(mutableMapOf())
+    private val createdUploadIds = mutableSetOf<String>()
+    private val startedUploadIds = mutableSetOf<String>()
 
     fun consumeFolderCreated() = folderCreatedHandlerDelegate.consume()
     private val parentShareId: ShareId? = savedStateHandle.get<String?>(PARENT_SHARE_ID)?.let { id ->
@@ -166,49 +179,140 @@ class UploadToViewModel @Inject constructor(
         override val onRenderThumbnail: (DriveLink) -> Unit = {}
     }
 
-    private fun upload(navigateToStorageFull: () -> Unit, exitApp: () -> Unit) = viewModelScope.launch {
-        (parentLink.value as? DriveLink.Folder)?.let { folder ->
-            val copiedUris = mutableListOf<String>()
-            coRunCatching {
-                val job = launch {
-                    delay(1.seconds)
-                    showInfo(I18N.string.files_upload_preparing)
-                }
-                uploadParameters?.uris?.map { uriWithFileName ->
-                    copyUriToCacheTempFolder(
-                        userId,
-                        uriWithFileName.uri,
-                        uriWithFileName.fileName,
-                    ).getOrThrow().toString().also { uriString ->
-                        copiedUris.add(uriString)
-                    }
-                }?.let { localUris ->
-                    job.cancel()
-                    uploadFiles(
-                        folder = folder,
-                        uploadFileDescriptions = localUris.map { uri -> UploadFileDescription(uri) },
-                        shouldDeleteSource = true,
-                        notifications = Notifications.TurnedOnExceptPreparingUpload,
-                        priority = UploadFileLink.USER_PRIORITY,
-                    ).getOrThrow()
-                    delay(2.seconds)
-                    exitApp()
-                }
-            }.onFailure { error ->
-                error.log(VIEW_MODEL, "Failed to upload ${copiedUris.size} files")
-                cleanupOnFailure(copiedUris)
-                when (error) {
-                    is NotEnoughSpaceException -> navigateToStorageFull()
-                    is FileAlreadyExistsException -> showError(
-                        I18N.string.in_app_notification_importing_file_already_exists
-                    )
-                    else -> with (error) {
-                        showError(getDefaultMessage(appContext, configurationProvider.useExceptionMessage))
-                    }
-                }
+    private fun upload(navigateToStorageFull: () -> Unit, exitApp: () -> Unit) {
+        if (uploadJob?.isActive == true) return
+        uploadJob = viewModelScope.launch {
+            val folder = parentLink.value as? DriveLink.Folder ?: return@launch
+            val uris = uploadParameters?.uris ?: return@launch
+            try {
+                addAndUpload(folder, uris, navigateToStorageFull, exitApp)
+            } finally {
+                withContext(NonCancellable) { deleteUnstartedPendingFiles() }
             }
         }
     }
+
+    private suspend fun addAndUpload(
+        folder: DriveLink.Folder,
+        uris: List<UriWithFileName>,
+        navigateToStorageFull: () -> Unit,
+        exitApp: () -> Unit,
+        copyMissingFilesAgain: Boolean = true
+    ) {
+        coroutineScope {
+            val preparing = launch {
+                delay(1.seconds)
+                showInfo(I18N.string.files_upload_preparing)
+            }
+            val failures = addPendingFiles(folder, uris)
+            preparing.cancel()
+            val ids = uris.indices.mapNotNull { index -> pendingUploadIds[index] }
+            if (ids.isEmpty() && failures.isNotEmpty()) {
+                showUploadFailures(failures)
+                return@coroutineScope
+            }
+            startedUploadIds += ids
+            uploadPendingFiles(
+                folder = folder,
+                ids = ids,
+                notifications = Notifications.TurnedOnExceptPreparingUpload,
+                priority = UploadFileLink.USER_PRIORITY
+            ).onSuccess {
+                pendingUploadIds.clear()
+                createdUploadIds.clear()
+                startedUploadIds.clear()
+                savePendingUploadIds()
+                showUploadFailures(failures)
+                delay(2.seconds)
+                exitApp()
+            }.onFailure { error ->
+                CoreLogger.w(VIEW_MODEL, "Failed to upload ${ids.size} pending files: ${error.javaClass.simpleName}")
+                if (error is MissingPendingUploadsException) {
+                    forgetPendingUploadIds(error.ids)
+                    if (copyMissingFilesAgain) {
+                        return@coroutineScope addAndUpload(
+                            folder = folder,
+                            uris = uris,
+                            navigateToStorageFull = navigateToStorageFull,
+                            exitApp = exitApp,
+                            copyMissingFilesAgain = false
+                        )
+                    }
+                }
+                when (error) {
+                    is NotEnoughSpaceException -> navigateToStorageFull()
+                    else -> showError(error.getDefaultMessage(appContext, configurationProvider.useExceptionMessage))
+                }
+                showUploadFailures(failures)
+            }
+        }
+    }
+
+    private suspend fun addPendingFiles(
+        folder: DriveLink.Folder,
+        uris: List<UriWithFileName>
+    ): List<Pair<UriWithFileName, Throwable>> = uris.mapIndexedNotNull { index, uriWithFileName ->
+        if (index in pendingUploadIds) return@mapIndexedNotNull null
+        val id = createUuid().toString()
+        createdUploadIds += id
+        addPendingFileFromUri(
+            userId = userId,
+            uriString = uriWithFileName.uri,
+            name = uriWithFileName.fileName,
+            origin = PendingUpload.Origin.SHARE,
+            destination = folder.id,
+            id = id
+        ).fold(
+            onSuccess = {
+                pendingUploadIds[index] = id
+                savePendingUploadIds()
+                null
+            },
+            onFailure = { error ->
+                CoreLogger.w(VIEW_MODEL, "Failed to add a shared file: ${error.javaClass.simpleName}")
+                createdUploadIds -= id
+                uriWithFileName to error
+            }
+        )
+    }
+
+    private fun forgetPendingUploadIds(ids: Set<String>) {
+        pendingUploadIds.values.removeAll(ids)
+        createdUploadIds -= ids
+        startedUploadIds -= ids
+        savePendingUploadIds()
+    }
+
+    private suspend fun deleteUnstartedPendingFiles() {
+        val unstartedIds = createdUploadIds - startedUploadIds
+        if (unstartedIds.isEmpty()) return
+        createdUploadIds -= unstartedIds
+        pendingUploadIds.values.removeAll(unstartedIds)
+        savePendingUploadIds()
+        deletePendingUploads(userId, unstartedIds).onFailure { error ->
+            CoreLogger.w(
+                VIEW_MODEL,
+                "Failed to delete ${unstartedIds.size} pending files: ${error.javaClass.simpleName}"
+            )
+        }
+    }
+
+    private fun savePendingUploadIds() {
+        savedStateHandle[PENDING_UPLOAD_IDS] = Array(uploadParameters?.uris?.size ?: 0) { index ->
+            pendingUploadIds[index]
+        }
+    }
+
+    private suspend fun showUploadFailures(failures: List<Pair<UriWithFileName, Throwable>>) =
+        failures.forEach { (uriWithFileName, error) ->
+            showError(
+                appContext.getString(
+                    I18N.string.files_upload_failure_with_description,
+                    uriWithFileName.fileName,
+                    error.getDefaultMessage(appContext, configurationProvider.useExceptionMessage)
+                )
+            )
+        }
 
     private fun onUploadObscured(obscuredTouch: ObscuredTouch) {
         if (obscuredUploadMessageJob?.isActive == true) return
@@ -226,14 +330,11 @@ class UploadToViewModel @Inject constructor(
         }
     }
 
-    private fun cleanupOnFailure(localUris: List<String>) = localUris.forEach { uriString ->
-        fileProvider.getFile(uriString).delete()
-    }
-
     companion object {
         const val URIS = "uris"
         const val PARENT_SHARE_ID = "parentShareId"
         const val PARENT_ID = "parentId"
+        const val PENDING_UPLOAD_IDS = "pendingUploadIds"
         // Same as SnackbarDuration.Short
         val OBSCURED_UPLOAD_MESSAGE_DURATION = 4.seconds
     }

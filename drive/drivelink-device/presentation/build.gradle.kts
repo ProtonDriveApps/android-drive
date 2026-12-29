@@ -28,6 +28,7 @@ driveModule(
     compose = true,
     i18n = true,
     showkase = true,
+    socialTest = true,
 ) {
     api(project(":drive:base:presentation"))
     api(project(":drive:drivelink-device:domain"))
@@ -35,4 +36,6 @@ driveModule(
     api(project(":drive:files:presentation"))
     api(libs.core.presentation.compose)
     implementation(project(":drive:base:data"))
+
+    testImplementation(project(":drive:device:data"))
 }

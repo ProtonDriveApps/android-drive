@@ -231,6 +231,24 @@ class BackupFileRepositoryImpl @Inject constructor(
         )
     }
 
+    override suspend fun markAs(
+        folderId: FolderId,
+        uriStrings: List<String>,
+        backupFileState: BackupFileState,
+    ) {
+        db.inTransaction {
+            uriStrings.chunked(MAX_VARIABLE_NUMBER).forEach { chunk ->
+                db.backupFileDao.updateState(
+                    userId = folderId.userId,
+                    shareId = folderId.shareId.id,
+                    folderId = folderId.id,
+                    uriStrings = chunk,
+                    state = backupFileState,
+                )
+            }
+        }
+    }
+
     override suspend fun markAsFailed(folderId: FolderId, uriString: String) {
         db.inTransaction {
             db.backupFileDao.updateState(

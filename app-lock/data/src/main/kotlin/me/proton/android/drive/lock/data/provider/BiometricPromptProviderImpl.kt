@@ -40,7 +40,7 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import me.proton.android.drive.lock.domain.exception.LockException
 import me.proton.android.drive.lock.domain.lock.LockState
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -108,7 +108,7 @@ class BiometricPromptProviderImpl @Inject constructor(
         title: String,
         subtitle: String,
         cryptoObject: CryptoObject?
-    ): Result<BiometricPrompt.AuthenticationResult> = coRunCatching {
+    ): Result<BiometricPrompt.AuthenticationResult> = coRunCatchingException {
         val activity = requireNotNull(activities.flush().firstResumedOrNull()) { "activity is required" }
         cryptoObject?.let {
             buildBiometricPrompt(activity).authenticate(biometricPromptInfo(title, subtitle), cryptoObject)

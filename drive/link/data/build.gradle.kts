@@ -34,8 +34,6 @@ driveModule(
     api(project(":drive:link:domain"))
     implementation(project(":drive:share:data"))
     implementation(libs.retrofit)
-    androidTestImplementation(project(":drive:db"))
-    add("kspAndroidTest", libs.androidx.room.compiler)
     testImplementation(project(":drive:db-test"))
     testImplementation(project(":drive:db"))
 }

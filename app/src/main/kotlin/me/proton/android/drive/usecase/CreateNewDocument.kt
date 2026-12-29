@@ -20,7 +20,7 @@ package me.proton.android.drive.usecase
 
 import androidx.datastore.preferences.core.edit
 import me.proton.core.drive.base.data.datastore.GetUserDataStore
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.document.base.domain.entity.DocumentType
 import me.proton.core.drive.document.create.domain.usecase.CreateNewDocument
 import me.proton.core.drive.document.create.presentation.usecase.NewDocumentName
@@ -37,7 +37,7 @@ class CreateNewDocument @Inject constructor(
         parentFolderId: FolderId,
         name: String,
         documentType: DocumentType,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         createNewDocument(
             parentFolderId = parentFolderId,
             name = name,
@@ -54,7 +54,7 @@ class CreateNewDocument @Inject constructor(
     suspend operator fun invoke(
         parentFolderId: FolderId,
         documentType: DocumentType,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         invoke(
             parentFolderId = parentFolderId,
             name = newDocumentName(),

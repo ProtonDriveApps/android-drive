@@ -19,7 +19,7 @@
 package me.proton.android.drive.usecase
 
 import me.proton.core.drive.base.domain.entity.TimestampS
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.drive.android.settings.domain.UiSettingsRepository
 import me.proton.drive.android.settings.domain.entity.WhatsNewKey
 import javax.inject.Inject
@@ -27,10 +27,8 @@ import javax.inject.Inject
 class MarkWhatsNewAsShown @Inject constructor(
     private val uiSettingsRepository: UiSettingsRepository,
 ) {
-    suspend operator fun invoke(
-        key: WhatsNewKey,
-        timestamp: TimestampS = TimestampS()
-    ): Result<Unit> = coRunCatching {
-        uiSettingsRepository.updateWhatsNewShown(key, timestamp)
-    }
+    suspend operator fun invoke(key: WhatsNewKey, timestamp: TimestampS = TimestampS()): Result<Unit> =
+        coRunCatchingException {
+            uiSettingsRepository.updateWhatsNewShown(key, timestamp)
+        }
 }

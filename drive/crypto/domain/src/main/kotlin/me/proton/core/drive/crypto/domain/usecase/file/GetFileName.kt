@@ -19,53 +19,27 @@
 package me.proton.core.drive.crypto.domain.usecase.file
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.key.domain.entity.NodeHashKey
-import me.proton.core.drive.key.domain.usecase.GetNodeHashKey
-import me.proton.core.drive.key.domain.usecase.GetNodeKey
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
-import me.proton.core.drive.link.domain.entity.Link
-import me.proton.core.drive.link.domain.usecase.GetLink
 import me.proton.core.drive.link.domain.usecase.ValidateLinkName
 import me.proton.core.drive.share.domain.entity.Share
 import me.proton.core.drive.share.domain.usecase.GetShare
 import javax.inject.Inject
 
 class GetFileName @Inject constructor(
-    private val getNodeKey: GetNodeKey,
-    private val getNodeHashKey: GetNodeHashKey,
     private val validateLinkName: ValidateLinkName,
     private val avoidDuplicateFileName: AvoidDuplicateFileName,
     private val getShare: GetShare,
-    private val getLink: GetLink,
 ) {
-    suspend operator fun invoke(name: String, folderId: FolderId) = coRunCatching {
-        val folder = getLink(folderId).toResult().getOrThrow()
-        val folderKey = getNodeKey(folder).getOrThrow()
-        val folderHashKey = getNodeHashKey(folder, folderKey).getOrThrow()
-        invoke(
-            name = name,
-            folder = folder,
-            folderHashKey = folderHashKey
-        ).getOrThrow()
-    }
-
-    suspend operator fun invoke(
-        name: String,
-        folder: Link.Folder,
-        folderHashKey: NodeHashKey,
-    ) = coRunCatching {
-        if (folder.allowDuplicateFileName()) {
-            validateLinkName(name).getOrThrow()
+    suspend operator fun invoke(name: String, folderId: FolderId): Result<String> = coRunCatchingException {
+        val validatedName = validateLinkName(name).getOrThrow()
+        if (getShare(folderId.shareId).toResult().getOrThrow().type == Share.Type.PHOTO) {
+            validatedName
         } else {
             avoidDuplicateFileName(
-                fileName = validateLinkName(name).getOrThrow(),
-                parentFolderId = folder.id,
-                folderHashKey = folderHashKey,
+                fileName = validatedName,
+                parentFolderId = folderId,
             ).getOrThrow()
         }
     }
-
-    private suspend fun Link.Folder.allowDuplicateFileName() =
-        getShare(id.shareId).toResult().getOrThrow().type == Share.Type.PHOTO
 }

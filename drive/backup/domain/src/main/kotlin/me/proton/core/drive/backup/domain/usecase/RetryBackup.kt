@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.first
 import me.proton.core.drive.backup.domain.entity.BackupErrorType
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
 import me.proton.core.drive.link.domain.entity.FolderId
@@ -38,7 +38,7 @@ class RetryBackup @Inject constructor(
     private val deleteAllRetryableBackupError: DeleteAllRetryableBackupError,
     private val resetFilesAttempts: ResetFilesAttempts,
 ) {
-    suspend operator fun invoke(folderId: FolderId) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId) = coRunCatchingException {
         CoreLogger.i(LogTag.BACKUP, "Retrying backup for ${folderId.id.logId()}")
         getFeatureFlag(FeatureFlagId.drivePhotosUploadDisabled(folderId.userId)) {
             getErrors(folderId).first().any { error ->

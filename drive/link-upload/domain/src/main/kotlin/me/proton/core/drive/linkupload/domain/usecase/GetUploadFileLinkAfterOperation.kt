@@ -18,7 +18,7 @@
 package me.proton.core.drive.linkupload.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import javax.inject.Inject
 
@@ -28,7 +28,7 @@ class GetUploadFileLinkAfterOperation @Inject constructor(
     suspend operator fun invoke(
         uploadFileLinkId: Long,
         block: suspend () -> Unit,
-    ): Result<UploadFileLink> = coRunCatching {
+    ): Result<UploadFileLink> = coRunCatchingException {
         block()
         getUploadFileLink(uploadFileLinkId).toResult().getOrThrow()
     }

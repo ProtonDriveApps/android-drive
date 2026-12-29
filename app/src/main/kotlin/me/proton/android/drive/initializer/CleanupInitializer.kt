@@ -29,6 +29,10 @@ import me.proton.android.drive.document.scanner.domain.usecase.ClearAllScanResul
 import me.proton.core.accountmanager.domain.AccountManager
 import me.proton.core.accountmanager.presentation.observe
 import me.proton.core.accountmanager.presentation.onAccountReady
+import me.proton.core.drive.audio.recording.domain.usecase.ClearAbandonedAudioRecordings
+import me.proton.core.drive.base.data.extension.log
+import me.proton.core.drive.base.domain.log.LogTag
+import me.proton.core.drive.documentsprovider.domain.usecase.HasUnfinishedExport
 import me.proton.core.drive.link.selection.domain.usecase.CleanupSelections
 import me.proton.core.drive.observability.domain.usecase.CleanupConstraints
 import me.proton.core.presentation.app.AppLifecycleProvider
@@ -45,9 +49,17 @@ class CleanupInitializer : Initializer<Unit> {
         ) {
             accountManager.observe(appLifecycleProvider.lifecycle, Lifecycle.State.STARTED)
                 .onAccountReady { account ->
-                    cleanupSelections(account.userId)
+                    // An export that the system stopped reads the files it has left from its selection
+                    // when it is run again
+                    val hasUnfinishedExport = hasUnfinishedExport(account.userId)
+                        .onFailure { error -> error.log(LogTag.DEFAULT, "Cannot check unfinished exports") }
+                        .getOrDefault(true)
+                    if (!hasUnfinishedExport) {
+                        cleanupSelections(account.userId)
+                    }
                     cleanupConstraints(account.userId)
                     clearAllScanResults(account.userId)
+                    clearAbandonedAudioRecordings(account.userId)
                 }
         }
     }
@@ -63,7 +75,9 @@ class CleanupInitializer : Initializer<Unit> {
         val accountManager: AccountManager
         val appLifecycleProvider: AppLifecycleProvider
         val cleanupSelections: CleanupSelections
+        val hasUnfinishedExport: HasUnfinishedExport
         val cleanupConstraints: CleanupConstraints
         val clearAllScanResults: ClearAllScanResults
+        val clearAbandonedAudioRecordings: ClearAbandonedAudioRecordings
     }
 }

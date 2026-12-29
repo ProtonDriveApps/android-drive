@@ -24,6 +24,7 @@ import me.proton.android.drive.usecase.notification.DownloadNotificationBuilder
 import me.proton.android.drive.usecase.notification.DownloadFileProgressNotificationBuilder
 import me.proton.android.drive.usecase.notification.ForcedSignOutNotificationBuilder
 import me.proton.android.drive.usecase.notification.NoSpaceLeftOnDeviceNotificationBuilder
+import me.proton.android.drive.usecase.notification.PendingUploadNotificationBuilder
 import me.proton.android.drive.usecase.notification.StorageFullNotificationBuilder
 import me.proton.android.drive.usecase.notification.UploadNotificationBuilder
 import me.proton.core.drive.announce.event.domain.entity.Event
@@ -40,13 +41,14 @@ class AppNotificationBuilderProvider @Inject constructor(
     private val forcedSignOutNotificationBuilder: ForcedSignOutNotificationBuilder,
     private val noSpaceLeftOnDeviceNotificationBuilder: NoSpaceLeftOnDeviceNotificationBuilder,
     private val backupNotificationBuilder: BackupNotificationBuilder,
+    private val pendingUploadNotificationBuilder: PendingUploadNotificationBuilder,
 ) : NotificationBuilderProvider {
 
     @Suppress("UNCHECKED_CAST")
-    override fun get(
+    override suspend fun get(
         notificationId: NotificationId,
         events: List<Event>,
-    ): NotificationCompat.Builder = when {
+    ): NotificationCompat.Builder? = when {
         events.size == 1 && events.first() is Event.StorageFull ->
             storageFullBuilder(
                 notificationId = requireIsInstance(notificationId),
@@ -81,6 +83,11 @@ class AppNotificationBuilderProvider @Inject constructor(
             backupNotificationBuilder(
                 notificationId = requireIsInstance(notificationId),
                 event = events.first() as Event.Backup,
+            )
+        events.isNotEmpty() && events.all { event -> event is Event.PendingUpload } ->
+            pendingUploadNotificationBuilder(
+                notificationId = requireIsInstance(notificationId),
+                events = events as List<Event.PendingUpload>,
             )
         else -> error("Unhandled notification events")
     }

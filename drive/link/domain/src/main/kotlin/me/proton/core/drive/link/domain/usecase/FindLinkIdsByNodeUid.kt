@@ -19,7 +19,7 @@
 package me.proton.core.drive.link.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.extension.linkId
 import me.proton.core.drive.volume.domain.extension.volumeId
@@ -33,7 +33,7 @@ class FindLinkIdsByNodeUid @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         nodeUid: NodeUid,
-    ): Result<List<LinkId>> = coRunCatching {
+    ): Result<List<LinkId>> = coRunCatchingException {
         findLinkIds(userId, nodeUid.volumeId, nodeUid.linkId).getOrThrow()
     }
 }

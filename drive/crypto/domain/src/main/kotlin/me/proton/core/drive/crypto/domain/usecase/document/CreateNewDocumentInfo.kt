@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.crypto.domain.usecase.document
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.HmacSha256
 import me.proton.core.drive.crypto.domain.usecase.file.AvoidDuplicateFileName
 import me.proton.core.drive.crypto.domain.usecase.upload.ManifestSignature
@@ -59,7 +59,7 @@ class CreateNewDocumentInfo @Inject constructor(
         folder: Link.Folder,
         name: String,
         documentType: DocumentType,
-    ): Result<NewDocumentInfo> = coRunCatching {
+    ): Result<NewDocumentInfo> = coRunCatchingException {
         val folderKey = getNodeKey(folder).getOrThrow()
         val folderHashKey = getNodeHashKey(folder, folderKey).getOrThrow()
         val userId = folder.userId
@@ -70,7 +70,6 @@ class CreateNewDocumentInfo @Inject constructor(
         val documentName = avoidDuplicateFileName(
             fileName = validateLinkName(name).getOrThrow(),
             parentFolderId = folder.id,
-            folderHashKey = folderHashKey,
         ).getOrThrow()
         NewDocumentInfo(
             parentId = folder.id,

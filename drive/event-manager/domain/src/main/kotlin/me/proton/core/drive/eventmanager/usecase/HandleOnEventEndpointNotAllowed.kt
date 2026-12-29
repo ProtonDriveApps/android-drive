@@ -24,7 +24,7 @@ import me.proton.core.drive.base.domain.api.ProtonApiCode.NOT_EXISTS
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.share.domain.entity.Share
 import me.proton.core.drive.share.domain.usecase.DeleteShare
@@ -44,7 +44,7 @@ class HandleOnEventEndpointNotAllowed @Inject constructor(
     private val deleteLocalSharedWithMe: DeleteLocalSharedWithMe,
 ) {
 
-    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatchingException {
         getShares(userId, Share.Type.STANDARD, flowOf(false))
             .toResult()
             .getOrNull()

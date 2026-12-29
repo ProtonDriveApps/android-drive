@@ -18,7 +18,7 @@
 package me.proton.core.drive.files.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.link.CreateMoveInfo
 import me.proton.core.drive.crypto.domain.usecase.link.CreateMoveMultipleInfo
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
@@ -39,7 +39,7 @@ class ChangeParentLegacy @Inject constructor(
     suspend operator fun invoke(
         linkId: LinkId,
         folderId: ParentId,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         updateEventAction(
             shareId = linkId.shareId,
         ) {
@@ -50,22 +50,20 @@ class ChangeParentLegacy @Inject constructor(
         }
     }
 
-    suspend operator fun invoke(
-        parentId: ParentId,
-        linkIds: Set<LinkId>,
-    ): Result<LinksResult> = coRunCatching {
-        val parentShare = getShare(parentId.shareId).toResult().getOrThrow()
-        val userId = parentShare.id.userId
-        val volumeId = parentShare.volumeId
-        updateEventAction(
-            userId = userId,
-            volumeId = volumeId,
-        ) {
-            linkRepository.moveMultipleLinks(
+    suspend operator fun invoke(parentId: ParentId, linkIds: Set<LinkId>): Result<LinksResult> =
+        coRunCatchingException {
+            val parentShare = getShare(parentId.shareId).toResult().getOrThrow()
+            val userId = parentShare.id.userId
+            val volumeId = parentShare.volumeId
+            updateEventAction(
                 userId = userId,
                 volumeId = volumeId,
-                moveMultipleInfo = createMoveMultipleInfo(parentId, linkIds).getOrThrow(),
-            )
+            ) {
+                linkRepository.moveMultipleLinks(
+                    userId = userId,
+                    volumeId = volumeId,
+                    moveMultipleInfo = createMoveMultipleInfo(parentId, linkIds).getOrThrow(),
+                )
+            }
         }
-    }
 }

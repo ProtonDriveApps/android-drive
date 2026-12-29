@@ -37,7 +37,7 @@ import me.proton.core.drive.base.domain.entity.CameraExifTags
 import me.proton.core.drive.base.domain.entity.Location
 import me.proton.core.drive.base.domain.entity.MediaResolution
 import me.proton.core.drive.base.domain.entity.TimestampS
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import java.text.SimpleDateFormat
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -134,7 +134,7 @@ private val Char.invSign: Int get() = when (this) {
 
 val ExifInterface.subjectArea: String? get() = getAttribute(TAG_SUBJECT_AREA)?.takeUnless { it.isEmpty() }
 
-val ExifInterface.cameraExifTags: CameraExifTags? get() = coRunCatching {
+val ExifInterface.cameraExifTags: CameraExifTags? get() = coRunCatchingException {
     CameraExifTags(
         model = requireNotNull(model),
         orientation = orientation,

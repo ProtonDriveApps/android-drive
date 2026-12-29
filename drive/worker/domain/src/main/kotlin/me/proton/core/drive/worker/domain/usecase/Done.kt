@@ -19,14 +19,14 @@
 package me.proton.core.drive.worker.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.worker.domain.repository.WorkerRepository
 import javax.inject.Inject
 
 class Done @Inject constructor(
     private val workerRepository: WorkerRepository,
 ) {
-    suspend operator fun invoke(userId: UserId, workerId: String): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(userId: UserId, workerId: String): Result<Unit> = coRunCatchingException {
         workerRepository.deleteAllWorkerRuns(userId, workerId)
     }
 }

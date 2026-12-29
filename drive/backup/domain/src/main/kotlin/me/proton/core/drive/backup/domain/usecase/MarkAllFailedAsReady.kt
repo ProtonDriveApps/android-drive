@@ -19,7 +19,7 @@
 package me.proton.core.drive.backup.domain.usecase
 
 import me.proton.core.drive.backup.domain.repository.BackupFileRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import javax.inject.Inject
 
@@ -30,7 +30,7 @@ class MarkAllFailedAsReady @Inject constructor(
         folderId: FolderId,
         bucketId: Int,
         maxAttempts: Long,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         repository.markAllFailedInFolderAsReady(folderId, bucketId, maxAttempts)
     }
 }

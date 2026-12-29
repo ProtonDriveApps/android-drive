@@ -32,6 +32,10 @@ class ValidateExternalUri @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val aggregatedUriResolver: AggregatedUriResolver,
 ) {
+    private val Uri.isOwnFilesTmp: Boolean get() =
+        authority?.substringAfterLast('@').equals(appContext.fileProviderAuthority, ignoreCase = true) &&
+            pathSegments.firstOrNull().equals(FILES_TMP_PATH_NAME, ignoreCase = true)
+
     operator fun invoke(uri: Uri): Boolean = uri.isValid
 
     fun List<Uri>.validate(): List<Uri> = filter { uri -> uri.isValid }
@@ -51,6 +55,10 @@ class ValidateExternalUri @Inject constructor(
                         !canonicalPath.contains(appContext.packageName) &&
                         aggregatedUriResolver.schemes.contains(scheme)
             }
-            else -> aggregatedUriResolver.schemes.contains(scheme)
+            else -> aggregatedUriResolver.schemes.contains(scheme) && !isOwnFilesTmp
         }
+
+    private companion object {
+        const val FILES_TMP_PATH_NAME = "files_tmp"
+    }
 }

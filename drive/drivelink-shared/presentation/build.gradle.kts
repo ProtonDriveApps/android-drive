@@ -40,4 +40,5 @@ driveModule(
     implementation(project(":drive:base:data"))
     implementation(libs.androidx.dataStore.core)
     implementation(libs.androidx.dataStore.preferences)
+    testImplementation(testFixtures(project(":drive:files:presentation")))
 }

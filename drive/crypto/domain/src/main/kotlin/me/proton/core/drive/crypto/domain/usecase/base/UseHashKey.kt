@@ -21,7 +21,7 @@ import me.proton.core.crypto.common.pgp.HashKey
 import me.proton.core.crypto.common.pgp.VerificationStatus
 import me.proton.core.drive.base.domain.extension.resultValueOrThrow
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.exception.VerificationException
 import me.proton.core.drive.cryptobase.domain.usecase.UseHashKey
@@ -69,7 +69,7 @@ class UseHashKey @Inject constructor(
         checkSignature: Boolean = false,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
         block: suspend (HashKey) -> T,
-    ): Result<T> = coRunCatching {
+    ): Result<T> = coRunCatchingException {
         val folder = getLink(folderId).resultValueOrThrow()
         invoke(folder, checkSignature, coroutineContext, block).getOrThrow()
     }
@@ -79,7 +79,7 @@ class UseHashKey @Inject constructor(
         checkSignature: Boolean = false,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
         block: suspend (HashKey) -> T,
-    ) : Result<T> = coRunCatching {
+    ) : Result<T> = coRunCatchingException {
         val folderKey = getNodeKey(folder).getOrThrow()
         val folderHashKey = getNodeHashKey(folder, folderKey).getOrThrow()
         invoke(folderHashKey, checkSignature, coroutineContext, block).getOrThrow()

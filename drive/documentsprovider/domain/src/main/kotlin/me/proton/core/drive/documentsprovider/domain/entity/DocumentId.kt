@@ -45,6 +45,8 @@ data class DocumentId(
     val linkId: LinkId? = null,
     @SerialName("uploadId")
     val uploadId: String? = null,
+    @SerialName("pendingUploadId")
+    val pendingUploadId: String? = null,
 )
 
 internal class UserIdSerializer : KSerializer<UserId> {

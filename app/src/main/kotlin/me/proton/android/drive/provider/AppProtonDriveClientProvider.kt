@@ -38,7 +38,7 @@ import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
 import me.proton.core.drive.base.domain.usecase.GetOrCreateClientUid
 import me.proton.core.drive.base.domain.usecase.GetPermanentFolder
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId
 import me.proton.core.drive.feature.flag.domain.extension.on
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
@@ -72,7 +72,7 @@ class AppProtonDriveClientProvider @Inject constructor(
     private val scopes = UserSupervisorIOScopes(DRIVE_SDK)
     private val clients = mutableMapOf<UserId, ProtonDriveClient>()
 
-    override suspend fun getOrCreate(userId: UserId): Result<ProtonDriveClient> = coRunCatching {
+    override suspend fun getOrCreate(userId: UserId): Result<ProtonDriveClient> = coRunCatchingException {
         mutex.withLock {
             clients.getOrPut(userId) {
                 val scope = scopes[userId]
@@ -94,7 +94,7 @@ class AppProtonDriveClientProvider @Inject constructor(
     private suspend fun createProtonDriveClient(
         coroutineScope: CoroutineScope,
         userId: UserId
-    ): Result<ProtonDriveClient> = coRunCatching {
+    ): Result<ProtonDriveClient> = coRunCatchingException {
         CoreLogger.d(
             LogTag.DRIVE_SDK,
             "Creating sdk proton drive client for ${userId.id.logId()}"
@@ -138,7 +138,7 @@ class AppProtonDriveClientProvider @Inject constructor(
         )
     }
 
-    private fun File.deleteCacheFile() = coRunCatching {
+    private fun File.deleteCacheFile() = coRunCatchingException {
         if (exists() && delete()) {
             CoreLogger.d(DRIVE_SDK, "Cache file $name existed and is deleted")
         }

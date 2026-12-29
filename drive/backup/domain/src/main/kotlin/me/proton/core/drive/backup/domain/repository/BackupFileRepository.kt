@@ -81,6 +81,11 @@ interface BackupFileRepository {
     )
     suspend fun markAs(
         folderId: FolderId,
+        uriStrings: List<String>,
+        backupFileState: BackupFileState,
+    )
+    suspend fun markAs(
+        folderId: FolderId,
         bucketId: Int,
         hashes: List<String>,
         backupFileState: BackupFileState,

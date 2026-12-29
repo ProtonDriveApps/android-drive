@@ -56,7 +56,7 @@ import me.proton.core.drive.base.domain.log.LogTag.VIEW_MODEL
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
 import me.proton.core.drive.base.domain.usecase.IsIgnoringBatteryOptimizations
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.extension.launchIgnoreBatteryOptimizations
 import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
 import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
@@ -185,7 +185,7 @@ class PhotosBackupViewModel @Inject constructor(
             // Onboarding dismisses this screen on "Done", which clears this ViewModel. Toggle in the
             // application scope so that tapping "Done" right after the toggle does not cancel it.
             applicationScope.launch {
-                coRunCatching {
+                coRunCatchingException {
                     val photoRootId = getPhotosDriveLink(userId)
                         .firstSuccessOrError().toResult().getOrThrow().id
                     backupPermissionsViewModel.toggleBackup(photoRootId) { state ->

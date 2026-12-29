@@ -43,6 +43,8 @@ class CreateUserNotificationId @Inject constructor() {
             Channel.Type.BACKGROUND
         )
 
+        is Event.PendingUpload -> event.createNotificationId(userId).copy(id = userId.id.hashCode())
+
         else -> event.createNotificationId(userId)
     }
 }

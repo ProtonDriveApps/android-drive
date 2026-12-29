@@ -18,7 +18,7 @@
 package me.proton.core.drive.crypto.domain.usecase.link
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.DecryptLinkName
 import me.proton.core.drive.crypto.domain.usecase.HmacSha256
 import me.proton.core.drive.cryptobase.domain.usecase.ChangeMessage
@@ -54,7 +54,7 @@ class CreateMoveInfo @Inject constructor(
     suspend operator fun invoke(
         linkId: LinkId,
         newParentId: ParentId,
-    ): Result<MoveInfo> = coRunCatching {
+    ): Result<MoveInfo> = coRunCatchingException {
         val link = getLink(linkId).toResult().getOrThrow()
         val decryptedLinkName = decryptLinkName(link).getOrThrow().text
         val currentParent = getLink(link.requireParentId()).toResult().getOrThrow()

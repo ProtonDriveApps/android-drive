@@ -22,8 +22,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoMap
+import dagger.multibindings.IntoSet
 import dagger.multibindings.StringKey
+import me.proton.core.drive.test.handler.TestUploadSourceHandler
 import me.proton.core.drive.test.resolver.TestUriResolver
+import me.proton.core.drive.upload.domain.handler.UploadSourceHandler
 import me.proton.core.drive.upload.domain.resolver.UriResolver
 
 @Module
@@ -32,4 +35,7 @@ object TestUploadModule {
     @Provides @IntoMap
     @StringKey("test")
     fun provideFileUriResolver(uriResolver: TestUriResolver): UriResolver = uriResolver
+
+    @Provides @IntoSet
+    fun provideUploadSourceHandler(handler: TestUploadSourceHandler): UploadSourceHandler = handler
 }

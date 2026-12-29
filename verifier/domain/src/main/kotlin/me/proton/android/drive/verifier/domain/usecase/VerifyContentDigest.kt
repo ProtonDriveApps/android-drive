@@ -19,7 +19,7 @@
 package me.proton.android.drive.verifier.domain.usecase
 
 import me.proton.android.drive.verifier.domain.exception.ContentDigestVerifierException
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.domain.usecase.GetContentDigest
 import java.io.File
 import javax.inject.Inject
@@ -31,7 +31,7 @@ class VerifyContentDigest @Inject constructor(
     suspend operator fun invoke(
         claimed: String,
         file: File,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         verifyInput(claimed, file)
         verifyContentDigest(
             claimed = claimed,

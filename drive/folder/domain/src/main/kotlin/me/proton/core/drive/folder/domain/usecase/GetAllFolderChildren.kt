@@ -20,7 +20,7 @@ package me.proton.core.drive.folder.domain.usecase
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.folder.domain.repository.FolderRepository
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.entity.Link
@@ -33,32 +33,30 @@ class GetAllFolderChildren @Inject constructor(
     private val configurationProvider: ConfigurationProvider,
     private val linkNotFoundHandler: LinkNotFoundHandler,
 ) {
-    suspend operator fun invoke(
-        folderId: FolderId,
-        refresh: Boolean? = null,
-    ): Result<List<Link>> = coRunCatching {
-        val shouldRefresh = refresh ?: !folderRepository.hasFolderChildren(folderId)
-        if (shouldRefresh && !refreshChildren(folderId)) {
-            return@coRunCatching emptyList()
+    suspend operator fun invoke(folderId: FolderId, refresh: Boolean? = null): Result<List<Link>> =
+        coRunCatchingException {
+            val shouldRefresh = refresh ?: !folderRepository.hasFolderChildren(folderId)
+            if (shouldRefresh && !refreshChildren(folderId)) {
+                return@coRunCatchingException emptyList()
+            }
+            getAllChildren(folderId).getOrThrow()
         }
-        getAllChildren(folderId).getOrThrow()
-    }
 
     suspend operator fun invoke(
         folderId: FolderId,
         refresh: Boolean? = null,
         block: suspend (List<Link>) -> Unit,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         val shouldRefresh = refresh ?: !folderRepository.hasFolderChildren(folderId)
         if (shouldRefresh && !refreshChildren(folderId)) {
-            return@coRunCatching
+            return@coRunCatchingException
         }
         withFolderChildren(folderId) { children ->
             block(children)
         }
     }
 
-    private suspend fun getAllChildren(folderId: FolderId): Result<List<Link>> = coRunCatching {
+    private suspend fun getAllChildren(folderId: FolderId): Result<List<Link>> = coRunCatchingException {
         val count = configurationProvider.dbPageSize
         val links = mutableListOf<Link>()
         var loaded: Int
@@ -83,7 +81,7 @@ class GetAllFolderChildren @Inject constructor(
             val children = folderRepository.getFolderChildren(folderId, fromIndex, count).getOrThrow()
             fromIndex += count
             loaded = children.size
-            coRunCatching {
+            coRunCatchingException {
                 if (children.isNotEmpty()) block(children)
             }.getOrNull(LogTag.FOLDER, "Operation on folder children failed")
         } while (loaded == count)

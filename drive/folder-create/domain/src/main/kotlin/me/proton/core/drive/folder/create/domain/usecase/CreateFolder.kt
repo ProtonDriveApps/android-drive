@@ -19,46 +19,54 @@
 package me.proton.core.drive.folder.create.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
+import me.proton.core.drive.base.domain.util.coRunCatchingException
+import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.link.domain.entity.FolderId
-import me.proton.core.drive.link.domain.entity.Link
 import me.proton.core.drive.link.domain.extension.linkId
 import me.proton.core.drive.link.domain.extension.nodeUid
 import me.proton.core.drive.link.domain.extension.userId
-import me.proton.core.drive.link.domain.usecase.GetLink
+import me.proton.core.drive.link.domain.usecase.ValidateLinkName
 import me.proton.core.drive.share.domain.usecase.GetShare
+import me.proton.drive.sdk.entity.FolderNode
+import java.time.Instant
+import java.time.ZoneOffset
 import javax.inject.Inject
 
 class CreateFolder @Inject constructor(
-    private val createFolderSdk: CreateFolderSdk,
-    private val getLink: GetLink,
+    private val protonDriveClientProvider: ProtonDriveClientProvider,
+    private val validateLinkName: ValidateLinkName,
+    private val updateEventAction: UpdateEventAction,
     private val getShare: GetShare,
 ) {
-    suspend operator fun invoke(
-        parentFolder: Link.Folder,
-        folderName: String,
-        shouldUpdateEvent: Boolean = true,
-    ): Result<Pair<String, FolderId>> = coRunCatching {
-        val share = getShare(parentFolder.id.shareId).toResult().getOrThrow()
-        createFolderSdk(
-            userId = parentFolder.userId,
-            parentFolderUid = parentFolder.nodeUid(share.volumeId),
-            folderName = folderName,
-            shouldUpdateEvent = shouldUpdateEvent,
-        ).getOrThrow().let { (name, folderNode) ->
-            name to folderNode.linkId(parentFolder.id.shareId)
-        }
-    }
-
     suspend operator fun invoke(
         parentFolderId: FolderId,
         folderName: String,
         shouldUpdateEvent: Boolean = true,
-    ): Result<Pair<String, FolderId>> = coRunCatching {
-        invoke(
-            parentFolder = getLink(parentFolderId).toResult().getOrThrow(),
-            folderName = folderName,
-            shouldUpdateEvent = shouldUpdateEvent,
-        ).getOrThrow()
+    ): Result<Pair<String, FolderId>> = coRunCatchingException {
+        val share = getShare(parentFolderId.shareId).toResult().getOrThrow()
+        val validatedName = validateLinkName(folderName).getOrThrow()
+        val parentFolderUid = parentFolderId.nodeUid(share.volumeId)
+        val block: suspend () -> FolderNode = {
+            protonDriveClientProvider
+                .getOrCreate(parentFolderId.userId)
+                .getOrThrow()
+                .createFolder(
+                    parentFolderUid = parentFolderUid,
+                    name = validatedName,
+                    lastModificationTime = Instant.now().atOffset(ZoneOffset.UTC),
+                )
+        }
+        val folderNode = if (shouldUpdateEvent) {
+            updateEventAction(
+                userId = parentFolderId.userId,
+                nodeUid = parentFolderUid,
+            ) {
+                block.invoke()
+            }
+        } else {
+            block.invoke()
+        }
+        validatedName to folderNode.linkId(parentFolderId.shareId)
     }
 }

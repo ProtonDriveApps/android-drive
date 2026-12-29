@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import me.proton.android.drive.photos.domain.provider.PhotosDefaultConfigurationProvider
 import me.proton.core.drive.backup.domain.usecase.GetConfiguration
 import me.proton.core.drive.backup.domain.usecase.UpdateConfiguration
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import javax.inject.Inject
 
@@ -32,7 +32,7 @@ class SetupPhotosConfigurationBackup @Inject constructor(
     private val photosDefaultConfigurationProvider: PhotosDefaultConfigurationProvider,
 ) {
 
-    suspend operator fun invoke(folderId: FolderId) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId) = coRunCatchingException {
         val configuration = getConfiguration(folderId).firstOrNull()
         if (configuration == null) {
             updateConfiguration(photosDefaultConfigurationProvider.get(folderId)).getOrThrow()

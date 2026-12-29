@@ -34,7 +34,7 @@ import me.proton.core.drive.base.domain.log.LogTag.VIEW_MODEL
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.extension.toVolumePhotoListing
-import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedDriveLinks
+import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedLinkIds
 import me.proton.core.drive.drivelink.selection.domain.usecase.SelectAll
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.selection.domain.usecase.DeselectLinks
@@ -46,7 +46,7 @@ open class PhotosPickerAndSelectionViewModel(
     selectLinks: SelectLinks,
     deselectLinks: DeselectLinks,
     selectAll: SelectAll,
-    getSelectedDriveLinks: GetSelectedDriveLinks,
+    getSelectedLinkIds: GetSelectedLinkIds,
     private val getPhotoListingCount: GetPhotoListingCount,
     private val addToAlbumInfo: AddToAlbumInfo,
     private val removeFromAlbumInfo: RemoveFromAlbumInfo,
@@ -57,7 +57,7 @@ open class PhotosPickerAndSelectionViewModel(
     selectLinks = selectLinks,
     deselectLinks = deselectLinks,
     selectAll = selectAll,
-    getSelectedDriveLinks = getSelectedDriveLinks,
+    getSelectedLinkIds = getSelectedLinkIds,
     applicationScope = applicationScope,
 ) {
     private val destinationAlbumId: AlbumId? = savedStateHandle.get<String?>(DESTINATION_SHARE_ID)

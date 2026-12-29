@@ -24,7 +24,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -77,7 +80,6 @@ class GetMoreFreeStorageViewModel @Inject constructor(
         titleResId = I18N.string.get_more_free_storage_action_recovery_title,
         getDescription = { setARecoveryMethodDescription(ProtonTheme.colors.textAccent) },
         isDone = false,
-        onSubtitleClick = ::onSetRecoverMethodSubtitleClick
     )
 
     val initialViewState = GetMoreFreeStorageViewState(
@@ -137,42 +139,35 @@ class GetMoreFreeStorageViewModel @Inject constructor(
             .getString(I18N.string.get_more_free_storage_action_recovery_subtitle)
             .format(urlString)
         val start = description.indexOf(urlString)
-        val spanStyles = listOf(
-            AnnotatedString.Range(
-                SpanStyle(color = linkColor),
+        return buildAnnotatedString {
+            append(description)
+            addLink(
+                clickable = LinkAnnotation.Clickable(
+                    tag = urlString,
+                    styles = TextLinkStyles(style = SpanStyle(color = linkColor)),
+                    linkInteractionListener = { openRecoveryMethodUrl(urlString) }
+                ),
                 start = start,
                 end = start + urlString.length
             )
-        )
-        return AnnotatedString(text = description, spanStyles = spanStyles)
+        }
     }
 
-    private fun onSetRecoverMethodSubtitleClick(offset: Int) {
-        val urlString = appContext.getString(I18N.string.get_more_free_storage_action_recovery_subtitle_url_string)
-        val description = appContext
-            .getString(I18N.string.get_more_free_storage_action_recovery_subtitle)
-            .format(urlString)
-        val start = description.indexOf(urlString)
-        val linkRange = IntRange(
-            start = start,
-            endInclusive = start + urlString.length,
-        )
-        if (offset in linkRange) {
-            try {
-                val url = appContext
-                    .getString(I18N.string.get_more_free_storage_action_recovery_subtitle_url)
-                    .format(urlString)
-                appContext.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            } catch (ignored: ActivityNotFoundException) {
-                broadcastMessages(
-                    userId = userId,
-                    message = appContext.getString(I18N.string.common_error_no_browser_available),
-                    type = BroadcastMessage.Type.ERROR,
-                )
-            }
+    private fun openRecoveryMethodUrl(urlString: String) {
+        try {
+            val url = appContext
+                .getString(I18N.string.get_more_free_storage_action_recovery_subtitle_url)
+                .format(urlString)
+            appContext.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (ignored: ActivityNotFoundException) {
+            broadcastMessages(
+                userId = userId,
+                message = appContext.getString(I18N.string.common_error_no_browser_available),
+                type = BroadcastMessage.Type.ERROR,
+            )
         }
     }
 }

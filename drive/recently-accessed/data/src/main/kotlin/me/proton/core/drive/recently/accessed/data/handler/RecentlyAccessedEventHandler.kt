@@ -18,39 +18,36 @@
 
 package me.proton.core.drive.recently.accessed.data.handler
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.announce.event.domain.handler.EventHandler
+import me.proton.core.drive.base.domain.coroutines.ApplicationScope
+import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.recently.accessed.domain.usecase.RecordRecentlyAccessed
 import javax.inject.Inject
 
 class RecentlyAccessedEventHandler @Inject constructor(
     private val recordRecentlyAccessed: RecordRecentlyAccessed,
+    @ApplicationScope private val applicationScope: CoroutineScope,
 ) : EventHandler {
 
     override suspend fun onEvent(userId: UserId, event: Event) {
-        when (event) {
-            is Event.RecentlyAccessed.FileInfoOpened -> recordRecentlyAccessed(
+        val linkIds: List<LinkId> = when (event) {
+            is Event.RecentlyAccessed.FileInfoOpened -> listOf(event.linkId)
+            is Event.RecentlyAccessed.PreviewOpened -> listOf(event.fileId)
+            is Event.RecentlyAccessed.MarkedAsOffline -> listOf(event.linkId)
+            is Event.RecentlyAccessed.FilesDownloaded -> event.fileIds
+            else -> return
+        }
+        // Recording can make a network call: the announcer must not wait for it, nor cancel it when its screen closes.
+        applicationScope.launch {
+            recordRecentlyAccessed(
                 userId = userId,
-                linkIds = listOf(event.linkId),
+                linkIds = linkIds,
                 accessTime = event.occurredAt,
             )
-            is Event.RecentlyAccessed.PreviewOpened -> recordRecentlyAccessed(
-                userId = userId,
-                linkIds = listOf(event.fileId),
-                accessTime = event.occurredAt,
-            )
-            is Event.RecentlyAccessed.MarkedAsOffline -> recordRecentlyAccessed(
-                userId = userId,
-                linkIds = listOf(event.linkId),
-                accessTime = event.occurredAt,
-            )
-            is Event.RecentlyAccessed.FilesDownloaded -> recordRecentlyAccessed(
-                userId = userId,
-                linkIds = event.fileIds,
-                accessTime = event.occurredAt,
-            )
-            else -> Unit
         }
     }
 }

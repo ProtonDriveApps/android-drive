@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.first
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag.DOWNLOAD
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLinks
@@ -47,19 +47,19 @@ class UpdateOfflineContent @Inject constructor(
     private val download: Download,
     private val cancelDownload: CancelDownload,
 ) {
-    suspend operator fun invoke(linkId: LinkId) = coRunCatching {
+    suspend operator fun invoke(linkId: LinkId) = coRunCatchingException {
         invoke(listOf(linkId)).getOrThrow()
     }
 
     // JvmName is required otherwise there is a signature clash with the other invoke
     @JvmName("updateContentForIds")
-    suspend operator fun invoke(linkIds: List<LinkId>) = coRunCatching {
+    suspend operator fun invoke(linkIds: List<LinkId>) = coRunCatchingException {
         linkIds.takeIfNotEmpty()?.let {
             invoke(getDriveLinks(linkIds).first()).getOrThrow()
         }
     }
 
-    suspend operator fun invoke(driveLinks: List<DriveLink>) = coRunCatching {
+    suspend operator fun invoke(driveLinks: List<DriveLink>) = coRunCatchingException {
         driveLinks.forEach { driveLink ->
             val firstMarkedOfflineNode = getFirstMarkedOfflineNode(
                 userId = driveLink.id.userId,

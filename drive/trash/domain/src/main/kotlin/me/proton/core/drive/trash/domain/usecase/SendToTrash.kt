@@ -21,7 +21,7 @@ package me.proton.core.drive.trash.domain.usecase
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.onFailure
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.BaseLink
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.entity.ParentId
@@ -38,11 +38,11 @@ class SendToTrash @Inject constructor(
     private val getShare: GetShare,
 ) {
 
-    suspend operator fun invoke(userId: UserId, link: BaseLink) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, link: BaseLink) = coRunCatchingException {
         invoke(userId, listOf(link)).getOrThrow()
     }
 
-    suspend operator fun invoke(userId: UserId, links: List<BaseLink>) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, links: List<BaseLink>) = coRunCatchingException {
         links.applyGroupedByShareAndParentFolder { parentId, groupedLinks ->
             invoke(userId, parentId, groupedLinks.map { link -> link.id }).getOrThrow()
         }
@@ -52,7 +52,7 @@ class SendToTrash @Inject constructor(
         userId: UserId,
         parentId: ParentId,
         linkIds: List<LinkId>,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         getShare(parentId.shareId).toResult().getOrNull()?.let { share ->
             invoke(userId, share.volumeId, linkIds).getOrThrow()
         }
@@ -62,7 +62,7 @@ class SendToTrash @Inject constructor(
         userId: UserId,
         volumeId: VolumeId,
         linkIds: List<LinkId>,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         trashRepository.insertOrUpdateTrashState(volumeId, linkIds, TrashState.TRASHING)
         trashManager.trash(userId, volumeId, linkIds).onFailure {
             trashRepository.removeTrashState(volumeId, linkIds)

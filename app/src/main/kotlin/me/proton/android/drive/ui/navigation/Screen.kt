@@ -37,10 +37,13 @@ import me.proton.android.drive.ui.viewmodel.ConfirmStopAllSharingDialogViewModel
 import me.proton.android.drive.ui.viewmodel.CreateNewAlbumViewModel
 import me.proton.android.drive.ui.viewmodel.FileOrFolderOptionsViewModel
 import me.proton.android.drive.ui.viewmodel.MoveToFolderViewModel
+import me.proton.android.drive.ui.viewmodel.PendingUploadDestinationViewModel
 import me.proton.android.drive.ui.viewmodel.MultipleFileOrFolderOptionsViewModel
 import me.proton.android.drive.ui.viewmodel.ParentFolderOptionsViewModel
 import me.proton.android.drive.ui.viewmodel.PhotosPickerAndSelectionViewModel
 import me.proton.android.drive.ui.viewmodel.PickerPhotosViewModel
+import me.proton.android.drive.ui.viewmodel.RecordAudioViewModel
+import me.proton.android.drive.ui.viewmodel.SaveAudioRecordingViewModel
 import me.proton.android.drive.ui.viewmodel.ScanDocumentNameViewModel
 import me.proton.android.drive.ui.viewmodel.ScanDocumentViewModel
 import me.proton.android.drive.ui.viewmodel.ShareInvitationOptionsViewModel
@@ -70,6 +73,7 @@ import me.proton.core.drive.sorting.domain.entity.By
 import me.proton.core.drive.sorting.domain.entity.Direction
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import me.proton.drive.android.settings.domain.entity.WhatsNewKey
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 sealed class Screen(val route: String) {
@@ -162,22 +166,34 @@ sealed class Screen(val route: String) {
     }
 
     data object MultipleFileOrFolderOptions : Screen(
-        "options/multiple/{userId}/selectionId={selectionId}?albumShareId={albumShareId}&albumId={albumId}"
+        "options/multiple/{userId}/selectionId={selectionId}?albumShareId={albumShareId}&albumId={albumId}&trashed={trashed}"
     ) {
+        /** [trashed]: the selection was made in Trash, so the options act on its trashed items. */
         operator fun invoke(
             userId: UserId,
             selectionId: SelectionId,
             albumId: AlbumId? = null,
+            trashed: Boolean = false,
         ) = buildString {
             append("options/multiple/${userId.id}/selectionId=${selectionId.id}")
-            if (albumId != null) {
-                append("?albumShareId=${albumId.shareId.id}&albumId=${albumId.id}")
+            val query = buildList {
+                if (albumId != null) {
+                    add("albumShareId=${albumId.shareId.id}")
+                    add("albumId=${albumId.id}")
+                }
+                if (trashed) {
+                    add("trashed=true")
+                }
+            }
+            if (query.isNotEmpty()) {
+                append(query.joinToString(separator = "&", prefix = "?"))
             }
         }
 
         const val SELECTION_ID = MultipleFileOrFolderOptionsViewModel.KEY_SELECTION_ID
         const val ALBUM_SHARE_ID = MultipleFileOrFolderOptionsViewModel.KEY_ALBUM_SHARE_ID
         const val ALBUM_ID = MultipleFileOrFolderOptionsViewModel.KEY_ALBUM_ID
+        const val TRASHED = MultipleFileOrFolderOptionsViewModel.KEY_TRASHED
     }
 
     data object ParentFolderOptions : Screen(
@@ -274,6 +290,13 @@ sealed class Screen(val route: String) {
 
                 const val FILE_ID = "fileId"
                 const val SHARE_ID = "shareId"
+            }
+
+            data object ConfirmDeleteSelection : Screen("delete/{userId}/trash/selection/{selectionId}/confirm") {
+                operator fun invoke(userId: UserId, selectionId: SelectionId) =
+                    "delete/${userId.id}/trash/selection/${selectionId.id}/confirm"
+
+                const val SELECTION_ID = "selectionId"
             }
 
             data object ConfirmEmptyTrash : Screen("delete/{userId}/trash?volumeId={volumeId}") {
@@ -528,6 +551,21 @@ sealed class Screen(val route: String) {
         operator fun invoke(userId: UserId) = "trash/${userId.id}"
 
         const val USER_ID = Screen.USER_ID
+    }
+
+    data object PendingUploads : Screen("pending-uploads/{userId}") {
+        const val USER_ID = Screen.USER_ID
+
+        operator fun invoke(userId: UserId) = "pending-uploads/${userId.id}"
+    }
+
+    data object PendingUploadDestination : Screen("pending-uploads/{userId}/destination?ids={ids}") {
+        const val USER_ID = Screen.USER_ID
+        const val IDS = PendingUploadDestinationViewModel.IDS
+        const val IDS_SEPARATOR = PendingUploadDestinationViewModel.IDS_SEPARATOR
+
+        operator fun invoke(userId: UserId, ids: Set<String>) =
+            "pending-uploads/${userId.id}/destination?ids=${Uri.encode(ids.joinToString(IDS_SEPARATOR))}"
     }
 
     data object OfflineFiles : Screen(filesBrowsableRoute("offline")) {
@@ -882,6 +920,32 @@ sealed class Screen(val route: String) {
         const val USER_ID = Screen.USER_ID
         const val SHARE_ID = ScanDocumentViewModel.KEY_SHARE_ID
         const val FOLDER_ID = ScanDocumentViewModel.KEY_FOLDER_ID
+    }
+
+    data object RecordAudio : Screen("recordAudio/{userId}/shares/{shareId}/folderId={folderId}") {
+        const val USER_ID = Screen.USER_ID
+        const val SHARE_ID = RecordAudioViewModel.KEY_SHARE_ID
+        const val FOLDER_ID = RecordAudioViewModel.KEY_FOLDER_ID
+
+        operator fun invoke(folderId: FolderId) =
+            "recordAudio/${folderId.userId.id}/shares/${folderId.shareId.id}/folderId=${folderId.id}"
+    }
+
+    data object SaveAudioRecording : Screen(
+        "saveAudioRecording/{userId}/shares/{shareId}/folderId={folderId}?file={file}&basename={basename}"
+    ) {
+        const val USER_ID = Screen.USER_ID
+        const val SHARE_ID = SaveAudioRecordingViewModel.KEY_SHARE_ID
+        const val FOLDER_ID = SaveAudioRecordingViewModel.KEY_FOLDER_ID
+        const val FILE = SaveAudioRecordingViewModel.KEY_FILE
+        const val BASENAME = SaveAudioRecordingViewModel.KEY_BASENAME
+
+        operator fun invoke(
+            folderId: FolderId,
+            file: File,
+            basename: String
+        ) = "saveAudioRecording/${folderId.userId.id}/shares/${folderId.shareId.id}/folderId=${folderId.id}" +
+            "?file=${Uri.encode(file.path)}&basename=${Uri.encode(basename)}"
     }
 
     data object ScanDocumentName : Screen(

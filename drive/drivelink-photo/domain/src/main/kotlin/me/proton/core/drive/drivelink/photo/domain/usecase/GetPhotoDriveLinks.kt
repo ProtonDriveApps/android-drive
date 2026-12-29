@@ -31,7 +31,7 @@ import me.proton.core.drive.base.domain.extension.filterSuccessOrError
 import me.proton.core.drive.base.domain.extension.mapCatching
 import me.proton.core.drive.base.domain.extension.transformSuccess
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLinks
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLinksCount
@@ -72,7 +72,7 @@ class GetPhotoDriveLinks @Inject constructor(
         }
         .mapCatching { driveLinks -> driveLinks }
 
-    private suspend fun fetchMissingDriveLinks(linkIds: Set<LinkId>) = coRunCatching {
+    private suspend fun fetchMissingDriveLinks(linkIds: Set<LinkId>) = coRunCatchingException {
         val cachedDriveLinkIds = getDriveLinks(linkIds.toList())
             .map { driveLinks ->
                 driveLinks.map { driveLink -> driveLink.id }
@@ -83,12 +83,12 @@ class GetPhotoDriveLinks @Inject constructor(
         }
     }
 
-    private suspend fun fetch(linkIds: Set<LinkId>) = coRunCatching {
+    private suspend fun fetch(linkIds: Set<LinkId>) = coRunCatchingException {
         linkIds
             .groupBy { linkId -> linkId.shareId }
             .forEach { (_, links) ->
                 links.chunked(configurationProvider.apiPageSize).forEach { chunkedLinkIds ->
-                    coRunCatching { linkRepository.fetchAndStoreLinks(chunkedLinkIds.toSet()) }.getOrNull()
+                    coRunCatchingException { linkRepository.fetchAndStoreLinks(chunkedLinkIds.toSet()) }.getOrNull()
                 }
             }
     }

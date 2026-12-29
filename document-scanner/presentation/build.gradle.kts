@@ -34,7 +34,6 @@ driveModule(
     api(project(":document-scanner:domain"))
     implementation(project(":drive:base:data"))
     implementation(project(":drive:base:presentation"))
-    implementation(project(":photos:presentation"))
     api(libs.google.play.services.base)
     api(libs.google.play.mlkit.document.scanner)
 }

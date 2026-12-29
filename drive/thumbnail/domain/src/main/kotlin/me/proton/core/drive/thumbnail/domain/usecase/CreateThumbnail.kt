@@ -23,7 +23,7 @@ import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.base.domain.extension.extensionOrEmpty
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.provider.MimeTypeProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.file.base.domain.entity.ThumbnailType
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -39,7 +39,7 @@ class CreateThumbnail @Inject constructor(
         mimeType: String?,
         type: ThumbnailType,
         coroutineContext: CoroutineContext = Job() + Dispatchers.IO,
-    ) : Result<ByteArray?> = coRunCatching(coroutineContext) {
+    ) : Result<ByteArray?> = coRunCatchingException(coroutineContext) {
         val thumbnail = when (type) {
             ThumbnailType.DEFAULT -> configurationProvider.thumbnailDefault
             ThumbnailType.PHOTO -> configurationProvider.thumbnailPhoto
@@ -61,7 +61,7 @@ class CreateThumbnail @Inject constructor(
         maxHeight: Int,
         maxSize: Bytes,
         coroutineContext: CoroutineContext = Job() + Dispatchers.IO
-    ): Result<ByteArray?> = coRunCatching(coroutineContext) {
+    ): Result<ByteArray?> = coRunCatchingException(coroutineContext) {
         // The limit is with encryption but since we calculate the size prior to encryption we require 90% in order to
         // leave 10% of the size for the encryption. The same is done on the web client
         val thumbnailMaxSize = maxSize * 0.9f

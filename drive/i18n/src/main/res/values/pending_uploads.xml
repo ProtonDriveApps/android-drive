@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 Proton AG.
+  ~ This file is part of Proton Core.
+  ~
+  ~ Proton Core is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU General Public License as published by
+  ~ the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ Proton Core is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU General Public License
+  ~ along with Proton Core.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<resources>
+    <string name="settings_pending_uploads_entry">@string/pending_uploads_title</string>
+    <string name="settings_pending_uploads_description">Files kept in app storage until they are uploaded</string>
+    <!--
+        Shown in the small counter circle of the Pending uploads entry when more files are pending
+        than the counter shows. Keep it as short as the English text.
+        Variable %1$s is the largest count the counter shows (99)
+        Example:
+            "99+"
+    -->
+    <string name="settings_pending_uploads_count_above">%1$s+</string>
+    <string name="pending_uploads_title">Pending uploads</string>
+    <string name="pending_uploads_empty_title">No pending uploads</string>
+    <string name="pending_uploads_empty_description">Files are kept here until their upload to Proton Drive succeeds.</string>
+    <!--
+        Variable %1$s is the size of a file
+        Variable %2$s is the name of the folder the file is uploaded to
+        Example:
+            "1.2 MB, to My files"
+    -->
+    <string name="pending_uploads_details_with_destination">%1$s, to %2$s</string>
+    <string name="pending_uploads_state_waiting">@string/files_upload_stage_waiting</string>
+    <string name="pending_uploads_state_uploading">@string/files_upload_stage_uploading</string>
+    <!--
+        Variable %1$s is the percentage of the file that is uploaded
+        Example:
+            "45% uploaded"
+    -->
+    <string name="pending_uploads_state_uploading_with_progress">@string/files_upload_stage_uploading_with_progress</string>
+    <string name="pending_uploads_state_cancelled">Upload cancelled</string>
+    <string name="pending_uploads_state_failed">Upload failed</string>
+    <string name="pending_uploads_state_failed_permissions">Upload failed: Permission denied</string>
+    <string name="pending_uploads_state_failed_drive_storage">Upload failed: Your Drive storage is full</string>
+    <string name="pending_uploads_state_failed_local_storage">Upload failed: Not enough space on this device</string>
+    <string name="pending_uploads_state_failed_not_allowed">Upload failed: Upload not allowed</string>
+    <string name="pending_uploads_state_failed_integrity">Upload failed: Verification of data failed</string>
+    <string name="pending_uploads_action_upload">Upload again</string>
+    <string name="pending_uploads_action_export">Export</string>
+    <string name="pending_uploads_action_delete">@string/common_delete_permanently_action</string>
+    <!--
+        Variable %1$s is the name of a pending file that could not be written to the place the user picked
+        Example:
+            "report.pdf could not be exported"
+    -->
+    <string name="pending_uploads_export_failed">%1$s could not be exported</string>
+    <!--
+        Variable %1$d is the number of other pending files that could not be written to the place the user picked
+        Variable %2$s is the name of one pending file that could not be written to the place the user picked
+        Example:
+            "report.pdf and 1 other file could not be exported"
+            "report.pdf and 3 other files could not be exported"
+    -->
+    <plurals name="pending_uploads_export_failed_several">
+        <item quantity="one">%2$s and %1$d other file could not be exported</item>
+        <item quantity="other">%2$s and %1$d other files could not be exported</item>
+    </plurals>
+    <!--
+        Variable %1$d is the number of pending files that could not be written to the place the user picked
+        Example:
+            "1 file could not be exported"
+            "3 files could not be exported"
+    -->
+    <plurals name="pending_uploads_export_failed_unnamed">
+        <item quantity="one">%1$d file could not be exported</item>
+        <item quantity="other">%1$d files could not be exported</item>
+    </plurals>
+    <string name="pending_uploads_export_still_running">Files are still being exported to this folder. Try again once they are done.</string>
+    <!--
+        Variable %1$d is the number of pending files written to the place the user picked
+        Example:
+            "1 file exported"
+            "3 files exported"
+    -->
+    <plurals name="pending_uploads_export_complete">
+        <item quantity="one">%1$d file exported</item>
+        <item quantity="other">%1$d files exported</item>
+    </plurals>
+    <!--
+        Variable %1$d is the number of pending files the user is about to delete
+        Example:
+            "Delete 1 file?"
+            "Delete 3 files?"
+    -->
+    <plurals name="pending_uploads_delete_confirmation_title">
+        <item quantity="one">Delete %1$d file?</item>
+        <item quantity="other">Delete %1$d files?</item>
+    </plurals>
+    <!--
+        Variable %1$d is the number of pending files the user is about to delete
+        Example:
+            "1 file has not been uploaded to Proton Drive. This device may have the only copy, and a deleted file cannot be recovered."
+            "These 3 files have not been uploaded to Proton Drive. This device may have the only copy, and deleted files cannot be recovered."
+    -->
+    <plurals name="pending_uploads_delete_confirmation_message">
+        <item quantity="one">%1$d file has not been uploaded to Proton Drive. This device may have the only copy, and a deleted file cannot be recovered.</item>
+        <item quantity="other">These %1$d files have not been uploaded to Proton Drive. This device may have the only copy, and deleted files cannot be recovered.</item>
+    </plurals>
+    <string name="pending_uploads_delete_confirmation_confirm_action">@string/common_delete_permanently_action</string>
+    <string name="pending_uploads_delete_confirmation_dismiss_action">@string/common_cancel_action</string>
+    <!--
+        Variable %1$d is the number of files kept in the app whose upload failed
+        Example:
+            "1 upload failed"
+            "3 uploads failed"
+    -->
+    <plurals name="pending_uploads_notification_title_failed">
+        <item quantity="one">%1$d upload failed</item>
+        <item quantity="other">%1$d uploads failed</item>
+    </plurals>
+    <!--
+        Variable %1$d is the number of files kept in the app whose upload was cancelled
+        Example:
+            "1 upload cancelled"
+            "3 uploads cancelled"
+    -->
+    <plurals name="pending_uploads_notification_title_cancelled">
+        <item quantity="one">%1$d upload cancelled</item>
+        <item quantity="other">%1$d uploads cancelled</item>
+    </plurals>
+    <!--
+        Variable %1$d is the number of files kept in the app whose upload failed or was cancelled
+        Example:
+            "1 upload failed or cancelled"
+            "3 uploads failed or cancelled"
+    -->
+    <plurals name="pending_uploads_notification_title_failed_or_cancelled">
+        <item quantity="one">%1$d upload failed or cancelled</item>
+        <item quantity="other">%1$d uploads failed or cancelled</item>
+    </plurals>
+    <string name="pending_uploads_notification_text">Kept in the app under Pending uploads</string>
+</resources>

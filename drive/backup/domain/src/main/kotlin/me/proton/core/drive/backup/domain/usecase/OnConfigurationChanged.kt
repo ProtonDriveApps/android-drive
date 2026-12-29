@@ -21,7 +21,7 @@ package me.proton.core.drive.backup.domain.usecase
 import me.proton.core.drive.backup.domain.entity.BackupConfiguration
 import me.proton.core.drive.backup.domain.manager.BackupManager
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 
@@ -29,10 +29,7 @@ class OnConfigurationChanged @Inject constructor(
     private val backupManager: BackupManager,
     private val markAllFilesAsIdle: MarkAllFilesAsIdle,
 ) {
-    suspend operator fun invoke(
-        previous: BackupConfiguration?,
-        current: BackupConfiguration,
-    ) = coRunCatching {
+    suspend operator fun invoke(previous: BackupConfiguration?, current: BackupConfiguration) = coRunCatchingException {
         if (previous?.networkType != current.networkType) {
             CoreLogger.d(
                 BACKUP,

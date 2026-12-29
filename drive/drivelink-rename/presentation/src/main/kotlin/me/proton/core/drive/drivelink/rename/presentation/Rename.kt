@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,11 +39,11 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.compose.theme.ProtonDimens.DefaultSpacing
 import me.proton.core.drive.base.presentation.component.OutlinedTextFieldWithError
 import me.proton.core.drive.base.presentation.component.ProtonAlertDialog
@@ -71,11 +70,11 @@ fun Rename(
     viewModel: RenameViewModel,
     onDismiss: () -> Unit,
 ) {
-    val renameViewState by rememberFlowWithLifecycle(flow = viewModel.viewState)
-        .collectAsState(initial = null)
+    val renameViewState by viewModel.viewState
+        .collectAsStateWithLifecycle(initialValue = null)
     val viewState = renameViewState
-    val renameFilenameWithSelection by rememberFlowWithLifecycle(flow = viewModel.nameWithSelection)
-        .collectAsState(initial = null)
+    val renameFilenameWithSelection by viewModel.nameWithSelection
+        .collectAsStateWithLifecycle(initialValue = null)
     val filenameWithSelection = renameFilenameWithSelection
     if (viewState != null && filenameWithSelection != null) {
         var inputError by remember { mutableStateOf<String?>(null) }

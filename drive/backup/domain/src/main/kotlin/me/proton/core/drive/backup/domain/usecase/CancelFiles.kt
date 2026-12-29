@@ -20,7 +20,7 @@ package me.proton.core.drive.backup.domain.usecase
 
 import me.proton.core.drive.backup.domain.repository.BackupFileRepository
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.upload.domain.usecase.CancelAllUpload
 import javax.inject.Inject
@@ -30,7 +30,7 @@ class CancelFiles @Inject constructor(
     private val configurationProvider: ConfigurationProvider,
     private val cancelAllUpload: CancelAllUpload,
 ) {
-    suspend operator fun invoke(folderId: FolderId, bucketId: Int) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId, bucketId: Int) = coRunCatchingException {
         val count = configurationProvider.dbPageSize
         var loaded: Int
         var fromIndex = 0

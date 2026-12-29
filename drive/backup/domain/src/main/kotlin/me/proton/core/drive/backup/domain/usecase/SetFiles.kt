@@ -20,13 +20,13 @@ package me.proton.core.drive.backup.domain.usecase
 
 import me.proton.core.drive.backup.domain.entity.BackupFile
 import me.proton.core.drive.backup.domain.repository.BackupFileRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class SetFiles @Inject constructor(
     private val repository: BackupFileRepository
 ) {
-    suspend operator fun invoke(backupFiles: List<BackupFile>) = coRunCatching {
+    suspend operator fun invoke(backupFiles: List<BackupFile>) = coRunCatchingException {
         repository.insertFiles(backupFiles)
     }
 }

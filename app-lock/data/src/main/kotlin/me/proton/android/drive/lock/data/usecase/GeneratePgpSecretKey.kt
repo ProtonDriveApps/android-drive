@@ -22,7 +22,7 @@ import me.proton.android.drive.lock.domain.entity.SecretKey
 import me.proton.android.drive.lock.domain.usecase.GenerateSecretKey
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.keystore.PlainByteArray
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class GeneratePgpSecretKey @Inject constructor(
@@ -31,7 +31,7 @@ class GeneratePgpSecretKey @Inject constructor(
 
     override suspend fun invoke(
         passphrase: ByteArray,
-    ): Result<SecretKey> = coRunCatching {
+    ): Result<SecretKey> = coRunCatchingException {
         cryptoContext.pgpCrypto.generateRandomBytes()
         PgpSecretKey(
             passphrase = PlainByteArray(passphrase.clone()),

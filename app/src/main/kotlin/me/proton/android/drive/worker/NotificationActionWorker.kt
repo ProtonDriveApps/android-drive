@@ -32,7 +32,7 @@ import me.proton.android.drive.receiver.NotificationBroadcastReceiver.Companion.
 import me.proton.android.drive.receiver.NotificationBroadcastReceiver.Companion.ACTION_DELETE
 import me.proton.core.drive.base.domain.extension.resultValueOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.download.domain.usecase.CancelAllDownload
 import me.proton.core.drive.notification.domain.entity.NotificationId
 import me.proton.core.drive.notification.domain.usecase.RemoveNotification
@@ -93,7 +93,7 @@ class NotificationActionWorker @AssistedInject constructor(
         return Result.success()
     }
 
-    private inline fun<reified T: Any> deserialize(value: String): kotlin.Result<T> = coRunCatching {
+    private inline fun<reified T: Any> deserialize(value: String): kotlin.Result<T> = coRunCatchingException {
         value.deserialize()
     }
 

@@ -34,7 +34,6 @@ import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.extension.extensionOrEmpty
 import me.proton.core.drive.base.domain.log.LogTag.UPLOAD
 import me.proton.core.drive.base.domain.provider.MimeTypeProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.upload.data.extension.bucketDisplayName
 import me.proton.core.drive.upload.data.extension.lastModified
@@ -175,7 +174,7 @@ class ContentUriResolver(
     override suspend fun release(uriString: String) {
         val uri = Uri.parse(uriString)
         if (uri.authority != MediaStore.AUTHORITY) {
-            coRunCatching {
+            coRunCatchingException {
                 applicationContext.contentResolver.releasePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION,
@@ -193,7 +192,7 @@ class ContentUriResolver(
     private suspend fun<T> withContentResolver(
         uriString: String,
         block: suspend ContentResolver.(Uri) -> T,
-    ): T? = coRunCatching(coroutineContext) {
+    ): T? = coRunCatchingException(coroutineContext) {
         acquire(uriString)
         with (applicationContext.contentResolver) {
             block(Uri.parse(uriString))

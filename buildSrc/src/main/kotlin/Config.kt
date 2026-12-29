@@ -22,6 +22,8 @@ object Config {
     const val minSdk = 29
     const val targetSdk = 36
     const val testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    // The NDK of the CI image docker-android api36-ndk, which strips native libraries; drive/sdk pins the same.
+    const val ndkVersion = "28.1.13356709"
     val supportedResourceConfigurations = listOf(
         "b+es+419",
         "be",

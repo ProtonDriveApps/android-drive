@@ -19,18 +19,18 @@ package me.proton.core.drive.backup.domain.usecase
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.backup.domain.repository.BackupFolderRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import javax.inject.Inject
 
 class GetAllFolders @Inject constructor(
     private val repository: BackupFolderRepository,
 ) {
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         repository.getAll(userId)
     }
 
-    suspend operator fun invoke(folderId: FolderId) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId) = coRunCatchingException {
         repository.getAll(folderId)
     }
 }

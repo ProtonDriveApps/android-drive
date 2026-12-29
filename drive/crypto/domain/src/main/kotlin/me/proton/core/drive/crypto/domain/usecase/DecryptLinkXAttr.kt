@@ -20,7 +20,7 @@ package me.proton.core.drive.crypto.domain.usecase
 import me.proton.core.crypto.common.pgp.DecryptedText
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.usecase.Sha256
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.repository.DecryptedTextRepository
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.usecase.DecryptAndVerifyText
@@ -53,7 +53,7 @@ class DecryptLinkXAttr @Inject constructor(
     suspend operator fun invoke(
         link: BaseLink,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<DecryptedText> = coRunCatching {
+    ): Result<DecryptedText> = coRunCatchingException {
         decryptedTextRepository.getDecryptedText(link.userId, link.xAttrKey)
             ?: decryptAndVerifyLinkXAttr(link, coroutineContext).getOrThrow()
     }
@@ -70,7 +70,7 @@ class DecryptLinkXAttr @Inject constructor(
     private suspend fun decryptAndVerifyLinkXAttr(
         link: BaseLink,
         coroutineContext: CoroutineContext,
-    ): Result<DecryptedText> = coRunCatching(coroutineContext) {
+    ): Result<DecryptedText> = coRunCatchingException(coroutineContext) {
         getLinkKey(link.id).mapCatching { decryptKey ->
             val signatureAddress = when (link) {
                 is File -> link.uploadedBy

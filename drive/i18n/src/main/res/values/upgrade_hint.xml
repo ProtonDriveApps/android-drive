@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 Proton AG.
+  ~ This file is part of Proton Core.
+  ~
+  ~ Proton Core is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU General Public License as published by
+  ~ the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ Proton Core is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU General Public License
+  ~ along with Proton Core.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+<resources>
+    <!-- Home screen banner when a newer app version is available; "Not now" hides it for two weeks. %1$s is the app name (Proton Drive) -->
+    <string name="upgrade_hint_suggested_title">A new version of %1$s is available.</string>
+    <!-- Home screen banner when the installed app version is no longer supported; it cannot be dismissed. %1$s is the app name (Proton Drive) -->
+    <string name="upgrade_hint_required_title">This version of %1$s is no longer supported. Update to continue.</string>
+    <!-- Home screen banner when the backend needs a feature this app version does not support; "Not now" hides it for two weeks. %1$s is the app name (Proton Drive) -->
+    <string name="upgrade_hint_feature_title">Update %1$s to use this feature.</string>
+    <!-- Button on the update banner that opens the Play Store or the download page -->
+    <string name="upgrade_hint_update_action">Update</string>
+</resources>

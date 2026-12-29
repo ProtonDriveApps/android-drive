@@ -25,7 +25,7 @@ import me.proton.core.domain.arch.DataResult
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.asSuccessOrNullAsError
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.data.api.LinkApiDataSource
 import me.proton.core.drive.link.data.api.response.LinkResponse
 import me.proton.core.drive.link.data.db.LinkDatabase
@@ -89,7 +89,7 @@ class LinkRepositoryImpl @Inject constructor(
     override suspend fun checkAvailableHashes(
         linkId: LinkId,
         checkAvailableHashesInfo: CheckAvailableHashesInfo,
-    ): Result<CheckAvailableHashes> = coRunCatching {
+    ): Result<CheckAvailableHashes> = coRunCatchingException {
         api.checkAvailableHashes(linkId, checkAvailableHashesInfo)
             .toCheckAvailableHashes(linkId)
     }
@@ -97,7 +97,7 @@ class LinkRepositoryImpl @Inject constructor(
     override suspend fun moveLink(
         linkId: LinkId,
         moveInfo: MoveInfo,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         api.moveLink(linkId, moveInfo)
     }
 
@@ -142,7 +142,7 @@ class LinkRepositoryImpl @Inject constructor(
     override suspend fun renameLink(
         linkId: LinkId,
         renameInfo: RenameInfo,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         api.renameLink(linkId, renameInfo)
     }
 
@@ -166,7 +166,7 @@ class LinkRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun fetchLinks(shareId: ShareId, linkIds: Set<String>) = coRunCatching {
+    override suspend fun fetchLinks(shareId: ShareId, linkIds: Set<String>) = coRunCatchingException {
         api
             .getLinks(shareId, linkIds)
             .let { response ->

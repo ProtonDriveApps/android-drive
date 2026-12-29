@@ -20,14 +20,14 @@ package me.proton.android.drive.document.scanner.domain.usecase
 
 import me.proton.android.drive.document.scanner.domain.repository.ScanResultRepository
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class RemoveScanResult @Inject constructor(
     private val scanResultRepository: ScanResultRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId, id: Long) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, id: Long) = coRunCatchingException {
         scanResultRepository.removeScanResult(userId, id)
     }
 }

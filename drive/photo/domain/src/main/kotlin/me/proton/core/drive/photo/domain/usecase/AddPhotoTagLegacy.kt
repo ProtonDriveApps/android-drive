@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.PhotoTag
@@ -31,7 +31,7 @@ class AddPhotoTagLegacy @Inject constructor(
     private val repository: TagRepository,
     private val updateEventAction: UpdateEventAction,
 ) {
-    suspend operator fun invoke(volumeId: VolumeId, fileId: FileId, tags: Set<PhotoTag>) = coRunCatching {
+    suspend operator fun invoke(volumeId: VolumeId, fileId: FileId, tags: Set<PhotoTag>) = coRunCatchingException {
         updateEventAction(fileId.userId, volumeId) {
             repository.addTags(volumeId, fileId, tags)
         }

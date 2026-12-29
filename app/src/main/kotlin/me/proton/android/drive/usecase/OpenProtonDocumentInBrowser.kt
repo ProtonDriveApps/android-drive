@@ -22,7 +22,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetProtonDocumentUriString
 import javax.inject.Inject
@@ -33,7 +33,7 @@ class OpenProtonDocumentInBrowser @Inject constructor(
 ) {
     suspend operator fun invoke(
         driveLink: DriveLink.File,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         getProtonDocumentUriString(driveLink)
             .getOrThrow()
             .let { uriString ->

@@ -38,6 +38,8 @@ inline fun <T> DataResult<T>.onProcessing(action: () -> Unit): DataResult<T> {
 
 inline fun <T> DataResult<T>.onError(action: (driveError: DriveError) -> Unit): DataResult<T> {
     if (this is DataResult.Error) {
+        // DataResult.Error belongs to Proton Core: keep a fallback for a subtype it may add
+        @Suppress("REDUNDANT_ELSE_IN_WHEN")
         val driveError = when (this) {
             is DataResult.Error.Local -> DriveError.Permanent.NotFound
             is DataResult.Error.Remote -> when (this.httpCode) {

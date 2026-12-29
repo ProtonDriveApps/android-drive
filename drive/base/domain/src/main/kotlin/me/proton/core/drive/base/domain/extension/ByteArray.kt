@@ -17,10 +17,10 @@
  */
 package me.proton.core.drive.base.domain.extension
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import java.util.zip.GZIPInputStream
 
-fun ByteArray.gzipDecompress(): Result<String> = coRunCatching {
+fun ByteArray.gzipDecompress(): Result<String> = coRunCatchingException {
     GZIPInputStream(inputStream()).bufferedReader(Charsets.UTF_8).use { reader -> reader.readText() }
 }
 

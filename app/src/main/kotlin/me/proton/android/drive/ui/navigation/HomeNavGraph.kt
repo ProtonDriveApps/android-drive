@@ -84,13 +84,12 @@ fun HomeNavGraph(
     navigateToAlbum: (AlbumId) -> Unit,
     navigateToBlackFriday2026Promo: () -> Unit,
     navigateToUpsellPromo: () -> Unit,
-    isTabTransitionsEnabled: () -> Boolean = { false },
     tabRoutes: () -> List<String> = { emptyList() },
 ) = DriveNavHost(
     navController = homeNavController,
     startDestination = startDestination,
-    enterTransition = tabEnterTransition { if (isTabTransitionsEnabled()) tabRoutes() else emptyList() },
-    exitTransition = tabExitTransition { if (isTabTransitionsEnabled()) tabRoutes() else emptyList() },
+    enterTransition = tabEnterTransition(tabRoutes),
+    exitTransition = tabExitTransition(tabRoutes),
 ) {
     addFiles(
         homeNavController,
@@ -104,7 +103,6 @@ fun HomeNavGraph(
         navigateToParentFolderOptions,
         navigateToBlackFriday2026Promo,
         navigateToUpsellPromo,
-        isTabTransitionsEnabled = isTabTransitionsEnabled,
     )
     addPhotos(
         homeNavController,
@@ -172,7 +170,6 @@ fun HomeNavGraph(
         navigateToComputerOptions,
         navigateToBlackFriday2026Promo,
         navigateToUpsellPromo,
-        isTabTransitionsEnabled = isTabTransitionsEnabled,
     )
     addSharedTabs(
         navController = homeNavController,
@@ -191,7 +188,6 @@ fun HomeNavGraph(
         navigateToUserInvitation = navigateToUserInvitation,
         navigateToBlackFriday2026Promo,
         navigateToUpsellPromo,
-        isTabTransitionsEnabled = isTabTransitionsEnabled,
     )
 }
 
@@ -209,24 +205,23 @@ fun NavGraphBuilder.addFiles(
     navigateToParentFolderOptions: (folderId: FolderId) -> Unit,
     navigateToBlackFriday2026Promo: () -> Unit,
     navigateToUpsellPromo: () -> Unit,
-    isTabTransitionsEnabled: () -> Boolean = { false },
 ) = composable(
     route = Screen.Files.route,
     enterTransition = defaultEnterSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 targetState.get<String>(Screen.Files.FOLDER_ID) != null &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
     exitTransition = defaultExitSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
     popEnterTransition = defaultPopEnterSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
     popExitTransition = defaultPopExitSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != null &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
@@ -409,24 +404,23 @@ fun NavGraphBuilder.addComputers(
     navigateToComputerOptions: (deviceId: DeviceId) -> Unit,
     navigateToBlackFriday2026Promo: () -> Unit,
     navigateToUpsellPromo: () -> Unit,
-    isTabTransitionsEnabled: () -> Boolean = { false },
 ) = composable(
     route = Screen.Computers.route,
     enterTransition = defaultEnterSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 targetState.get<String>(Screen.Files.FOLDER_ID) != null &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
     exitTransition = defaultExitSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
     popEnterTransition = defaultPopEnterSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
     popExitTransition = defaultPopExitSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != null &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
@@ -556,24 +550,23 @@ fun NavGraphBuilder.addSharedTabs(
     navigateToUserInvitation: (Boolean) -> Unit,
     navigateToBlackFriday2026Promo: () -> Unit,
     navigateToUpsellPromo: () -> Unit,
-    isTabTransitionsEnabled: () -> Boolean = { false },
 ) = composable(
     route = Screen.SharedTabs.route,
     enterTransition = defaultEnterSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 targetState.get<String>(Screen.Files.FOLDER_ID) != null &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
     exitTransition = defaultExitSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
     popEnterTransition = defaultPopEnterSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
     popExitTransition = defaultPopExitSlideTransition {
-        allowsFolderSlide(isTabTransitionsEnabled) &&
+        allowsFolderSlide() &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != null &&
                 initialState.get<String>(Screen.Files.FOLDER_ID) != targetState.get<String>(Screen.Files.FOLDER_ID)
     },
@@ -657,16 +650,9 @@ fun NavGraphBuilder.addSharedTabs(
     }
 }
 
-internal fun isFolderSlideAllowed(
-    isTabTransitionsEnabled: Boolean,
-    initialRoute: String?,
-    targetRoute: String?,
-): Boolean = !isTabTransitionsEnabled || initialRoute == targetRoute
+internal fun isFolderSlideAllowed(initialRoute: String?, targetRoute: String?): Boolean = initialRoute == targetRoute
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.allowsFolderSlide(
-    isTabTransitionsEnabled: () -> Boolean,
-): Boolean = isFolderSlideAllowed(
-    isTabTransitionsEnabled = isTabTransitionsEnabled(),
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.allowsFolderSlide(): Boolean = isFolderSlideAllowed(
     initialRoute = initialState.destination.route,
     targetRoute = targetState.destination.route,
 )

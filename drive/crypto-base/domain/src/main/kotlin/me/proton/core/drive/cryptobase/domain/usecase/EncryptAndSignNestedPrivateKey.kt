@@ -19,7 +19,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.keystore.decrypt
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.key.domain.encryptAndSignNestedKey
 import me.proton.core.key.domain.entity.key.NestedPrivateKey
@@ -39,7 +39,7 @@ class EncryptAndSignNestedPrivateKey @Inject constructor(
         signKey: KeyHolder,
         nestedPrivateKey: NestedPrivateKey,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<NestedPrivateKey> = coRunCatching(coroutineContext) {
+    ): Result<NestedPrivateKey> = coRunCatchingException(coroutineContext) {
         signKey.useKeys(cryptoContext) {
             encryptAndSignNestedKey(
                 nestedPrivateKey = nestedPrivateKey,
@@ -54,7 +54,7 @@ class EncryptAndSignNestedPrivateKey @Inject constructor(
         signKey: KeyHolder,
         nestedPrivateKey: NestedPrivateKey,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<NestedPrivateKey> = coRunCatching(coroutineContext) {
+    ): Result<NestedPrivateKey> = coRunCatchingException(coroutineContext) {
         signKey.useKeys(cryptoContext) {
             val passphrase = String(requireNotNull(nestedPrivateKey.privateKey.passphrase).decrypt(context.keyStoreCrypto).array)
             nestedPrivateKey.copy(

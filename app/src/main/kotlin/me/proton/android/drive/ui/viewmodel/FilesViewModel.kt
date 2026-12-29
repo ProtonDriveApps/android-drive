@@ -89,7 +89,7 @@ import me.proton.core.drive.drivelink.domain.extension.isShareReadOnly
 import me.proton.core.drive.drivelink.download.domain.extension.revisionContext
 import me.proton.core.drive.drivelink.download.domain.usecase.GetDownloadProgress
 import me.proton.core.drive.drivelink.list.domain.usecase.GetPagedDriveLinksList
-import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedDriveLinks
+import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedLinkIds
 import me.proton.core.drive.drivelink.selection.domain.usecase.SelectAll
 import me.proton.core.drive.files.domain.usecase.ToFirstItemMetricsNotifier
 import me.proton.core.drive.files.presentation.event.FilesViewEvent
@@ -133,7 +133,7 @@ class FilesViewModel @Inject constructor(
     selectLinks: SelectLinks,
     deselectLinks: DeselectLinks,
     selectAll: SelectAll,
-    getSelectedDriveLinks: GetSelectedDriveLinks,
+    getSelectedLinkIds: GetSelectedLinkIds,
     shouldUpgradeStorage: ShouldUpgradeStorage,
     getDriveLink: GetDecryptedDriveLink,
     getLayoutType: GetLayoutType,
@@ -161,7 +161,7 @@ class FilesViewModel @Inject constructor(
     selectLinks,
     deselectLinks,
     selectAll,
-    getSelectedDriveLinks,
+    getSelectedLinkIds,
     applicationScope,
 ),
     HomeTabViewModel,
@@ -423,7 +423,6 @@ class FilesViewModel @Inject constructor(
         override val onTopAppBarNavigation = onTopAppBarNavigation {
             if (isRootFolder) {
                 viewModelScope.launch { _homeEffect.emit(HomeEffect.OpenDrawer) }
-                Unit
             } else {
                 navigateBack()
             }
@@ -432,7 +431,6 @@ class FilesViewModel @Inject constructor(
         override val onDriveLink = { driveLink: DriveLink ->
             onDriveLink(driveLink) {
                 driveLinkShareFlow.tryEmit(driveLink)
-                Unit
             }
         }
         override val onLoadState = onLoadState(

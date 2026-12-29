@@ -23,7 +23,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import me.proton.android.drive.entity.UpsellPlanConfig
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag
 import me.proton.core.drive.feature.flag.domain.entity.PayloadPlanEnvelope
 import me.proton.core.drive.feature.flag.domain.entity.PayloadV1
@@ -37,13 +37,13 @@ fun FeatureFlag.getUpsellPlanConfig(): UpsellPlanConfig? = takeIf {
                 ignoreUnknownKeys = true
                 explicitNulls = false
             }
-            coRunCatching {
+            coRunCatchingException {
                 json.decodeFromString<PayloadPlanEnvelope>(payload)
             }
                 .getOrNull(LogTag.FEATURE_FLAG, "Json decode $payload into PayloadPlanEnvelope failed.")
                 ?.let { envelope ->
                     when (envelope.schemaVersion) {
-                        1 -> coRunCatching {
+                        1 -> coRunCatchingException {
                             val payloadV1 = json.decodeFromJsonElement<PayloadV1>( envelope.payload)
                             UpsellPlanConfig(
                                 freePlan = payloadV1.freePlan,

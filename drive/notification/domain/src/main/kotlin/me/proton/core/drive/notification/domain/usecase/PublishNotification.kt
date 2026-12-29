@@ -25,6 +25,7 @@ import javax.inject.Inject
 class PublishNotification @Inject constructor(
     private val notificationManager: NotificationManager
 ) {
-    operator fun invoke(notificationId: NotificationId, events: List<Event>) =
+    suspend operator fun invoke(notificationId: NotificationId, events: List<Event>) {
         notificationManager.notify(notificationId, events)
+    }
 }

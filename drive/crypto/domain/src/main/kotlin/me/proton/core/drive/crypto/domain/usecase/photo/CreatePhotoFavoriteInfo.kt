@@ -19,7 +19,7 @@
 package me.proton.core.drive.crypto.domain.usecase.photo
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.DecryptLinkName
 import me.proton.core.drive.crypto.domain.usecase.HmacSha256
 import me.proton.core.drive.crypto.domain.usecase.file.GetContentHash
@@ -64,7 +64,7 @@ class CreatePhotoFavoriteInfo @Inject constructor(
         shareId: ShareId,
         contentDigestMap: Map<FileId, String?>,
         relatedPhotoIds: List<FileId>,
-    ): Result<PhotoFavoriteInfo?> = coRunCatching {
+    ): Result<PhotoFavoriteInfo?> = coRunCatchingException {
         val share = getShare(shareId).toResult().getOrThrow()
         val rootFolder = getLink(share.rootFolderId).toResult().getOrThrow()
         val rootFolderKey = getNodeKey(rootFolder).getOrThrow()

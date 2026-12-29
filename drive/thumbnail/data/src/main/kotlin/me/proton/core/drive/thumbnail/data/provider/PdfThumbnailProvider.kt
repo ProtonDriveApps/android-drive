@@ -53,7 +53,7 @@ class PdfThumbnailProvider @Inject constructor(
             val uri = Uri.parse(uriString)
             val fd = context.contentResolver.openFileDescriptor(uri, "r") ?: return null
             PdfRenderer(fd).use { pdfRenderer ->
-                val page = pdfRenderer.openPage(0) ?: return null
+                val page = pdfRenderer.openPage(0)
                 page.use {
                     val ratio = page.computeRatio(maxWidth, maxHeight)
                     val bitmap = Bitmap.createBitmap(

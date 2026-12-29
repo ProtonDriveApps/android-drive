@@ -37,7 +37,7 @@ import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.ItemLifecycle
 import me.proton.core.drive.base.domain.log.LogTag.TRASH
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.eventmanager.usecase.HandleOnDeleteEvent
 import me.proton.core.drive.link.domain.entity.Link
@@ -125,7 +125,7 @@ class TrashFileNodesWorker @AssistedInject constructor(
 
     private suspend fun handleNotExists(linkIds: List<LinkId>) {
         linkIds.forEach { linkId ->
-            coRunCatching {
+            coRunCatchingException {
                 linkRepository.fetchLink(linkId)
             }.onFailure { error ->
                 error.log(TRASH, "Cannot get link ${linkId.id}")

@@ -23,7 +23,7 @@ import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.base.data.datastore.GetUserDataStore
 import me.proton.core.drive.base.data.extension.get
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.notification.data.db.NotificationDatabase
 import me.proton.core.drive.notification.data.db.entity.NotificationEventEntity
 import me.proton.core.drive.notification.data.db.entity.TaglessNotificationEventEntity
@@ -54,75 +54,71 @@ class NotificationRepositoryImpl @Inject constructor(
     override suspend fun removeChannels(userId: UserId) =
         db.channelDao.deleteAll(userId)
 
-    override suspend fun insertNotificationEvent(
-        notificationId: NotificationId.User,
-        event: Event,
-    ) = coRunCatching {
-        with(notificationId) {
-            val notificationTag = tag
-            if (notificationTag == null) {
-                db.taglessEventDao.insertOrUpdate(
-                    TaglessNotificationEventEntity(
-                        userId = channel.userId,
-                        channelType = channel.type,
-                        notificationId = id,
-                        notificationEventId = event.id,
-                        notificationEvent = event,
+    override suspend fun insertNotificationEvent(notificationId: NotificationId.User, event: Event) =
+        coRunCatchingException {
+            with(notificationId) {
+                val notificationTag = tag
+                if (notificationTag == null) {
+                    db.taglessEventDao.insertOrUpdate(
+                        TaglessNotificationEventEntity(
+                            userId = channel.userId,
+                            channelType = channel.type,
+                            notificationId = id,
+                            notificationEventId = event.id,
+                            notificationEvent = event,
+                        )
                     )
-                )
-            } else {
-                db.eventDao.insertOrUpdate(
-                    NotificationEventEntity(
-                        userId = channel.userId,
-                        channelType = channel.type,
-                        notificationTag = notificationTag,
-                        notificationId = id,
-                        notificationEventId = event.id,
-                        notificationEvent = event,
+                } else {
+                    db.eventDao.insertOrUpdate(
+                        NotificationEventEntity(
+                            userId = channel.userId,
+                            channelType = channel.type,
+                            notificationTag = notificationTag,
+                            notificationId = id,
+                            notificationEventId = event.id,
+                            notificationEvent = event,
+                        )
                     )
-                )
+                }
             }
         }
-    }
 
-    override suspend fun insertNotificationEvents(
-        notificationId: NotificationId.User,
-        events: List<Event>,
-    ) = coRunCatching {
-        with(notificationId) {
-            val notificationTag = tag
-            db.inTransaction {
-                events.chunked(configurationProvider.dbPageSize).forEach { events ->
-                    if (notificationTag == null) {
-                        db.taglessEventDao.insertOrUpdate(
-                            *events.map { event ->
-                                TaglessNotificationEventEntity(
-                                    userId = channel.userId,
-                                    channelType = channel.type,
-                                    notificationId = id,
-                                    notificationEventId = event.id,
-                                    notificationEvent = event,
-                                )
-                            }.toTypedArray()
-                        )
-                    } else {
-                        db.eventDao.insertOrUpdate(
-                            *events.map { event ->
-                                NotificationEventEntity(
-                                    userId = channel.userId,
-                                    channelType = channel.type,
-                                    notificationTag = notificationTag,
-                                    notificationId = id,
-                                    notificationEventId = event.id,
-                                    notificationEvent = event,
-                                )
-                            }.toTypedArray()
-                        )
+    override suspend fun insertNotificationEvents(notificationId: NotificationId.User, events: List<Event>) =
+        coRunCatchingException {
+            with(notificationId) {
+                val notificationTag = tag
+                db.inTransaction {
+                    events.chunked(configurationProvider.dbPageSize).forEach { events ->
+                        if (notificationTag == null) {
+                            db.taglessEventDao.insertOrUpdate(
+                                *events.map { event ->
+                                    TaglessNotificationEventEntity(
+                                        userId = channel.userId,
+                                        channelType = channel.type,
+                                        notificationId = id,
+                                        notificationEventId = event.id,
+                                        notificationEvent = event,
+                                    )
+                                }.toTypedArray()
+                            )
+                        } else {
+                            db.eventDao.insertOrUpdate(
+                                *events.map { event ->
+                                    NotificationEventEntity(
+                                        userId = channel.userId,
+                                        channelType = channel.type,
+                                        notificationTag = notificationTag,
+                                        notificationId = id,
+                                        notificationEventId = event.id,
+                                        notificationEvent = event,
+                                    )
+                                }.toTypedArray()
+                            )
+                        }
                     }
                 }
             }
         }
-    }
 
     override suspend fun getAllNotificationIds(
         userId: UserId,

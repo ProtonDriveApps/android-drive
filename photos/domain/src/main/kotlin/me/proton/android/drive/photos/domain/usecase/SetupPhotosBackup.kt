@@ -24,7 +24,7 @@ import me.proton.core.drive.backup.domain.entity.BucketEntry
 import me.proton.core.drive.backup.domain.repository.BucketRepository
 import me.proton.core.drive.backup.domain.usecase.AddFolder
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
@@ -38,7 +38,7 @@ class SetupPhotosBackup @Inject constructor(
     suspend operator fun invoke(
         folderId: FolderId,
         folderFilter: (BucketEntry) -> Boolean,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         setupPhotosConfigurationBackup(folderId).getOrThrow()
         val bucketEntries = bucketRepository.getAll()
         bucketEntries.filter(folderFilter).map { entry ->

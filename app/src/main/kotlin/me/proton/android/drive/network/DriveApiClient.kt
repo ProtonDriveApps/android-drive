@@ -18,14 +18,17 @@
 
 package me.proton.android.drive.network
 
+import android.content.Context
 import android.os.Build
-import me.proton.android.drive.BuildConfig
+import dagger.hilt.android.qualifiers.ApplicationContext
+import me.proton.android.drive.extension.appVersionName
 import me.proton.android.drive.usecase.OnForceUpdate
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.network.domain.ApiClient
 import javax.inject.Inject
 
 class DriveApiClient @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val onForceUpdate: OnForceUpdate,
     private val configurationProvider: ConfigurationProvider,
 ) : ApiClient {
@@ -36,7 +39,7 @@ class DriveApiClient @Inject constructor(
     override suspend fun shouldUseDoh(): Boolean = false
     override val userAgent: String
         get() = StringBuilder()
-            .append("ProtonDrive/${BuildConfig.VERSION_NAME} ")
+            .append("ProtonDrive/${context.appVersionName} ")
             .append("(")
             .append("Android ${Build.VERSION.RELEASE}; ")
             .append("${Build.BRAND} ${Build.MODEL})")

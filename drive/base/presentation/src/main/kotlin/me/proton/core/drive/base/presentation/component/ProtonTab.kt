@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,6 +62,7 @@ fun ProtonTab(
     modifier: Modifier = Modifier,
     onTab: () -> Unit,
     minWith: Dp = 120.dp,
+    enabled: Boolean = true,
 ) {
     val brandColor = ProtonTheme.colors.brandNorm
     val dividerColor by animateColorAsState(
@@ -68,7 +70,11 @@ fun ProtonTab(
         label = "dividerColor"
     )
     val textColor by animateColorAsState(
-        targetValue = if (isSelected) brandColor else ProtonTheme.colors.textWeak,
+        targetValue = when {
+            isSelected -> brandColor
+            enabled -> ProtonTheme.colors.textWeak
+            else -> ProtonTheme.colors.textDisabled
+        },
         label = "textColor"
     )
     val thickness = 4.dp
@@ -85,6 +91,7 @@ fun ProtonTab(
     ProtonButton(
         modifier = modifier,
         onClick = { onTab() },
+        enabled = enabled,
         contentPadding = PaddingValues(horizontal = SmallSpacing),
         colors = ButtonDefaults.protonTextButtonColors(false),
         shape = RoundedCornerShape(0.dp),
@@ -140,6 +147,33 @@ fun ProtonTabPreview() {
                 isSelected = isSelected == 1,
                 onTab = { isSelected = 1 }
             )
+        }
+    }
+}
+
+@Preview
+@Composable
+fun ProtonTabDisabledPreview() {
+    DriveTheme {
+        // On the theme's background, so that the snapshot shows the disabled colours as on a screen.
+        Surface(color = ProtonTheme.colors.backgroundNorm) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                ProtonTab(
+                    titleResId = R.string.shared_with_me_title,
+                    isSelected = true,
+                    onTab = {},
+                    enabled = false,
+                )
+                ProtonTab(
+                    titleResId = R.string.shared_by_me_title,
+                    isSelected = false,
+                    onTab = {},
+                    enabled = false,
+                )
+            }
         }
     }
 }

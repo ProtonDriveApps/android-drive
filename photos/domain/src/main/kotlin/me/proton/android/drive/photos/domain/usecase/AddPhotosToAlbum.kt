@@ -20,7 +20,7 @@ package me.proton.android.drive.photos.domain.usecase
 
 import me.proton.android.drive.photos.domain.repository.AlbumInfoRepository
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.photo.domain.usecase.AddPhotosToAlbum
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.link.domain.entity.AlbumId
@@ -35,7 +35,7 @@ class AddPhotosToAlbum @Inject constructor(
     private val getShare: GetShare,
     private val updateEventAction: UpdateEventAction,
 ) {
-    suspend operator fun invoke(albumId: AlbumId): Result<AddToRemoveFromAlbumResult> = coRunCatching {
+    suspend operator fun invoke(albumId: AlbumId): Result<AddToRemoveFromAlbumResult> = coRunCatchingException {
         val addToAlbumPhotos = repository.getPhotoListings(albumId.userId, albumId)
         val albumShare = getShare(albumId.shareId).toResult().getOrThrow()
         updateEventAction(

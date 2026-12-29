@@ -44,6 +44,12 @@ abstract class LinkUploadDao : BaseDao<LinkUploadEntity>() {
     )
     abstract suspend fun delete(id: Long)
 
+    @Query("DELETE FROM LinkUploadEntity WHERE id IN (:ids)")
+    abstract suspend fun deleteAll(ids: List<Long>)
+
+    @Query("DELETE FROM LinkUploadEntity WHERE user_id = :userId AND (uri IS NULL OR uri = '')")
+    abstract suspend fun deleteAllWithoutUri(userId: UserId): Int
+
     @Query("""
         DELETE FROM LinkUploadEntity WHERE user_id = :userId AND state = :uploadState
     """)
@@ -106,9 +112,13 @@ abstract class LinkUploadDao : BaseDao<LinkUploadEntity>() {
     abstract suspend fun get(userId: UserId, volumeId: String, linkId: String): LinkUploadEntity?
 
     @Query("""
-        UPDATE LinkUploadEntity SET link_id = :linkId WHERE id = :id
+        UPDATE LinkUploadEntity SET link_id = :linkId, revision_id = :revisionId WHERE id = :id
     """)
-    abstract fun updateLinkId(id: Long, linkId: String)
+    abstract fun updateLinkId(
+        id: Long,
+        linkId: String,
+        revisionId: String,
+    )
 
     @Query("""
         SELECT * FROM LinkUploadEntity WHERE user_id = :userId
@@ -363,31 +373,9 @@ abstract class LinkUploadDao : BaseDao<LinkUploadEntity>() {
     abstract fun updateName(id: Long, name: String)
 
     @Query("""
-        UPDATE LinkUploadEntity SET uri = :uriString, permission_uri = :permissionUri WHERE id = :id
-    """)
-    abstract fun updateUri(id: Long, uriString: String, permissionUri: String?)
-
-    @Query("""
-        UPDATE LinkUploadEntity
-        SET uri = :uriString, permission_uri = :permissionUri, should_delete_source_uri = :shouldDeleteSourceUri
-        WHERE id = :id
-    """)
-    abstract fun updateUri(
-        id: Long,
-        uriString: String,
-        permissionUri: String?,
-        shouldDeleteSourceUri: Boolean,
-    )
-
-    @Query("""
         UPDATE LinkUploadEntity SET size = :size WHERE id = :id
     """)
     abstract fun updateSize(id: Long, size: Long)
-
-    @Query("""
-        UPDATE LinkUploadEntity SET last_modified = :lastModified WHERE id = :id
-    """)
-    abstract fun updateLastModified(id: Long, lastModified: Long?)
 
     @Query("""
         UPDATE LinkUploadEntity SET

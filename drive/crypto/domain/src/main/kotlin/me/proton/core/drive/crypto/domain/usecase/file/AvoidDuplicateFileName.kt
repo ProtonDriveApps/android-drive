@@ -19,28 +19,31 @@
 package me.proton.core.drive.crypto.domain.usecase.file
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.key.domain.entity.NodeHashKey
+import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.extension.nodeUid
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.share.domain.usecase.GetShare
+import me.proton.drive.sdk.entity.AvailableNameTarget
 import javax.inject.Inject
 
 class AvoidDuplicateFileName @Inject constructor(
-    private val avoidDuplicateFileNameSdk: AvoidDuplicateFileNameSdk,
+    private val protonDriveClientProvider: ProtonDriveClientProvider,
     private val getShare: GetShare,
 ) {
     suspend operator fun invoke(
         fileName: String,
         parentFolderId: FolderId,
-        folderHashKey: NodeHashKey
-    ): Result<String> = coRunCatching {
+    ): Result<String> = coRunCatchingException {
         val share = getShare(parentFolderId.shareId).toResult().getOrThrow()
-        avoidDuplicateFileNameSdk(
-            userId = parentFolderId.userId,
-            parentFolderUid = parentFolderId.nodeUid(share.volumeId),
-            name = fileName,
-        ).getOrThrow()
+        protonDriveClientProvider
+            .getOrCreate(parentFolderId.userId)
+            .getOrThrow()
+            .getAvailableName(
+                parentFolderUid = parentFolderId.nodeUid(share.volumeId),
+                name = fileName,
+                target = AvailableNameTarget.FILE,
+            )
     }
 }

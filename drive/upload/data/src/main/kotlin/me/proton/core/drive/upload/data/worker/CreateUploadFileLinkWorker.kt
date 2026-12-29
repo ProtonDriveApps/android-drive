@@ -32,23 +32,29 @@ import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.data.workmanager.addTags
 import me.proton.core.drive.base.domain.entity.Percentage
 import me.proton.core.drive.base.domain.extension.nullIfNotFound
+import me.proton.core.drive.base.domain.log.ItemLifecycle
 import me.proton.core.drive.base.domain.log.LogTag.UPLOAD_BULK
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadBulk
+import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.extension.userId
 import me.proton.core.drive.linkupload.domain.usecase.DeleteUploadBulk
 import me.proton.core.drive.linkupload.domain.usecase.GetUploadBulk
 import me.proton.core.drive.base.domain.extension.getOrNull
+import me.proton.core.drive.upload.data.extension.toEventUploadReason
 import me.proton.core.drive.upload.data.manager.enqueueUpload
 import me.proton.core.drive.upload.data.usecase.BroadcastFilesBeingUploaded
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_FOLDER_NAME
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_SHOW_FILES_BEING_UPLOADED
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_UPLOAD_BULK_ID
+import me.proton.core.drive.upload.domain.entity.UploadSourceResult
 import me.proton.core.drive.upload.domain.usecase.AnnounceUploadEvent
 import me.proton.core.drive.upload.domain.usecase.CreateUploadFile
 import me.proton.core.drive.upload.domain.usecase.HasEnoughAvailableSpace
 import me.proton.core.drive.upload.domain.usecase.ReleaseUploadUri
+import me.proton.core.drive.upload.domain.usecase.RemoveUploadFile
+import me.proton.core.drive.upload.domain.usecase.ReportUploadFinished
 import me.proton.core.util.kotlin.CoreLogger
 import me.proton.core.drive.i18n.R as I18N
 
@@ -61,6 +67,9 @@ class CreateUploadFileLinkWorker @AssistedInject constructor(
     private val getUploadBulk: GetUploadBulk,
     private val deleteUploadBulk: DeleteUploadBulk,
     private val releaseUploadUri: ReleaseUploadUri,
+    private val reportUploadFinished: ReportUploadFinished,
+    private val removeUploadFile: RemoveUploadFile,
+    private val itemLifecycle: ItemLifecycle,
     private val hasEnoughAvailableSpace: HasEnoughAvailableSpace,
     private val announceEvent: AnnounceEvent,
     private val announceUploadEvent: AnnounceUploadEvent,
@@ -72,15 +81,17 @@ class CreateUploadFileLinkWorker @AssistedInject constructor(
     private val folderName = requireNotNull(inputData.getString(KEY_FOLDER_NAME)) { "Folder name is required" }
     private val showFilesBeingUploaded = inputData.getBoolean(KEY_SHOW_FILES_BEING_UPLOADED, true)
 
-    override suspend fun doWork(): Result = coRunCatching {
+    override suspend fun doWork(): Result = coRunCatchingException {
         val uploadBulk = getUploadBulk(uploadBulkId).nullIfNotFound().getOrThrow()
         if (uploadBulk == null) {
             logWorkState("Upload bulk is gone, files were already added to upload")
-            return@coRunCatching
+            return@coRunCatchingException
         }
         with(uploadBulk) {
-            val uploadFileLinks = uploadFileDescriptions
-                .chunked(configurationProvider.dbPageSize).map { uploadFileDescriptions ->
+            var removedFromBulk = 0
+            val chunks = uploadFileDescriptions.chunked(configurationProvider.dbPageSize)
+            val uploadFileLinks = chunks
+                .mapIndexed { index, uploadFileDescriptions ->
                     logWorkState("Adding ${uploadFileDescriptions.size} files to upload")
                     val hasEnoughSpace = hasEnoughAvailableSpace(
                         userId = userId,
@@ -93,8 +104,17 @@ class CreateUploadFileLinkWorker @AssistedInject constructor(
                     }
                     if (!hasEnoughSpace) {
                         logWorkState("Cannot upload files, not enough space")
+                        chunks.drop(index).flatten().forEach { description ->
+                            reportUploadFinished(
+                                userId = userId,
+                                uriString = description.uri,
+                                result = UploadSourceResult.Failed(Event.Upload.Reason.ERROR_DRIVE_STORAGE),
+                            ).onFailure { error ->
+                                CoreLogger.w(logTag(), error, "Upload source handler failed")
+                            }
+                        }
                         // Nothing reads a bulk again, so drop it and hand back what it was holding.
-                        deleteUploadBulk(uploadBulkId).onFailure { error ->
+                        deleteUploadBulk(uploadBulkId).nullIfNotFound().onFailure { error ->
                             error.log(UPLOAD_BULK, "Cannot delete abandoned upload bulk: $uploadBulkId")
                         }
                         this@with.uploadFileDescriptions
@@ -104,9 +124,12 @@ class CreateUploadFileLinkWorker @AssistedInject constructor(
                                 releaseUploadUri(permissionUri)
                                     .getOrNull(UPLOAD_BULK, "Cannot release uri")
                             }
+                        if (index > 0) {
+                            workManager.enqueueUpload(userId, shouldAnnounceEvent)
+                        }
                         return@with
                     }
-                    val uploadFileLinks = createUploadFile(
+                    val createdUploadFileLinks = createUploadFile(
                         parentFolderContext = parentFolderContext,
                         shareId = shareId,
                         uploadFileDescriptions = uploadFileDescriptions,
@@ -121,6 +144,8 @@ class CreateUploadFileLinkWorker @AssistedInject constructor(
                             "Cannot create upload files for ${uploadFileDescriptions.size} files"
                         )
                     }.getOrThrow()
+                    val uploadFileLinks = createdUploadFileLinks.withoutUrisRemovedFromBulk()
+                    removedFromBulk += createdUploadFileLinks.size - uploadFileLinks.size
                     deleteUploadBulk(
                         uploadBulkId = uploadBulkId,
                         uriStrings = uploadFileDescriptions.map { description -> description.uri },
@@ -144,16 +169,17 @@ class CreateUploadFileLinkWorker @AssistedInject constructor(
                     )
                     uploadFileLinks
                 }.flatten()
-            if (showFilesBeingUploaded) {
+            val uriStringSize = uploadFileDescriptions.size - removedFromBulk
+            if (showFilesBeingUploaded && uriStringSize > 0) {
                 broadcastFilesBeingUploaded(
                     userId = userId,
                     folderName = folderName,
-                    uriStringSize = uploadFileDescriptions.size,
+                    uriStringSize = uriStringSize,
                     uploadFileLinksSize = uploadFileLinks.size,
                 )
             }
             workManager.enqueueUpload(userId, shouldAnnounceEvent)
-            deleteUploadBulk(uploadBulkId).onFailure { error ->
+            deleteUploadBulk(uploadBulkId).nullIfNotFound().onFailure { error ->
                 error.log(UPLOAD_BULK, "Cannot delete upload bulk for: $uploadBulkId")
             }
         }
@@ -163,9 +189,52 @@ class CreateUploadFileLinkWorker @AssistedInject constructor(
         },
         onFailure = { error ->
             error.log(logTag(), "Cannot upload files from bulk")
-            Result.failure()
+            dropUploadBulk(error.toEventUploadReason())
+            Result.success()
         }
     )
+
+    private suspend fun List<UploadFileLink>.withoutUrisRemovedFromBulk(): List<UploadFileLink> {
+        val uriStrings = getUploadBulk(uploadBulkId).nullIfNotFound().getOrThrow()
+            ?.uploadFileDescriptions
+            .orEmpty()
+            .map { description -> description.uri }
+            .toSet()
+        val (kept, removed) = partition { uploadFileLink -> uploadFileLink.uriString in uriStrings }
+        if (removed.isNotEmpty()) {
+            removeUploadFile(removed).getOrThrow()
+            removed.forEach { uploadFileLink ->
+                itemLifecycle.finished(
+                    flow = ItemLifecycle.Flow.UPLOAD,
+                    id = uploadFileLink.id.toString(),
+                    outcome = ItemLifecycle.Outcome.CANCELLED,
+                )
+            }
+            logWorkState("${removed.size} files were removed from the bulk meanwhile")
+        }
+        return kept
+    }
+
+    private suspend fun dropUploadBulk(reason: Event.Upload.Reason) {
+        val uploadBulk = deleteUploadBulk(uploadBulkId)
+            .onFailure { error -> CoreLogger.w(logTag(), error, "Cannot drop the failed upload bulk") }
+            .getOrNull() ?: return
+        uploadBulk.uploadFileDescriptions.forEach { description ->
+            reportUploadFinished(
+                userId = uploadBulk.userId,
+                uriString = description.uri,
+                result = UploadSourceResult.Failed(reason),
+            ).onFailure { error ->
+                CoreLogger.w(logTag(), error, "Upload source handler failed")
+            }
+        }
+        uploadBulk.uploadFileDescriptions
+            .mapNotNull { description -> description.permissionUriString }
+            .distinct()
+            .forEach { permissionUri ->
+                releaseUploadUri(permissionUri).getOrNull(UPLOAD_BULK, "Cannot release uri")
+            }
+    }
 
     private fun logWorkState(message: String = "") {
         val workerId = this@CreateUploadFileLinkWorker.id

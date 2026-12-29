@@ -21,7 +21,7 @@ package me.proton.core.drive.key.domain.usecase
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.extension.keyHolder
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.entity.PublicAddressKeys
@@ -38,7 +38,7 @@ class GetPublicAddressKeys @Inject constructor(
         userId: UserId,
         email: String,
         isUsedForSignatureVerification: Boolean = true,
-    ): Result<Key> = coRunCatching {
+    ): Result<Key> = coRunCatchingException {
         check(email.isNotEmpty()) { "Cannot found key for anonymous user" }
         getAddressKey(userId, email, isUsedForSignatureVerification)
             .getOrNull()
@@ -60,7 +60,7 @@ class GetPublicAddressKeys @Inject constructor(
         userId: UserId,
         email: String,
         isUsedForSignatureVerification: Boolean,
-    ): Result<Key> = coRunCatching {
+    ): Result<Key> = coRunCatchingException {
         getAddressKeys(
             userId = userId,
             email = email,

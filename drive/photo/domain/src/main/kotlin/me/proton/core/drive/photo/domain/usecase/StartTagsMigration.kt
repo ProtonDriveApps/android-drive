@@ -31,7 +31,7 @@ import me.proton.core.drive.base.domain.log.LogTag.PHOTO
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.GetOrCreateClientUid
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.drivePhotosTagsMigrationDisabled
 import me.proton.core.drive.feature.flag.domain.extension.on
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
@@ -62,15 +62,15 @@ class StartTagsMigration @Inject constructor(
     private val removeTagsMigrationFile: RemoveTagsMigrationFile,
     private val removeAllTagsMigrationFile: RemoveAllTagsMigrationFile,
 ) {
-    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatchingException {
         if (getFeatureFlag(drivePhotosTagsMigrationDisabled(userId)).on) {
             CoreLogger.w(PHOTO, "Kill switch for tags migration enabled, aborting")
-            return@coRunCatching
+            return@coRunCatchingException
         }
         val status = getTagsMigrationStatus(userId, volumeId).getOrThrow()
         if (status.finished) {
             CoreLogger.i(PHOTO, "Tags migration already finished for volume: ${volumeId.id.logId()}")
-            return@coRunCatching
+            return@coRunCatchingException
         }
         val statusAnchor = status.anchor
         val migrationClientUid = statusAnchor?.clientUid
@@ -80,7 +80,7 @@ class StartTagsMigration @Inject constructor(
                 PHOTO,
                 "Tags migration started by another client: $migrationClientUid for volume: ${volumeId.id.logId()}"
             )
-            return@coRunCatching
+            return@coRunCatchingException
         }
 
         val photoListings = fetchAllPhotoListings(userId, volumeId, statusAnchor)
@@ -108,7 +108,7 @@ class StartTagsMigration @Inject constructor(
                     workManager.enqueue(userId, volumeId)
                 }
             }
-            return@coRunCatching
+            return@coRunCatchingException
         }
 
         CoreLogger.i(PHOTO, "Starting tags migration for volume: ${volumeId.id.logId()}")

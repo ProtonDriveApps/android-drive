@@ -25,7 +25,9 @@ data class DebugSettingsViewState(
     val logToFileEnabled: Boolean,
     val allowBackupDeletedFiles: Boolean,
     val featureFlagFreshDuration: String,
-    val useVerifier: Boolean,
     val sendPhotoTagsInCommit: Boolean,
-    val thumbnailBatchTimeout: String
+    val thumbnailBatchTimeout: String,
+    val upgradeHintSimulateSuggested: Boolean,
+    val upgradeHintSimulateRequired: Boolean,
+    val upgradeHintSimulateFeature: Boolean
 )

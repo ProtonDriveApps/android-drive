@@ -82,7 +82,6 @@
     <item quantity="few">%1$d predmeti</item>
     <item quantity="other">%1$d predmetov</item>
   </plurals>
-  <string name="files_upload_verification_failed">Nalaganje ni uspelo: preverjanje podatkov ni uspelo</string>
   <!--
         Variable %1$d is a quantity of folders that were created
         Example:

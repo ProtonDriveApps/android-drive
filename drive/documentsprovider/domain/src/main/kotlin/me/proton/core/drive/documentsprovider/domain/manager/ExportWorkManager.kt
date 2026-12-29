@@ -26,4 +26,5 @@ interface ExportWorkManager {
     suspend fun exportToDownload(fileIds: List<FileId>): Result<Unit>
     suspend fun cancel(fileId: FileId)
     suspend fun cancelAll(userId: UserId)
+    suspend fun hasUnfinishedExport(userId: UserId): Result<Boolean>
 }

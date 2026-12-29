@@ -70,7 +70,6 @@
   <plurals name="number_of_items">
     <item quantity="other">%1$d개 항목</item>
   </plurals>
-  <string name="files_upload_verification_failed">업로드 실패: 데이터 검증 실패</string>
   <!--
         Variable %1$d is a quantity of folders that were created
         Example:

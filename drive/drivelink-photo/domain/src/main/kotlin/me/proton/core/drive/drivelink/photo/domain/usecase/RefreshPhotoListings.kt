@@ -19,7 +19,7 @@
 package me.proton.core.drive.drivelink.photo.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.photo.domain.entity.PhotoListingAnchor
 import me.proton.core.drive.drivelink.photo.domain.repository.PhotoListingAnchorRepository
 import me.proton.core.drive.link.domain.entity.PhotoTag
@@ -32,7 +32,11 @@ class RefreshPhotoListings @Inject constructor(
     private val photoListingAnchorRepository: PhotoListingAnchorRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId, volumeId: VolumeId, tag: PhotoTag?): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(
+        userId: UserId,
+        volumeId: VolumeId,
+        tag: PhotoTag?
+    ): Result<Unit> = coRunCatchingException {
         photoRepository.deleteAll(userId, volumeId, tag)
         val key = tag?.let { PhotoListingAnchor.tagKey(it) } ?: PhotoListingAnchor.mainKey
         photoListingAnchorRepository.deleteAnchor(key, userId, volumeId)

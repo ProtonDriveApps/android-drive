@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.flowOf
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.drive.base.domain.extension.filterSuccessOrError
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.GetSessionKeyFromEncryptedMessage
 import me.proton.core.drive.cryptobase.domain.usecase.VerifyData
 import me.proton.core.drive.key.domain.extension.keyHolder
@@ -49,7 +49,7 @@ class ConvertExternalInvitation @Inject constructor(
     private val verifyData: VerifyData,
     private val createShareInvitation: CreateShareInvitation,
 ) {
-    suspend operator fun invoke(linkId: LinkId, id: String) = coRunCatching {
+    suspend operator fun invoke(linkId: LinkId, id: String) = coRunCatchingException {
         val link = getLink(linkId, refresh = flowOf(true)).toResult().getOrThrow()
 
         val shareId = checkNotNull(link.sharingDetails?.shareId) { "Link is not shared: $id" }

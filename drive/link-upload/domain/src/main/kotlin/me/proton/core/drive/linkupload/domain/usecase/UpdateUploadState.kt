@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.linkupload.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.entity.UploadState
 import me.proton.core.drive.linkupload.domain.repository.LinkUploadRepository
@@ -34,10 +34,8 @@ class UpdateUploadState @Inject constructor(
         linkUploadRepository.updateUploadFileLinkUploadState(uploadFileLinkId, uploadState)
     }
 
-    suspend operator fun invoke(
-        uploadFileLinkIds: Set<Long>,
-        uploadState: UploadState,
-    ): Result<Unit> = coRunCatching {
-        linkUploadRepository.updateUploadFileLinkUploadState(uploadFileLinkIds, uploadState)
-    }
+    suspend operator fun invoke(uploadFileLinkIds: Set<Long>, uploadState: UploadState): Result<Unit> =
+        coRunCatchingException {
+            linkUploadRepository.updateUploadFileLinkUploadState(uploadFileLinkIds, uploadState)
+        }
 }

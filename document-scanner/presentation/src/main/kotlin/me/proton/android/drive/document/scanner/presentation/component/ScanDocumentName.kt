@@ -54,7 +54,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.proton.android.drive.document.scanner.presentation.entity.ScannerOutputFormat
 import me.proton.android.drive.document.scanner.presentation.viewevent.ScanDocumentNameViewEvent
 import me.proton.android.drive.document.scanner.presentation.viewstate.ScanDocumentNameViewState
-import me.proton.android.drive.photos.presentation.component.protonTextFieldColors
 import me.proton.core.compose.theme.ProtonDimens
 import me.proton.core.compose.theme.ProtonDimens.DefaultButtonMinHeight
 import me.proton.core.compose.theme.ProtonDimens.DefaultIconSize
@@ -63,6 +62,7 @@ import me.proton.core.compose.theme.ProtonDimens.SmallSpacing
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.captionWeak
 import me.proton.core.compose.theme.defaultNorm
+import me.proton.core.drive.base.presentation.component.protonTextFieldColors
 import me.proton.core.drive.base.presentation.theme.DriveTheme
 import me.proton.core.drive.i18n.R as I18N
 

@@ -24,7 +24,7 @@ import me.proton.core.drive.base.domain.entity.Permissions
 import me.proton.core.drive.base.domain.extension.filterSuccessOrError
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.usecase.GetUserEmail
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.SignData
 import me.proton.core.drive.cryptobase.domain.usecase.GetSessionKeyFromEncryptedMessage
 import me.proton.core.drive.cryptobase.domain.usecase.GetUnarmored
@@ -67,7 +67,7 @@ class CreateShareInvitationRequest @Inject constructor(
         itemName: String? = null,
         externalInvitationId: String? = null,
         contextLinkId: LinkId? = null,
-    ): Result<ShareInvitationRequest> = coRunCatching {
+    ): Result<ShareInvitationRequest> = coRunCatchingException {
         val publicAddress = getPublicAddressInfo(
             userId = shareId.userId,
             email = inviteeEmail,

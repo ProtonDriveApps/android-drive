@@ -26,10 +26,9 @@ import me.proton.core.drive.base.domain.extension.hasThrowableOrCauseProtonError
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag.PHOTO
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.usecase.GetLink
-import me.proton.core.drive.link.domain.usecase.GetRevisionContext
+import me.proton.core.drive.link.domain.usecase.GetFileInfo
 import me.proton.core.drive.linkdownload.domain.entity.DownloadState
 import me.proton.core.drive.linkdownload.domain.usecase.GetDownloadState
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile.State.DOWNLOADED
@@ -48,21 +47,24 @@ import javax.inject.Inject
 class TagsMigrationPrepareFileImpl @Inject constructor(
     private val updateTagsMigrationFileState: UpdateTagsMigrationFileState,
     private val findLocalFile: FindLocalFile,
-    private val getLink: GetLink,
+    private val getFileInfo: GetFileInfo,
     private val removeTagsMigrationFile: RemoveTagsMigrationFile,
     private val updateMimeType: UpdateTagsMigrationMimeType,
     private val updateUri: UpdateTagsMigrationFileUri,
     private val getDownloadState: GetDownloadState,
-    private val getRevisionContext: GetRevisionContext,
     private val photoTagWorkManager: PhotoTagWorkManager,
 ) : TagsMigrationPrepareFile {
     override suspend operator fun invoke(
         volumeId: VolumeId,
         fileId: FileId,
         startTagging: Boolean
-    ): Result<String?> = coRunCatching {
-        val link = getLink(fileId).toResult().getOrThrow()
-        val mimeType = link.mimeType
+    ): Result<String?> = coRunCatchingException {
+        val fileInfo = getFileInfo(fileId).getOrThrow() ?: run {
+            CoreLogger.d(PHOTO, "File not found during migration: ${fileId.id.logId()}")
+            removeTagsMigrationFile(fileId).getOrThrow()
+            return@coRunCatchingException null
+        }
+        val mimeType = fileInfo.mimeType
         updateMimeType(volumeId, fileId, mimeType).getOrThrow()
         val typeCategory = mimeType.toFileTypeCategory()
 
@@ -72,7 +74,7 @@ class TagsMigrationPrepareFileImpl @Inject constructor(
                 "Skipping download for file: ${fileId.id.logId()} with type $typeCategory"
             )
             skipDownload(volumeId, fileId, startTagging)
-            return@coRunCatching null
+            return@coRunCatchingException null
         }
 
         val uriString = findLocalFile(volumeId, fileId).getOrThrow()
@@ -84,11 +86,10 @@ class TagsMigrationPrepareFileImpl @Inject constructor(
                 "Uri found for photo: ${fileId.id.logId()}, skipping download ($uriString)"
             )
             skipDownload(volumeId, fileId, startTagging)
-            return@coRunCatching uriString
+            return@coRunCatchingException uriString
         }
 
-        val revisionContext = getRevisionContext(fileId, link.activeRevisionId).getOrThrow()
-        val downloadState = getDownloadState(revisionContext).toResult().getOrThrow()
+        val downloadState = getDownloadState(fileInfo.revisionContext).toResult().getOrThrow()
 
         if (downloadState is DownloadState.Ready) {
             CoreLogger.d(

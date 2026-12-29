@@ -22,11 +22,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import me.proton.drive.sdk.ProtonDriveSdkException
 import me.proton.drive.sdk.ProtonSdkClient
-import me.proton.drive.sdk.entity.FileThumbnail
 import me.proton.drive.sdk.entity.Node
 import me.proton.drive.sdk.entity.NodeResultPair
 import me.proton.drive.sdk.entity.NodeUid
 import me.proton.drive.sdk.entity.RecentlyAccessedReportItem
+import me.proton.drive.sdk.entity.RevisionThumbnail
+import me.proton.drive.sdk.entity.RevisionUid
 import me.proton.drive.sdk.entity.ThumbnailType
 import java.time.Instant
 import java.util.Collections
@@ -36,10 +37,10 @@ open class TestProtonSdkClient : ProtonSdkClient {
 
     /** Keyed by the seeded uid; look a node up by any uid type of the same value with [findNode]. */
     val nodes: MutableMap<NodeUid, Node> = mutableMapOf()
-    val thumbnails: MutableMap<Pair<NodeUid, ThumbnailType>, ByteArray> = mutableMapOf()
+    val thumbnails: MutableMap<Pair<RevisionUid, ThumbnailType>, ByteArray> = mutableMapOf()
 
     // Thumbnail batches run concurrently.
-    val thumbnailRequests: MutableList<Pair<List<NodeUid>, ThumbnailType>> =
+    val thumbnailRequests: MutableList<Pair<List<RevisionUid>, ThumbnailType>> =
         Collections.synchronizedList(mutableListOf())
     val leftNodeUids: MutableList<NodeUid> = mutableListOf()
     val reportedRecentlyAccessed: MutableList<RecentlyAccessedReportItem> = mutableListOf()
@@ -57,15 +58,15 @@ open class TestProtonSdkClient : ProtonSdkClient {
         nodeUids.forEach { nodeUid -> findNode(nodeUid)?.let { node -> emit(node) } }
     }
 
-    override fun enumerateThumbnails(nodeUids: List<NodeUid>, type: ThumbnailType): Flow<FileThumbnail> = flow {
-        thumbnailRequests += nodeUids to type
-        nodeUids.forEach { nodeUid ->
+    override fun enumerateThumbnails(revisionUids: List<RevisionUid>, type: ThumbnailType): Flow<RevisionThumbnail> = flow {
+        thumbnailRequests += revisionUids to type
+        revisionUids.forEach { revisionUid ->
             val thumbnail = thumbnails.entries
-                .firstOrNull { (key, _) -> key.first.value == nodeUid.value && key.second == type }
+                .firstOrNull { (key, _) -> key.first.value == revisionUid.value && key.second == type }
                 ?.value
             emit(
-                FileThumbnail(
-                    uid = nodeUid,
+                RevisionThumbnail(
+                    uid = revisionUid,
                     result = thumbnail?.let { Result.success(it) }
                         ?: Result.failure(ProtonDriveSdkException("Thumbnail not found"))
                 )

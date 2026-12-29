@@ -20,7 +20,7 @@ package me.proton.android.drive.photos.domain.usecase
 
 import me.proton.android.drive.photos.domain.repository.AlbumInfoRepository
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.photo.domain.entity.PhotoListing
 import javax.inject.Inject
@@ -31,21 +31,21 @@ class RemoveFromAlbumInfo @Inject constructor(
 
     suspend operator fun invoke(
         photoListings: Set<PhotoListing>,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         removeFromAlbumInfo(null, photoListings)
     }
 
     suspend operator fun invoke(
         albumId: AlbumId,
         photoListings: Set<PhotoListing>,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         removeFromAlbumInfo(albumId, photoListings)
     }
 
     suspend operator fun invoke(
         userId: UserId,
         albumId: AlbumId?,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         repository.removeAllPhotoListings(userId, albumId)
     }
 

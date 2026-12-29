@@ -23,7 +23,7 @@ import me.proton.core.drive.base.domain.entity.TimestampS
 import me.proton.core.drive.base.domain.log.LogTag.PHOTO
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.usecase.GetOrCreateClientUid
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.photo.domain.entity.TagsMigrationAnchor
@@ -38,7 +38,7 @@ class TagsMigrationUpdateStatus @Inject constructor(
     private val getTagsMigrationStatistics: GetTagsMigrationStatistics,
     private val getOrCreateClientUid: GetOrCreateClientUid,
 ) {
-    suspend operator fun invoke(volumeId: VolumeId, fileId: FileId) = coRunCatching {
+    suspend operator fun invoke(volumeId: VolumeId, fileId: FileId) = coRunCatchingException {
         val file = getTagsMigrationFile(
             volumeId = volumeId,
             fileId = fileId,

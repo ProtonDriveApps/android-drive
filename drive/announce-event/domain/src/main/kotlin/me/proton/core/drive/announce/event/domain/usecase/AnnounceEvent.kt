@@ -22,7 +22,7 @@ import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.announce.event.domain.handler.EventHandler
 import me.proton.core.drive.base.domain.log.LogTag.ANNOUNCE_EVENT
 import me.proton.core.drive.base.domain.usecase.ReportError
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class AnnounceEvent @Inject constructor(
@@ -32,9 +32,9 @@ class AnnounceEvent @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         event: Event,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         eventHandlers.forEach { handler ->
-            coRunCatching {
+            coRunCatchingException {
                 handler.onEvent(userId, event)
             }.onFailure { error ->
                 reportError(
@@ -49,9 +49,9 @@ class AnnounceEvent @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         events: List<Event>,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         eventHandlers.forEach { handler ->
-            coRunCatching {
+            coRunCatchingException {
                 handler.onEvents(userId, events)
             }.onFailure { error ->
                 reportError(
@@ -65,9 +65,9 @@ class AnnounceEvent @Inject constructor(
 
     suspend operator fun invoke(
         event: Event,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         eventHandlers.forEach { handler ->
-            coRunCatching {
+            coRunCatchingException {
                 handler.onEvent(event)
             }.onFailure { error ->
                 reportError(

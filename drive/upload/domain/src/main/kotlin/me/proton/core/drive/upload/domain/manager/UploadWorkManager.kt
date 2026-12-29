@@ -49,13 +49,6 @@ interface UploadWorkManager {
         showFilesBeingUploaded: Boolean = true,
     )
 
-    suspend fun uploadAlreadyCreated(
-        userId: UserId,
-        uploadFileLinkId: Long,
-        uriString: String,
-        shouldDeleteSource: Boolean,
-    )
-
     suspend fun cancel(uploadFileLink: UploadFileLink)
 
     suspend fun cancelAll(userId: UserId)
@@ -69,8 +62,6 @@ interface UploadWorkManager {
     suspend fun waitUploadEventWorkerToFinish(userId: UserId)
 
     fun getProgressFlow(uploadFileLink: UploadFileLink): Flow<Percentage>?
-
-    fun broadcastFilesBeingUploaded(folder: Folder, uriStrings: List<String>)
 
     fun broadcastUploadLimitReached(userId: UserId)
 

@@ -74,7 +74,6 @@
     <item quantity="one">%1$d elemento</item>
     <item quantity="other">%1$d elementos</item>
   </plurals>
-  <string name="files_upload_verification_failed">Error de carga: no se han podido verificar los datos</string>
   <!--
         Variable %1$d is a quantity of folders that were created
         Example:

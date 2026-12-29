@@ -20,7 +20,7 @@ package me.proton.core.drive.crypto.domain.usecase.share
 import me.proton.core.drive.base.domain.entity.Permissions
 import me.proton.core.drive.base.domain.extension.bytes
 import me.proton.core.drive.base.domain.usecase.GetUserEmail
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.GeneratePassphrase
 import me.proton.core.drive.cryptobase.domain.usecase.GenerateSrpForShareUrl
 import me.proton.core.drive.key.domain.extension.keyHolder
@@ -38,7 +38,7 @@ class CreateShareUrlInfo @Inject constructor(
     private val getUserEmail: GetUserEmail,
     private val encryptUrlPassword: EncryptUrlPassword,
 ) {
-    suspend operator fun invoke(share: Share): Result<ShareUrlInfo> = coRunCatching {
+    suspend operator fun invoke(share: Share): Result<ShareUrlInfo> = coRunCatchingException {
         val userId = share.id.userId
         // TODO: this can be null if share was not get by bootstrap, try fallback to creator then
         val addressId = requireNotNull(share.addressId) {

@@ -17,7 +17,8 @@
  */
 package me.proton.core.drive.linkupload.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadBulk
 import me.proton.core.drive.linkupload.domain.repository.LinkUploadRepository
 import javax.inject.Inject
@@ -25,12 +26,16 @@ import javax.inject.Inject
 class DeleteUploadBulk @Inject constructor(
     private val linkUploadRepository: LinkUploadRepository,
 ) {
-    suspend operator fun invoke(uploadBulkId: Long): Result<UploadBulk> = coRunCatching {
+    suspend operator fun invoke(uploadBulkId: Long): Result<UploadBulk> = coRunCatchingException {
         linkUploadRepository.removeUploadBulk(uploadBulkId)
             ?: throw NoSuchElementException("UploadBulk was not found in database")
     }
 
-    suspend operator fun invoke(uploadBulkId: Long, uriStrings: List<String>) = coRunCatching {
+    suspend operator fun invoke(uploadBulkId: Long, uriStrings: List<String>) = coRunCatchingException {
         linkUploadRepository.removeUploadBulkUriStrings(uploadBulkId, uriStrings)
+    }
+
+    suspend operator fun invoke(userId: UserId, uriStrings: List<String>) = coRunCatchingException {
+        linkUploadRepository.removeUploadBulkUriStrings(userId, uriStrings)
     }
 }

@@ -27,6 +27,5 @@ data class HomeViewState(
     val tabs: List<NavigationTab>,
     val selectedTab: NavigationTab?,
     val navigationDrawerViewState: NavigationDrawerViewState,
-    val isTabTransitionsEnabled: Boolean = false,
     val tabRoutes: List<String> = emptyList(),
 )

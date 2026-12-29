@@ -20,7 +20,7 @@ package me.proton.core.drive.trash.domain.usecase
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.trash.domain.TrashManager
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import javax.inject.Inject
@@ -29,7 +29,7 @@ import javax.inject.Inject
 class EmptyTrash @Inject constructor(
     private val trashManager: TrashManager,
 ) {
-    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatchingException {
         trashManager.emptyTrash(userId, volumeId)
     }
 }

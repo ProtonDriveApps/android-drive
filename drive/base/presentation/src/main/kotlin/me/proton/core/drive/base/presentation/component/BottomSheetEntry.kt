@@ -34,7 +34,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import me.proton.core.compose.theme.ProtonDimens
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.default
 import me.proton.core.compose.theme.defaultNorm
 
 @Composable
@@ -59,7 +58,7 @@ fun BottomSheetEntry(
         )
         Text(
             text = title,
-            style = ProtonTheme.typography.default,
+            style = ProtonTheme.typography.defaultNorm,
             modifier = Modifier.padding(end = ProtonDimens.DefaultSpacing),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

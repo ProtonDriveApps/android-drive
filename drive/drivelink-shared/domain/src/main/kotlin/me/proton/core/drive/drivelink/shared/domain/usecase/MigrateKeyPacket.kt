@@ -26,7 +26,7 @@ import me.proton.core.drive.base.domain.extension.hasHttpCode
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag.SHARING
 import me.proton.core.drive.base.domain.usecase.ReportError
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.base.ReencryptKeyPacket
 import me.proton.core.drive.key.domain.usecase.GetNodeKey
 import me.proton.core.drive.link.domain.extension.rootFolderId
@@ -48,7 +48,7 @@ class MigrateKeyPacket @Inject constructor(
     private val reportError: ReportError,
 ) {
 
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         val shares = getShares(
             userId = userId,
             shareType = Share.Type.STANDARD,
@@ -59,14 +59,14 @@ class MigrateKeyPacket @Inject constructor(
             val shareIds = repository.getAll(userId).onFailure { error ->
                 if (error.hasHttpCode(404)) {
                     CoreLogger.d(SHARING, "No shares to migrate")
-                    return@coRunCatching Result.success(Unit)
+                    return@coRunCatchingException Result.success(Unit)
                 }
             }.getOrThrow()
 
             if (shareIds.isEmpty()) {
                 CoreLogger.d(SHARING, "No shares to migrate")
                 repository.setLastUpdate(userId, TimestampS())
-                return@coRunCatching Result.success(Unit)
+                return@coRunCatchingException Result.success(Unit)
             }
 
             val result = shareIds.associateWith { shareId ->
@@ -80,7 +80,7 @@ class MigrateKeyPacket @Inject constructor(
                     ).getOrThrow()
                 }?.second?.first()
 
-                coRunCatching {
+                coRunCatchingException {
                     checkNotNull(share) { "Share not found: $shareId" }
                     checkNotNull(link) { "Link not found: ${share.rootFolderId}" }
                     reencryptKeyPacket(

@@ -20,7 +20,7 @@ package me.proton.android.drive.lock.domain.usecase
 import me.proton.android.drive.lock.domain.entity.AppLockType
 import me.proton.android.drive.lock.domain.lock.Lock
 import me.proton.android.drive.lock.domain.manager.AppLockManager
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 
@@ -31,7 +31,7 @@ class DisableAppLock @Inject constructor(
     suspend operator fun invoke(
         lockType: AppLockType = AppLockType.SYSTEM,
         userAuthenticationRequired: Boolean = true,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         if (appLockManager.isEnabled()) {
             requireNotNull(locks[lockType]).disable(userAuthenticationRequired)
             appLockManager.disable().getOrThrow()

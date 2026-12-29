@@ -24,7 +24,7 @@ import me.proton.core.drive.backup.domain.usecase.GetAllFolders
 import me.proton.core.drive.backup.domain.usecase.RescanAllFolders
 import me.proton.core.drive.base.domain.extension.throwOnFailure
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 
@@ -33,7 +33,7 @@ class RescanOnMediaStoreUpdate @Inject constructor(
     private val getAllFolders: GetAllFolders,
     private val rescanAllFolders: RescanAllFolders,
 ) {
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         val last = mediaStoreVersionRepository.getLastVersion(userId)
         val current = mediaStoreVersionRepository.getCurrentVersion()
         if (last != null && current != null && last != current) {

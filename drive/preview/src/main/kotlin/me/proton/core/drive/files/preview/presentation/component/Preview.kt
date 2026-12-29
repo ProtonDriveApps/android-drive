@@ -74,7 +74,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil.compose.LocalImageLoader
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -82,7 +82,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.compose.theme.ProtonDimens
 import me.proton.core.compose.theme.ProtonDimens.DefaultSpacing
 import me.proton.core.compose.theme.ProtonTheme
@@ -116,6 +115,7 @@ import me.proton.core.drive.files.preview.presentation.component.state.PreviewCo
 import me.proton.core.drive.files.preview.presentation.component.state.OpenWithDownload
 import me.proton.core.drive.files.preview.presentation.component.state.OpenWithPlacement
 import me.proton.core.drive.files.preview.presentation.component.state.PreviewViewState
+import me.proton.core.drive.thumbnail.presentation.coil.LocalDriveImageLoader
 import me.proton.core.drive.thumbnail.presentation.extension.preCache
 import me.proton.core.util.kotlin.exhaustive
 import kotlin.time.Duration
@@ -253,7 +253,7 @@ fun Preview(
         }
         openWithDownload?.let { download ->
             val progress = download.progress?.let { progress ->
-                rememberFlowWithLifecycle(progress).collectAsState(null)
+                progress.collectAsStateWithLifecycle(initialValue = null)
             }
             LinearProgressIndicator(
                 progress = progress?.value?.value,
@@ -275,7 +275,7 @@ private val appBarGradient: Brush @Composable get() = Brush.verticalGradient(
 @Composable
 fun PreCachePhotoItems(items: List<PreviewViewState.Item>, currentPage: Int) {
     val localContext = LocalContext.current
-    val imageLoader = LocalImageLoader.current
+    val imageLoader = LocalDriveImageLoader.current
     LaunchedEffect(currentPage, items) {
         items.forEachIndexed { index, item ->
             if (index == currentPage - 1 || index == currentPage + 1) {
@@ -329,7 +329,6 @@ fun PreviewContent(
                 is ContentState.Downloading -> null to contentStateLocal.thumbnail
                 is ContentState.Decrypting -> null to contentStateLocal.thumbnail
                 is ContentState.Available -> contentStateLocal.source to contentStateLocal.thumbnailSource
-                else -> error("Unhandled state $contentStateLocal")
             }
             if (thumbnailSource != null) {
                 PreviewContent(
@@ -417,7 +416,7 @@ fun PreviewDownloadingAndDecrypting(
         val (progress, placeholderMessage) = when (state) {
             is ContentState.Downloading -> {
                 val progress = state.progress?.let {
-                    rememberFlowWithLifecycle(state.progress).collectAsState(null)
+                    state.progress.collectAsStateWithLifecycle(initialValue = null)
                 }
                 progress?.value?.value to stringResource(id = I18N.string.preview_downloading_state).debugOnly()
             }

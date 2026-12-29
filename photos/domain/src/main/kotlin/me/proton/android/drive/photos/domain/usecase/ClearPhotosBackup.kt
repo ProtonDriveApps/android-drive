@@ -22,7 +22,7 @@ import me.proton.core.drive.backup.domain.usecase.DeleteFolders
 import me.proton.core.drive.backup.domain.usecase.FinishEnqueuedFilesAsCancelled
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import javax.inject.Inject
 
@@ -30,7 +30,7 @@ class ClearPhotosBackup @Inject constructor(
     private val finishEnqueuedFilesAsCancelled: FinishEnqueuedFilesAsCancelled,
     private val deleteFolders: DeleteFolders,
 ) {
-    suspend operator fun invoke(folderId: FolderId) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId) = coRunCatchingException {
         // Only logging: turning backup off must not fail because of it.
         finishEnqueuedFilesAsCancelled(folderId).getOrNull(LogTag.BACKUP, "Cannot log queued files as cancelled")
         deleteFolders(folderId).getOrThrow()

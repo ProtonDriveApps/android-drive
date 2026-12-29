@@ -17,10 +17,8 @@
  */
 package me.proton.core.drive.drivelink.selection.domain.usecase
 
-import kotlinx.coroutines.flow.map
-import me.proton.core.drive.drivelink.domain.entity.DriveLink
-import me.proton.core.drive.drivelink.domain.repository.DriveLinkRepository
 import me.proton.core.drive.drivelink.selection.domain.repository.DriveLinkSelectionRepository
+import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.entity.ParentId
 import me.proton.core.drive.link.selection.domain.entity.SelectionId
 import me.proton.core.drive.link.selection.domain.usecase.SelectLinks
@@ -29,21 +27,16 @@ import javax.inject.Inject
 class SelectAll @Inject constructor(
     private val selectLinks: SelectLinks,
     private val driveLinkSelectionRepository: DriveLinkSelectionRepository,
-    private val driveLinkRepository: DriveLinkRepository,
 ) {
 
     suspend operator fun invoke(
         parentId: ParentId,
         selectionId: SelectionId?,
-        driveLinkFilter: (DriveLink) -> Boolean = { true },
+        linkIdFilter: (LinkId) -> Boolean = { true },
     ) = driveLinkSelectionRepository.selectAll(
         parentId = parentId,
         selectionId = selectionId,
-        getDriveLinks = { fromIndex, count ->
-            driveLinkRepository.getDriveLinks(parentId, fromIndex, count).map { driveLinks ->
-                driveLinks.filter(driveLinkFilter)
-            }
-        },
+        linkIdFilter = linkIdFilter,
         selectLinks = { id, linkIds ->
             id?.let {
                 selectLinks(id, linkIds).getOrThrow()

@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.drivelink.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.link.domain.entity.PhotoTag
 import me.proton.core.drive.photo.domain.usecase.RemovePhotoTag
@@ -29,7 +29,7 @@ class ToggleFavoriteLegacy @Inject constructor(
 ) {
     suspend operator fun invoke(
         driveLink: DriveLink.File,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         if (driveLink.isFavorite) {
             removePhotoTag(driveLink.id, setOf(PhotoTag.Favorites)).getOrThrow()
         } else {

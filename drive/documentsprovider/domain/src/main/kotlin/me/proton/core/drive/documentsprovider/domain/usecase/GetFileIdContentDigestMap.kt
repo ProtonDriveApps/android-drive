@@ -18,27 +18,32 @@
 
 package me.proton.core.drive.documentsprovider.domain.usecase
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.withContext
-import me.proton.core.drive.base.domain.provider.ConfigurationProvider
+import me.proton.core.drive.drivelink.domain.usecase.GetNodeContext
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKGetNode
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
 import me.proton.core.drive.link.domain.entity.FileId
+import me.proton.core.drive.link.domain.extension.userId
 import javax.inject.Inject
 
 class GetFileIdContentDigestMap @Inject constructor(
-    private val configurationProvider: ConfigurationProvider,
-    private val getContentDigest: GetContentDigest,
+    private val getFileIdContentDigestMapLegacy: GetFileIdContentDigestMapLegacy,
+    private val getFileIdContentDigestMapSdk: GetFileIdContentDigestMapSdk,
+    private val getFeatureFlag: GetFeatureFlag,
+    private val getNodeContext: GetNodeContext,
 ) {
 
     suspend operator fun invoke(
         fileIds: Set<FileId>,
-    ): Map<FileId, String?> = withContext(Dispatchers.IO) {
-        fileIds.chunked(configurationProvider.contentDigestsInParallel)
-            .flatMap { chunk ->
-                chunk.map { fileId ->
-                    async { fileId to getContentDigest(fileId).getOrNull() }
-                }.awaitAll()
-            }.toMap()
-    }
+    ): Map<FileId, String?> = fileIds.groupBy { fileId -> fileId.userId }
+        .flatMap { (userId, userFileIds) ->
+            if (getFeatureFlag(driveAndroidSDKGetNode(userId)).on) {
+                val nodeContexts = getNodeContext(userFileIds).getOrThrow()
+                val digests = getFileIdContentDigestMapSdk(nodeContexts.values.toSet())
+                userFileIds.associateWith { fileId -> digests[nodeContexts.getValue(fileId)] }
+            } else {
+                getFileIdContentDigestMapLegacy(userFileIds.toSet())
+            }.toList()
+        }
+        .toMap()
 }

@@ -18,7 +18,7 @@
 package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.entity.NodeHashKey
 import me.proton.core.drive.link.domain.entity.Link
@@ -42,7 +42,7 @@ class BuildNodeHashKey @Inject constructor(
 
     suspend operator fun invoke(
         folder: Link.Folder,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         invoke(
             folder = folder,
             folderKey = getNodeKey(folder).getOrThrow(),
@@ -61,7 +61,7 @@ class BuildNodeHashKey @Inject constructor(
 
     suspend operator fun invoke(
         album: Link.Album,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         invoke(
             album = album,
             albumKey = getNodeKey(album).getOrThrow(),
@@ -73,7 +73,7 @@ class BuildNodeHashKey @Inject constructor(
         key: Key.Node,
         nodeHashKey: String,
         signatureEmail: String,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         NodeHashKey(
             decryptKey = key,
             legacyVerifyKey = getAddressKeys(

@@ -23,7 +23,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.backup.domain.usecase.ToggleNetworkConfiguration
 import me.proton.core.drive.base.domain.extension.firstSuccessOrError
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class TogglePhotosNetworkConfiguration @Inject constructor(
@@ -32,7 +32,7 @@ class TogglePhotosNetworkConfiguration @Inject constructor(
     private val getPhotosDriveLink: GetPhotosDriveLink,
 ) {
 
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         val photoRootId = getPhotosDriveLink(userId)
             .firstSuccessOrError().toResult().getOrThrow().id
         toggleNetworkConfiguration(photoRootId) { folderId ->

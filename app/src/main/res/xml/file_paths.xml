@@ -21,4 +21,8 @@
         name="cache_tmp"
         path="tmp/" />
 
+    <files-path
+        name="files_tmp"
+        path="tmp/" />
+
 </paths>

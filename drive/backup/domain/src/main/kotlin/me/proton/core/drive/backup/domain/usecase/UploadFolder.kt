@@ -32,7 +32,7 @@ import me.proton.core.drive.base.domain.log.ItemLifecycle
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.GetInternalStorageInfo
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
 import me.proton.core.drive.drivelink.upload.domain.entity.Notifications
@@ -62,10 +62,7 @@ class UploadFolder @Inject constructor(
     private val itemLifecycle: ItemLifecycle,
 ) {
 
-    suspend operator fun invoke(
-        backupFolder: BackupFolder,
-        tags: List<String> = emptyList(),
-    ) = coRunCatching {
+    suspend operator fun invoke(backupFolder: BackupFolder, tags: List<String> = emptyList()) = coRunCatchingException {
         val bucketId = backupFolder.bucketId
         val folderId = backupFolder.folderId
         val userId = folderId.userId
@@ -73,7 +70,7 @@ class UploadFolder @Inject constructor(
         val count = configurationProvider.uploadLimitThreshold - uploading
         if (count <= 0) {
             CoreLogger.i(BACKUP, "Upload limit reached, $uploading in progress")
-            return@coRunCatching
+            return@coRunCatchingException
         }
         val user = getUser(userId, false)
         val availableSpace = user.availableSpace

@@ -22,7 +22,7 @@ import android.net.Uri
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.GetUserEmail
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetProtonDocumentUriString
 import me.proton.core.drive.link.domain.extension.shareId
@@ -36,7 +36,7 @@ class GetProtonDocumentUriStringImpl @Inject constructor(
     private val configurationProvider: ConfigurationProvider,
 ) : GetProtonDocumentUriString {
 
-    override suspend operator fun invoke(driveLink: DriveLink): Result<String> = coRunCatching {
+    override suspend operator fun invoke(driveLink: DriveLink): Result<String> = coRunCatchingException {
         Uri.Builder()
             .scheme("https")
             .authority("docs.${configurationProvider.host}")

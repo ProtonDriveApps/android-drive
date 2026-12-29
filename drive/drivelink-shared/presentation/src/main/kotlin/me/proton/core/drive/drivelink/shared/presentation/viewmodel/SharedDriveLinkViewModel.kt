@@ -51,7 +51,7 @@ import me.proton.core.drive.base.domain.log.LogTag.SHARE
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
 import me.proton.core.drive.base.domain.usecase.CopyToClipboard
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.extension.require
 import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
 import me.proton.core.drive.drivelink.crypto.domain.usecase.GetDecryptedDriveLink
@@ -387,7 +387,7 @@ class SharedDriveLinkViewModel @Inject constructor(
         }
     }
 
-    private fun password(privacySettings: PrivacySettingsViewState): Result<String?> = coRunCatching {
+    private fun password(privacySettings: PrivacySettingsViewState): Result<String?> = coRunCatchingException {
         when {
             privacySettings.passwordChecked && !passwordEnabled.value -> "" // remove password
             passwordEnabled.value && passwordField.value.orEmpty() != privacySettings.password.orEmpty() ->
@@ -396,16 +396,17 @@ class SharedDriveLinkViewModel @Inject constructor(
         }
     }
 
-    private fun expirationDateIso8601(privacySettings: PrivacySettingsViewState): Result<String?> = coRunCatching {
-        when {
-            privacySettings.expirationDateChecked && !expirationDateEnabled.value -> null
-            else -> dateTimeFormatter.formatToIso8601String(
-                validateExpirationDate(requireNotNull(expirationDate.value)).getOrThrow()
-            )
+    private fun expirationDateIso8601(privacySettings: PrivacySettingsViewState): Result<String?> =
+        coRunCatchingException {
+            when {
+                privacySettings.expirationDateChecked && !expirationDateEnabled.value -> null
+                else -> dateTimeFormatter.formatToIso8601String(
+                    validateExpirationDate(requireNotNull(expirationDate.value)).getOrThrow()
+                )
+            }
         }
-    }
 
-    private fun validatePassword(password: String): Result<String> = coRunCatching {
+    private fun validatePassword(password: String): Result<String> = coRunCatchingException {
         requireField(password.length in 1..configurationProvider.maxSharedLinkPasswordLength) {
             appContext.getString(
                 I18N.string.shared_link_error_message_invalid_password_length,
@@ -415,7 +416,7 @@ class SharedDriveLinkViewModel @Inject constructor(
         password
     }
 
-    private fun validateExpirationDate(expirationDate: Date): Result<Date> = coRunCatching {
+    private fun validateExpirationDate(expirationDate: Date): Result<Date> = coRunCatchingException {
         requireField(expirationDate.isNotBeforeStartOfFirstDay) {
             appContext.getString(I18N.string.shared_link_error_message_expiration_date_too_soon)
         }

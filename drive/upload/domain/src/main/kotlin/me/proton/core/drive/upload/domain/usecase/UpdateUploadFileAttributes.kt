@@ -23,7 +23,7 @@ import me.proton.core.drive.base.domain.extension.duration
 import me.proton.core.drive.base.domain.extension.location
 import me.proton.core.drive.base.domain.extension.resolution
 import me.proton.core.drive.base.domain.usecase.GetFileAttributes
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.usecase.UpdateCameraExifTags
 import me.proton.core.drive.linkupload.domain.usecase.UpdateDateTime
@@ -42,7 +42,7 @@ class UpdateUploadFileAttributes @Inject constructor(
 ) {
     suspend operator fun invoke(
         uploadFileLink: UploadFileLink,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         val uploadFileLinkId = uploadFileLink.id
         uploadFileLink.uriString?.let { uriString ->
             getFileAttributes(uriString, uploadFileLink.mimeType)?.let { fileAttributes ->

@@ -24,7 +24,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.isOlderThen
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.repository.FeatureFlagRepository
 import me.proton.core.drive.feature.flag.domain.repository.FeatureFlagRepository.RefreshId
 import me.proton.core.util.kotlin.CoreLogger
@@ -41,7 +41,7 @@ class RefreshFeatureFlags @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         refreshId: RefreshId = RefreshId.Default,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         mutex.withLock {
             takeIf {
                 featureFlagRepository

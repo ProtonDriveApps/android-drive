@@ -74,7 +74,6 @@
     <item quantity="one">%1$d élément</item>
     <item quantity="other">%1$d éléments</item>
   </plurals>
-  <string name="files_upload_verification_failed">L\'importation n\'a pas abouti : les données n\'ont pas pu être vérifiées.</string>
   <!--
         Variable %1$d is a quantity of folders that were created
         Example:

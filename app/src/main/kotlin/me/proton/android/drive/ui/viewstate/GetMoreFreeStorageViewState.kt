@@ -36,6 +36,5 @@ data class GetMoreFreeStorageViewState(
         @StringRes val titleResId: Int,
         val getDescription: @Composable () -> AnnotatedString,
         val isDone: Boolean,
-        val onSubtitleClick: (Int) -> Unit = {},
     )
 }

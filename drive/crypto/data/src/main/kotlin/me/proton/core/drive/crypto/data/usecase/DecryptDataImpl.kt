@@ -20,7 +20,7 @@ package me.proton.core.drive.crypto.data.usecase
 
 import me.proton.core.crypto.common.pgp.SessionKey
 import me.proton.core.crypto.common.pgp.exception.CryptoException
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.entity.CipherSpec
 import me.proton.core.drive.crypto.domain.extension.secretKey
 import me.proton.core.drive.crypto.domain.usecase.DecryptData
@@ -38,7 +38,7 @@ class DecryptDataImpl @Inject constructor() : DecryptData {
         input: String,
         cipherSpec: CipherSpec,
         coroutineContext: CoroutineContext
-    ): Result<ByteArray> = coRunCatching(coroutineContext) {
+    ): Result<ByteArray> = coRunCatchingException(coroutineContext) {
         val combined = Base64.decode(input)
         val iv = combined.copyOfRange(0, cipherSpec.ivSize.value.toInt())
         val cipherText = combined.copyOfRange(cipherSpec.ivSize.value.toInt(), combined.size)

@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import me.proton.core.compose.theme.ProtonDimens.DefaultSpacing
 import me.proton.core.compose.theme.ProtonDimens.SmallSpacing
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.defaultSmallStrong
+import me.proton.core.compose.theme.defaultSmallStrongNorm
 import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.base.domain.entity.Percentage
 import me.proton.core.drive.base.domain.extension.toPercentString
@@ -69,13 +69,13 @@ fun StorageIndicator(
             )
             Text(
                 text = label,
-                style = ProtonTheme.typography.defaultSmallStrong,
+                style = ProtonTheme.typography.defaultSmallStrongNorm,
                 modifier = Modifier
                     .padding(start = SmallSpacing)
                     .weight(1f),
             )
             Text(
-                style = ProtonTheme.typography.defaultSmallStrong,
+                style = ProtonTheme.typography.defaultSmallStrongNorm,
                 text = percentage.toPercentString(LocalContext.current.currentLocale)
             )
         }
@@ -91,7 +91,7 @@ fun StorageIndicator(
         )
 
         Text(
-            style = ProtonTheme.typography.defaultSmallStrong,
+            style = ProtonTheme.typography.defaultSmallStrongNorm,
             text = stringResource(
                 I18N.string.storage_details_format,
                 usedBytes.asHumanReadableString(LocalContext.current),

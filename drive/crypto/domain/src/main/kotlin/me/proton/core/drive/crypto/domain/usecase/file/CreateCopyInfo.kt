@@ -24,7 +24,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.DecryptLinkName
 import me.proton.core.drive.crypto.domain.usecase.HmacSha256
 import me.proton.core.drive.cryptobase.domain.usecase.ChangeMessage
@@ -71,7 +71,7 @@ class CreateCopyInfo @Inject constructor(
         fileId: FileId,
         relatedPhotoIds: List<FileId>,
         contentDigestMap: Map<FileId, String?> = emptyMap(),
-    ): Result<CopyInfo> = coRunCatching {
+    ): Result<CopyInfo> = coRunCatchingException {
         val userId = fileId.userId
         val file = getLink(fileId).toResult().getOrThrow()
         val currentParent = getLink(file.requireParentId()).toResult().getOrThrow()
@@ -149,7 +149,7 @@ class CreateCopyInfo @Inject constructor(
         relatedPhotoIds: Map<FileId, List<FileId>>,
         contentDigestMap: Map<FileId, String?> = emptyMap(),
     ): Result<Map<FileId, CopyInfo>> = withContext(Dispatchers.IO) {
-        coRunCatching {
+        coRunCatchingException {
             if (fileIds.isEmpty()) {
                 emptyMap()
             } else {

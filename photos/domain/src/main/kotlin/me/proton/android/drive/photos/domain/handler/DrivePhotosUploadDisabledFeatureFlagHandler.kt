@@ -23,7 +23,7 @@ import me.proton.core.drive.backup.domain.usecase.StopBackup
 import me.proton.core.drive.base.domain.extension.filterSuccessOrError
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.DRIVE_PHOTOS_UPLOAD_DISABLED
 import me.proton.core.drive.feature.flag.domain.extension.onEnabled
@@ -42,7 +42,7 @@ class DrivePhotosUploadDisabledFeatureFlagHandler @Inject constructor(
         require(featureFlag.id.id == DRIVE_PHOTOS_UPLOAD_DISABLED) { "Wrong feature flag id ${featureFlag.id.id}" }
         featureFlag
             .onEnabled {
-                coRunCatching {
+                coRunCatchingException {
                     getPhotoShare(featureFlag.id.userId)
                         .filterSuccessOrError()
                         .toResult()

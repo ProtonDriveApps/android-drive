@@ -19,7 +19,7 @@
 package me.proton.core.drive.crypto.domain.usecase.file
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.HmacSha256
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.entity.NodeHashKey
@@ -34,7 +34,7 @@ class GetContentHash @Inject constructor(
     private val getLink: GetLink,
     private val getNodeHashKey: GetNodeHashKey,
 ) {
-    suspend operator fun invoke(folderId: FolderId, input: String): Result<String> = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId, input: String): Result<String> = coRunCatchingException {
         invoke(
             hashKey = getNodeHashKey(
                 folder = getLink(folderId).toResult().getOrThrow(),
@@ -43,7 +43,7 @@ class GetContentHash @Inject constructor(
         ).getOrThrow()
     }
 
-    suspend operator fun invoke(folder: Link.Folder, input: String): Result<String> = coRunCatching {
+    suspend operator fun invoke(folder: Link.Folder, input: String): Result<String> = coRunCatchingException {
         invoke(
             hashKey = getNodeHashKey(folder).getOrThrow(),
             input = input,
@@ -51,7 +51,7 @@ class GetContentHash @Inject constructor(
     }
 
     suspend operator fun invoke(folderId: FolderId, folderKey: Key.Node, input: String): Result<String> =
-        coRunCatching {
+        coRunCatchingException {
             invoke(
                 hashKey = getNodeHashKey(
                     folder = getLink(folderId).toResult().getOrThrow(),
@@ -62,7 +62,7 @@ class GetContentHash @Inject constructor(
         }
 
     suspend operator fun invoke(folder: Link.Folder, folderKey: Key.Node, input: String): Result<String> =
-        coRunCatching {
+        coRunCatchingException {
             invoke(
                 hashKey = getNodeHashKey(
                     folder = folder,
@@ -72,7 +72,7 @@ class GetContentHash @Inject constructor(
             ).getOrThrow()
         }
 
-    suspend operator fun invoke(hashKey: NodeHashKey, input: String): Result<String> = coRunCatching {
+    suspend operator fun invoke(hashKey: NodeHashKey, input: String): Result<String> = coRunCatchingException {
         hmacSha256(hashKey, input).getOrThrow()
     }
 }

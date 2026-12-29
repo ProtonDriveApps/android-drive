@@ -19,7 +19,7 @@
 package me.proton.core.drive.share.domain.usecase
 
 import me.proton.core.drive.base.domain.entity.Permissions
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.share.domain.repository.ShareRepository
 import javax.inject.Inject
@@ -27,7 +27,7 @@ import javax.inject.Inject
 class GetHighestSharePermissions @Inject constructor(
     private val repository: ShareRepository
 ) {
-    suspend operator fun invoke(shareIds: List<ShareId>) = coRunCatching {
+    suspend operator fun invoke(shareIds: List<ShareId>) = coRunCatchingException {
         shareIds.takeUnless { it.isEmpty() }?.let { shareIds ->
             repository.getPermissions(shareIds).maxByOrNull { it.value }
         } ?: Permissions.viewer

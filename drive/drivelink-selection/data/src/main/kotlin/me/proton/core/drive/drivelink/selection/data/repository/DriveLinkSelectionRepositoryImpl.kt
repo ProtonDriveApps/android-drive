@@ -18,16 +18,24 @@
 package me.proton.core.drive.drivelink.selection.data.repository
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.drivelink.data.extension.toDriveLinks
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.selection.data.db.DriveLinkSelectionDatabase
+import me.proton.core.drive.drivelink.selection.data.db.entity.LinkIdEntity
+import me.proton.core.drive.drivelink.selection.data.extension.toLinkId
+import me.proton.core.drive.drivelink.selection.data.extension.toSelectedLinkId
+import me.proton.core.drive.drivelink.selection.data.extension.toSelectedTrashedLinkId
+import me.proton.core.drive.drivelink.selection.domain.entity.SelectedLinkId
+import me.proton.core.drive.drivelink.selection.domain.entity.SelectedTrashedLinkId
 import me.proton.core.drive.drivelink.selection.domain.repository.DriveLinkSelectionRepository
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.entity.ParentId
+import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.link.selection.domain.entity.SelectionId
+import me.proton.core.drive.volume.domain.entity.VolumeId
 import javax.inject.Inject
 
 class DriveLinkSelectionRepositoryImpl @Inject constructor(
@@ -40,30 +48,72 @@ class DriveLinkSelectionRepositoryImpl @Inject constructor(
             entities.toDriveLinks()
         }
 
+    override fun getSelectedLinkIds(selectionId: SelectionId): Flow<List<SelectedLinkId>> =
+        db.driveLinkSelectionDao.getSelectedLinkIds(selectionId).map { entities ->
+            entities.mapNotNull { entity -> entity.toSelectedLinkId() }
+        }
+
+    override fun getSelectedTrashedDriveLinks(selectionId: SelectionId): Flow<List<DriveLink>> =
+        db.driveLinkSelectionDao.getSelectedTrashedLinks(selectionId).map { entities ->
+            entities.toDriveLinks()
+        }
+
+    override fun getSelectedTrashedLinkIds(selectionId: SelectionId): Flow<List<SelectedTrashedLinkId>> =
+        db.driveLinkSelectionDao.getSelectedTrashedLinkIds(selectionId).map { entities ->
+            entities.mapNotNull { entity -> entity.toSelectedTrashedLinkId() }
+        }
+
     override suspend fun selectAll(
         parentId: ParentId,
         selectionId: SelectionId?,
-        getDriveLinks: (fromIndex: Int, count: Int) -> Flow<List<DriveLink>>,
+        linkIdFilter: (LinkId) -> Boolean,
         selectLinks: suspend (SelectionId?, List<LinkId>) -> Result<SelectionId>,
+    ) = selectPages(selectionId, linkIdFilter, selectLinks) { limit, offset ->
+        db.driveLinkSelectionDao.getChildLinkIds(
+            userId = parentId.userId,
+            shareId = parentId.shareId.id,
+            parentId = parentId.id,
+            limit = limit,
+            offset = offset,
+        )
+    }
+
+    override suspend fun selectAllTrashed(
+        userId: UserId,
+        volumeId: VolumeId,
+        selectionId: SelectionId?,
+        selectLinks: suspend (SelectionId?, List<LinkId>) -> Result<SelectionId>,
+    ) = selectPages(selectionId, { true }, selectLinks) { limit, offset ->
+        db.driveLinkSelectionDao.getTrashedLinkIds(
+            userId = userId,
+            volumeId = volumeId.id,
+            limit = limit,
+            offset = offset,
+        )
+    }
+
+    private suspend fun selectPages(
+        selectionId: SelectionId?,
+        linkIdFilter: (LinkId) -> Boolean,
+        selectLinks: suspend (SelectionId?, List<LinkId>) -> Result<SelectionId>,
+        getPage: suspend (limit: Int, offset: Int) -> List<LinkIdEntity>,
     ) {
         val pageSize = configurationProvider.dbPageSize
         var id = selectionId
         db.inTransaction {
             var pageIndex = 0
             while (true) {
-                val driveLinks = getDriveLinks(
-                    pageIndex++ * pageSize,
-                    pageSize,
-                )
-                    .map { driveLinks -> driveLinks.map { driveLink -> driveLink.id } }
-                    .first()
-                if (driveLinks.isNotEmpty()) {
+                val page = getPage(pageSize, pageIndex++ * pageSize)
+                if (page.isEmpty()) {
+                    break
+                }
+                // A page the filter empties is not the end of the links.
+                val linkIds = page.mapNotNull { entity -> entity.toLinkId() }.filter(linkIdFilter)
+                if (linkIds.isNotEmpty()) {
                     id = selectLinks(
                         id,
-                        driveLinks,
+                        linkIds,
                     ).getOrNull()
-                } else {
-                    break
                 }
             }
         }

@@ -22,7 +22,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.api.ProtonApiCode.NOT_EXISTS
 import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.repository.BaseRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.network.domain.hasProtonErrorCode
 import me.proton.core.usersettings.domain.entity.Organization
 import me.proton.core.usersettings.domain.repository.OrganizationRepository
@@ -33,7 +33,7 @@ class FetchOrganization @Inject constructor(
     private val baseRepository: BaseRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId): Result<Organization?> = coRunCatching {
+    suspend operator fun invoke(userId: UserId): Result<Organization?> = coRunCatchingException {
         organizationRepository.getOrganization(userId, true)
     }.recoverCatching { error ->
         if (error.hasProtonErrorCode(NOT_EXISTS)) {

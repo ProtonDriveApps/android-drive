@@ -24,7 +24,7 @@ import fr.bipi.tressence.file.FileLoggerTree
 import me.proton.core.drive.base.domain.entity.Percentage
 import me.proton.core.drive.base.domain.extension.MiB
 import me.proton.core.drive.base.domain.extension.percentageOfAsciiChars
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.startsWith
 import timber.log.Timber
 import javax.inject.Inject
@@ -32,7 +32,7 @@ import javax.inject.Inject
 class GetFileLoggerTree @Inject constructor(
     private val getDebugLogFile: GetDebugLogFile,
 ) {
-    operator fun invoke(): Result<Timber.Tree> = coRunCatching {
+    operator fun invoke(): Result<Timber.Tree> = coRunCatchingException {
         val debugLog = getDebugLogFile()
         FileLoggerTree.Builder()
             .withFileName(debugLog.name)

@@ -20,13 +20,13 @@ package me.proton.core.drive.backup.domain.usecase
 
 import me.proton.core.drive.backup.domain.entity.BackupFolder
 import me.proton.core.drive.backup.domain.repository.BackupFileRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class MarkAllEnqueuedAsReady @Inject constructor(
     private val repository: BackupFileRepository
 ) {
-    suspend operator fun invoke(backupFolder: BackupFolder) = coRunCatching {
+    suspend operator fun invoke(backupFolder: BackupFolder) = coRunCatchingException {
         repository.markAllEnqueuedInFolderAsReady(backupFolder)
     }
 }

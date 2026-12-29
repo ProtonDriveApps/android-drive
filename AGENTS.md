@@ -27,7 +27,11 @@ blocks merging. It matches the raw command text, so a command that only mentions
 such as a commit message, is blocked too: put that text in a file (`git commit -F <file>`). It
 guards against accidents, not deliberate evasion (its docstring lists what it does not cover), and
 needs `python3`; CI, Flanders and human review remain the real gates. Its tests run locally, not in
-CI: `python3 -m unittest discover -s .claude/hooks`.
+CI: `python3 -m unittest discover -s .claude/hooks`. The same goes for the tests of the CI scripts:
+`python3 -m unittest discover -s scripts -p 'test_*.py'` and
+`python3 -m unittest discover -s scripts/safeguards/tests`, and of drive-factory, the work item
+harness ([scripts/drive-factory](scripts/drive-factory/README.md)):
+`python3 -I -m unittest discover -s scripts/drive-factory/tests -t scripts/drive-factory`.
 
 Flanders does not start on its own, and it does not review draft MRs. The first time you ask,
 when you open a non-draft MR or mark a draft ready, request a review from `sa-devex-Flanders`.
@@ -128,6 +132,9 @@ and committing it.
 - **[publish-mr](.claude/skills/publish-mr/SKILL.md)** — after pre-mr-review:
   push, open the MR, handle Flanders' review (at most 5 rounds), check the
   pipeline and announce the MR ready for human review. Never merges.
+- **[sentry-triage](.claude/skills/sentry-triage/SKILL.md)** — the last 24 hours
+  of Drive Android Sentry issues as a ranked, redacted triage table. Its offline
+  tests run locally: `python3 -I -m unittest discover -s .claude/skills/sentry-triage`.
 
 ## Logging & privacy (privacy-critical)
 
@@ -147,7 +154,8 @@ tokens). Two independent guardrails keep it out of Sentry:
 2. **At the boundary — `PiiScrubber`.** `app/.../log/PiiScrubber.kt` runs in
    `beforeSend` on both Sentry hubs and redacts emails, bearer/auth headers &
    JWTs, URL tokens, contact/display names, message subjects/bodies, user folder
-   paths, and `content://` / external-storage paths — across the message,
+   paths, `content://` / external-storage paths, and file names in app-private
+   paths (`/data/user/<n>`, `/data/user_de/<n>`, `/data/data`) — across the message,
    exception values, stack frames, breadcrumbs, extras, tags, user identity
    fields (email/username/ip; keeps `id`), and the `sdk_error.log` attachment.
    It is a safety net, **not** a licence to log PII. If a change can emit a

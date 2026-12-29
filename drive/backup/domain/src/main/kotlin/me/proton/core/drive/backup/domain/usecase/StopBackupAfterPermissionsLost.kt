@@ -23,7 +23,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.backup.domain.entity.BackupError
 import me.proton.core.drive.backup.domain.entity.BackupErrorType
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 
@@ -33,7 +33,7 @@ class StopBackupAfterPermissionsLost @Inject constructor(
     private val getErrors: GetErrors,
 ) {
 
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         getAllFolders(userId)
             .getOrThrow()
             .map { backupFolder -> backupFolder.folderId }

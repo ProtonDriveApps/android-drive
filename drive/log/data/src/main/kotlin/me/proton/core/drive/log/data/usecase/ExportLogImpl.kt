@@ -25,7 +25,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.formatter.DateTimeFormatter
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.DeviceInfo
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.log.domain.repository.LogRepository
 import me.proton.core.drive.log.domain.usecase.ExportLog
 import javax.inject.Inject
@@ -38,7 +38,7 @@ class ExportLogImpl @Inject constructor(
     dateTimeFormatter: DateTimeFormatter,
 ) : ExportLog, BaseExportLog(dateTimeFormatter, deviceInfo, repository, configurationProvider) {
 
-    override suspend fun invoke(userId: UserId, logUri: Uri): Result<Unit> = coRunCatching {
+    override suspend fun invoke(userId: UserId, logUri: Uri): Result<Unit> = coRunCatchingException {
         appContext.contentResolver!!.openOutputStream(logUri)!!.use { outputStream ->
             outputStream.toZipLog(userId)
         }

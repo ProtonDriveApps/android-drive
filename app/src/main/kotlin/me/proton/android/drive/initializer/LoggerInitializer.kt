@@ -55,7 +55,7 @@ class LoggerInitializer : Initializer<Unit> {
                 logger = if (crashReports) logger else userLogger
             )
         }
-        if (BuildConfig.DEBUG || BuildConfig.FLAVOR == BuildConfig.FLAVOR_ALPHA) {
+        if (BuildConfig.DEBUG_TOOLS) {
             Timber.plant(Timber.DebugTree())
             if (entryPoint.configurationProvider().logToFileInDebugEnabled) {
                 entryPoint.getFileLoggerTree().invoke()

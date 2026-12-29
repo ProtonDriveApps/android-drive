@@ -27,9 +27,9 @@ driveModule(
     hilt = true,
     compose = true,
     i18n = true,
+    showkase = true,
 ) {
     api(project(":drive:base:presentation"))
     api(project(":drive:contact:domain"))
     api(libs.core.presentation.compose)
-    api(libs.androidx.compose.material.icons.extended)
 }

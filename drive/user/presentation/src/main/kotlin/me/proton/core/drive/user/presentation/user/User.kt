@@ -47,7 +47,7 @@ import me.proton.core.compose.theme.ProtonDimens.LargeSpacing
 import me.proton.core.compose.theme.ProtonDimens.LargerSpacing
 import me.proton.core.compose.theme.ProtonDimens.SmallSpacing
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.default
+import me.proton.core.compose.theme.defaultNorm
 import me.proton.core.compose.theme.defaultSmallWeak
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.firstCodePointAsStringOrNull
@@ -109,7 +109,7 @@ fun UserDetails(
             Text(
                 modifier = Modifier.align(Alignment.Center),
                 text = user.firstLetter.uppercase(LocalContext.current.currentLocale),
-                style = ProtonTheme.typography.default,
+                style = ProtonTheme.typography.defaultNorm,
                 color = Color.White,
             )
         }
@@ -120,7 +120,7 @@ fun UserDetails(
         ) {
             Text(
                 text = user.displayName.takeUnless { displayName -> displayName.isNullOrEmpty() } ?: user.name ?: "",
-                style = ProtonTheme.typography.default,
+                style = ProtonTheme.typography.defaultNorm,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

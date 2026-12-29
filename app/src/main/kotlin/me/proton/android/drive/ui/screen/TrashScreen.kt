@@ -18,6 +18,7 @@
 
 package me.proton.android.drive.ui.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -59,10 +61,12 @@ import me.proton.core.drive.base.presentation.component.ProtonSnackbarHostState
 import me.proton.core.drive.base.presentation.component.ProtonSnackbarType
 import me.proton.core.drive.base.presentation.component.ProtonTab
 import me.proton.core.drive.base.presentation.component.TopAppBarHeight
+import me.proton.core.drive.base.presentation.component.TopBarActions
 import me.proton.core.drive.base.presentation.component.rememberModalBottomSheetContentState
 import me.proton.core.drive.files.presentation.component.DriveLinksFlow
 import me.proton.core.drive.files.presentation.component.Files
 import me.proton.core.drive.link.domain.entity.LinkId
+import me.proton.core.drive.link.selection.domain.entity.SelectionId
 import me.proton.core.drive.sorting.domain.entity.Sorting
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import me.proton.core.util.kotlin.exhaustive
@@ -75,20 +79,28 @@ fun TrashScreen(
     navigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     navigateToEmptyTrash: (VolumeId) -> Unit,
-    navigateToFileOrFolderOptions: (linkId: LinkId) -> Unit,
+    navigateToFileOrFolderOptions: (linkId: LinkId, selectionId: SelectionId?) -> Unit,
+    navigateToMultipleFileOrFolderOptions: (selectionId: SelectionId) -> Unit,
     navigateToSortingDialog: (Sorting) -> Unit,
 ) {
     val viewModel = hiltViewModel<TrashViewModel>()
     val viewState by viewModel.viewState.collectAsStateWithLifecycle(
         initialValue = viewModel.initialViewState
     )
+    val selected by viewState.selected.collectAsStateWithLifecycle(initialValue = emptySet())
+    val inMultiselect = selected.isNotEmpty()
     val viewEvent = remember {
         viewModel.viewEvent(
             navigateBack = navigateBack,
             navigateToFileOrFolderOptions = navigateToFileOrFolderOptions,
+            navigateToMultipleFileOrFolderOptions = navigateToMultipleFileOrFolderOptions,
             navigateToSortingDialog = navigateToSortingDialog,
         )
     }
+    DisposableEffect(viewEvent) {
+        onDispose { viewModel.releaseViewEvent(viewEvent) }
+    }
+    BackHandler(enabled = inMultiselect) { viewEvent.onBack() }
     val snackbarHostState = remember { ProtonSnackbarHostState() }
     val modalBottomSheetContentState = rememberModalBottomSheetContentState()
     val trashIconState by viewModel.emptyTrashState.collectAsStateWithLifecycle(
@@ -123,7 +135,7 @@ fun TrashScreen(
             modifier = modifier.systemBarsPadding()
         ) {
             ProtonPullToRefresh(
-                isPullToRefreshEnabled = true,
+                isPullToRefreshEnabled = viewState.isRefreshEnabled,
                 isRefreshing = viewState.listContentState.isRefreshing,
                 onRefresh = viewModel::refresh,
                 topPadding = TopAppBarHeight,
@@ -142,6 +154,7 @@ fun TrashScreen(
                                     ProtonTab(
                                         titleResId = entry.title,
                                         isSelected = entry.isSelected,
+                                        enabled = entry.isEnabled,
                                         onTab = { viewEvent.onTab(entry) }
                                     )
                                 }
@@ -155,17 +168,21 @@ fun TrashScreen(
                         }
                     }
                 ) {
-                    Crossfade(trashIconState) { trashIconState ->
-                        when (trashIconState) {
-                            EmptyTrashIconState.HIDDEN -> Unit
-                            EmptyTrashIconState.LOADING -> Unit
-                            EmptyTrashIconState.VISIBLE -> ActionButton(
-                                modifier = Modifier.padding(end = ExtraSmallSpacing),
-                                icon = CorePresentation.drawable.ic_proton_three_dots_vertical,
-                                contentDescription = I18N.string.trash_more_options,
-                                onClick = viewModel::onMoreOptionsClicked,
-                            )
-                        }.exhaustive
+                    if (inMultiselect) {
+                        TopBarActions(actionFlow = viewState.topBarActions)
+                    } else {
+                        Crossfade(trashIconState) { trashIconState ->
+                            when (trashIconState) {
+                                EmptyTrashIconState.HIDDEN -> Unit
+                                EmptyTrashIconState.LOADING -> Unit
+                                EmptyTrashIconState.VISIBLE -> ActionButton(
+                                    modifier = Modifier.padding(end = ExtraSmallSpacing),
+                                    icon = CorePresentation.drawable.ic_proton_three_dots_vertical,
+                                    contentDescription = I18N.string.trash_more_options,
+                                    onClick = viewModel::onMoreOptionsClicked,
+                                )
+                            }.exhaustive
+                        }
                     }
                 }
 

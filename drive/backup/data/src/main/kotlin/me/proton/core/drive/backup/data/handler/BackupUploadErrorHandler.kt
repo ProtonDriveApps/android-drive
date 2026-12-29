@@ -35,7 +35,7 @@ import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.domain.extension.firstErrorDomainOrNull
 import me.proton.core.drive.base.domain.log.ItemLifecycle
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.extension.parentLinkId
 import me.proton.core.drive.upload.domain.handler.UploadErrorHandler
@@ -60,7 +60,7 @@ class BackupUploadErrorHandler @Inject constructor(
     private val itemLifecycle: ItemLifecycle,
 ) : UploadErrorHandler {
     override suspend fun onError(uploadError: UploadErrorManager.Error) {
-        coRunCatching {
+        coRunCatchingException {
             if (uploadError.throwable.hasEffectOnBackup()) {
                 if (hasFolders(uploadError.uploadFileLink.parentLinkId).first()) {
                     handleError(uploadError)

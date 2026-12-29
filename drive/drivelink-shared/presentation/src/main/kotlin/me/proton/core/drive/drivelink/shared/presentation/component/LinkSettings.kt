@@ -30,7 +30,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,10 +42,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.proton.core.compose.theme.ProtonDimens.MediumSpacing
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.headlineSmall
+import me.proton.core.compose.theme.headlineSmallNorm
 import me.proton.core.drive.base.presentation.component.ProtonTextButton
 import me.proton.core.drive.base.presentation.component.TopAppBar
 import me.proton.core.drive.base.presentation.component.protonTextButtonColors
@@ -67,16 +66,16 @@ fun LinkSettings(
     navigateBack: () -> Unit,
 ) {
     val viewModel = hiltViewModel<LinkSettingsViewModel>()
-    val viewState by rememberFlowWithLifecycle(viewModel.viewState)
-        .collectAsState(initial = null)
+    val viewState by viewModel.viewState
+        .collectAsStateWithLifecycle(initialValue = null)
     val viewEvent = remember(viewModel) {
         viewModel.viewEvent(
             navigateToDiscardChanges,
             navigateBack
         )
     }
-    val saveButtonViewState by rememberFlowWithLifecycle(viewModel.saveButtonViewState)
-        .collectAsState(initial = viewModel.initialSaveButtonViewState)
+    val saveButtonViewState by viewModel.saveButtonViewState
+        .collectAsStateWithLifecycle(initialValue = viewModel.initialSaveButtonViewState)
     LinkSettings(viewState, saveButtonViewState, viewEvent, modifier)
 }
 
@@ -113,7 +112,7 @@ fun LinkSettings(
                     ) {
                         Text(
                             text = stringResource(id = I18N.string.common_save_action),
-                            style = ProtonTheme.typography.headlineSmall,
+                            style = ProtonTheme.typography.headlineSmallNorm,
                             color = ProtonTheme.colors.interactionNorm,
                         )
                     }

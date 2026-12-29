@@ -50,9 +50,6 @@ import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import coil.size.Scale
-import com.google.accompanist.placeholder.PlaceholderHighlight
-import com.google.accompanist.placeholder.placeholder
-import com.google.accompanist.placeholder.shimmer
 import me.proton.core.compose.theme.ProtonDimens
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.drive.base.presentation.component.ProtonSolidButton
@@ -61,9 +58,13 @@ import me.proton.core.drive.base.presentation.component.TopAppBar
 import me.proton.core.drive.base.presentation.extension.conditional
 import me.proton.core.drive.base.presentation.extension.isLandscape
 import me.proton.core.drive.base.presentation.extension.isPortrait
+import me.proton.core.drive.base.presentation.placeholder.PlaceholderHighlight
+import me.proton.core.drive.base.presentation.placeholder.placeholder
+import me.proton.core.drive.base.presentation.placeholder.shimmer
 import me.proton.core.drive.base.presentation.theme.DriveTheme
 import me.proton.core.drive.i18n.R as I18N
 import me.proton.core.presentation.R as CorePresentation
+import me.proton.core.drive.thumbnail.presentation.coil.LocalDriveImageLoader
 
 @Composable
 fun BackupIssues(
@@ -125,7 +126,8 @@ private fun MediaItem(
                     width = CellMinSize.toPx().toInt(),
                     height = (CellMinSize.toPx() / MediaRatio).toInt(),
                 )
-                .build()
+                .build(),
+            imageLoader = LocalDriveImageLoader.current
         )
         Image(
             modifier = Modifier

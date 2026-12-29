@@ -29,6 +29,7 @@ import coil.size.Size
 import me.proton.core.drive.link.domain.entity.RevisionContext
 import me.proton.core.drive.link.domain.extension.nodeUid
 import me.proton.core.drive.link.domain.extension.revisionId
+import me.proton.core.drive.thumbnail.presentation.coil.LocalDriveImageLoader
 import me.proton.core.drive.thumbnail.presentation.entity.ThumbnailVO
 import me.proton.core.drive.thumbnail.presentation.painter.ThumbnailPainterWrapper
 import me.proton.core.drive.volume.domain.extension.volumeId
@@ -56,6 +57,7 @@ fun ThumbnailVO.painter() = ThumbnailPainterWrapper(
             .data(this)
             .scale(Scale.FILL)
             .size(Size.ORIGINAL)
-            .build()
+            .build(),
+        imageLoader = LocalDriveImageLoader.current
     )
 )

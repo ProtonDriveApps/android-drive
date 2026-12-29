@@ -25,7 +25,7 @@ import me.proton.core.crypto.common.pgp.SessionKey
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.GetUserEmail
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.GetSessionForkPayload
 import me.proton.core.drive.cryptobase.domain.usecase.GenerateNewSessionKey
 import me.proton.core.drive.drivelink.crypto.domain.usecase.GetSessionForkProtonDocumentUriString
@@ -46,7 +46,7 @@ class GetSessionForkProtonDocumentUriStringImpl @Inject constructor(
     private val forkSession: ForkSession,
 ) : GetSessionForkProtonDocumentUriString {
 
-    override suspend fun invoke(driveLink: DriveLink): Result<String> = coRunCatching {
+    override suspend fun invoke(driveLink: DriveLink): Result<String> = coRunCatchingException {
         generateNewSessionKey().getOrThrow().use { sessionKey ->
             Uri.Builder().buildSessionForkProtonDocumentUri(
                 host = configurationProvider.host,

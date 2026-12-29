@@ -32,7 +32,7 @@ import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.repository.BaseRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.LinkId
@@ -165,7 +165,7 @@ class AlbumRepositoryImpl @Inject constructor(
             limit = count,
             offset = fromIndex,
         ).map { entities ->
-            coRunCatching {
+            coRunCatchingException {
                 entities.map { albumListingEntity -> albumListingEntity.toAlbumListing() }
             }
         }
@@ -308,7 +308,7 @@ class AlbumRepositoryImpl @Inject constructor(
             limit = count,
             offset = fromIndex,
         ).map { entities ->
-            coRunCatching {
+            coRunCatchingException {
                 entities.map { albumPhotoListingWithFileProperties ->
                     albumPhotoListingWithFileProperties.toAlbumPhotoListing()
                 }

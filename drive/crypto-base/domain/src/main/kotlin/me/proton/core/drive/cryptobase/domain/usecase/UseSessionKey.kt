@@ -20,7 +20,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.pgp.KeyPacket
 import me.proton.core.crypto.common.pgp.SessionKey
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.key.domain.decryptSessionKey
 import me.proton.core.key.domain.entity.key.PublicKeyRing
@@ -38,7 +38,7 @@ class UseSessionKey @Inject constructor(
         encryptedKeyPacket: KeyPacket,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
         block: suspend (SessionKey) -> T,
-    ) = coRunCatching(coroutineContext) {
+    ) = coRunCatchingException(coroutineContext) {
         decryptKey.useKeysAs(cryptoContext) { keys ->
             keys.decryptSessionKey(encryptedKeyPacket).use { sessionKey ->
                 block(sessionKey)
@@ -53,7 +53,7 @@ class UseSessionKey @Inject constructor(
         contentKeyPacketSignature: String,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
         block: suspend (SessionKey, Boolean) -> T,
-    ) = coRunCatching(coroutineContext) {
+    ) = coRunCatchingException(coroutineContext) {
         decryptKey.useKeysAs(cryptoContext) { keys ->
             keys.decryptSessionKey(encryptedKeyPacket).use { sessionKey ->
                 val verified = verifyKeyRing.verifyData(cryptoContext, sessionKey.key, contentKeyPacketSignature)

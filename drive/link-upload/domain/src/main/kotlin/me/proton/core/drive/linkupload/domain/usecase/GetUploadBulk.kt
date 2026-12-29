@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.linkupload.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadBulk
 import me.proton.core.drive.linkupload.domain.repository.LinkUploadRepository
 import javax.inject.Inject
@@ -26,7 +26,7 @@ import javax.inject.Inject
 class GetUploadBulk @Inject constructor(
     private val repository: LinkUploadRepository,
 ) {
-    suspend operator fun invoke(uploadBulkId: Long): Result<UploadBulk> = coRunCatching {
+    suspend operator fun invoke(uploadBulkId: Long): Result<UploadBulk> = coRunCatchingException {
         repository.getUploadBulk(uploadBulkId)
             ?: throw NoSuchElementException("UploadBulk was not found in database")
     }

@@ -19,7 +19,7 @@
 package me.proton.core.drive.eventmanager.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.repository.VolumeConfigRepository
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import java.util.NoSuchElementException
@@ -29,7 +29,7 @@ import kotlin.time.Duration
 class GetMinimumFetchInterval @Inject constructor(
     private val repository: VolumeConfigRepository,
 ) {
-    suspend operator fun invoke(userId: UserId, volumeId: VolumeId): Result<Duration> = coRunCatching {
+    suspend operator fun invoke(userId: UserId, volumeId: VolumeId): Result<Duration> = coRunCatchingException {
         repository.get(userId, volumeId)?.minimumFetchInterval ?: throw NoSuchElementException()
     }
 }

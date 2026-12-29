@@ -18,60 +18,36 @@
 
 package me.proton.core.drive.documentsprovider.domain.usecase
 
-import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.documentsprovider.domain.entity.DocumentId
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
-import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
+import me.proton.core.drive.drivelink.domain.usecase.GetNodeContext
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKGetNode
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.extension.userId
-import java.io.FileInputStream
 import javax.inject.Inject
-import me.proton.core.drive.base.domain.usecase.GetContentDigest as GetBaseContentDigest
-import me.proton.core.drive.drivelink.crypto.domain.usecase.GetContentDigest as GetDriveLinkContentDigest
 
 class GetContentDigest @Inject constructor(
-    private val openDocument: OpenDocument,
-    private val getDriveLink: GetDriveLink,
-    private val getBaseContentDigest: GetBaseContentDigest,
-    private val getDriveLinkContentDigest: GetDriveLinkContentDigest,
+    private val getContentDigestLegacy: GetContentDigestLegacy,
+    private val getContentDigestSdk: GetContentDigestSdk,
+    private val getFeatureFlag: GetFeatureFlag,
+    private val getNodeContext: GetNodeContext,
 ) {
 
     suspend operator fun invoke(
         fileId: FileId,
         fallbackToRecalculateFromFile: Boolean = false,
-    ): Result<String> = coRunCatching {
-        invoke(
-            driveLink = getDriveLink(fileId = fileId).toResult().getOrThrow(),
-            fallbackToRecalculateFromFile = fallbackToRecalculateFromFile,
-        ).getOrThrow()
+    ): Result<String> = if (getFeatureFlag(driveAndroidSDKGetNode(fileId.userId)).on) {
+        coRunCatchingException {
+            getContentDigestSdk(getNodeContext(fileId).getOrThrow(), fallbackToRecalculateFromFile).getOrThrow()
+        }
+    } else {
+        getContentDigestLegacy(fileId, fallbackToRecalculateFromFile)
     }
 
     suspend operator fun invoke(
         driveLink: DriveLink.File,
         fallbackToRecalculateFromFile: Boolean = false,
-    ): Result<String> = coRunCatching {
-        getDriveLinkContentDigest(driveLink)
-            .recoverCatching {
-                if (fallbackToRecalculateFromFile) {
-                    getContentDigestFromFile(driveLink).getOrThrow()
-                } else {
-                    throw it
-                }
-            }
-            .getOrThrow()
-    }
-
-    private suspend fun getContentDigestFromFile(
-        driveLink: DriveLink.File
-    ): Result<String> = coRunCatching {
-        val pfd = openDocument(
-            documentId = DocumentId(driveLink.userId, driveLink.id),
-            mode = "r",
-            signal = null,
-        )
-        FileInputStream(pfd.fileDescriptor).use { inputStream ->
-            getBaseContentDigest(inputStream).getOrThrow()
-        }
-    }
+    ): Result<String> = getContentDigestLegacy(driveLink, fallbackToRecalculateFromFile)
 }

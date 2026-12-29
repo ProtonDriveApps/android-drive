@@ -19,6 +19,7 @@
 package me.proton.core.drive.test.sdk
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
@@ -42,6 +43,7 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.nio.channels.Channels
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TestUploadersTest {
 
     @Test

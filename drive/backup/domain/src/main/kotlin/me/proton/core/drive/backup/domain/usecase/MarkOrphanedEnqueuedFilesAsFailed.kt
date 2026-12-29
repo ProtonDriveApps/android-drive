@@ -20,14 +20,14 @@ package me.proton.core.drive.backup.domain.usecase
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.backup.domain.repository.BackupFileRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class MarkOrphanedEnqueuedFilesAsFailed @Inject constructor(
     private val repository: BackupFileRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         repository.markOrphanedEnqueuedFilesAsFailed(userId)
     }
 

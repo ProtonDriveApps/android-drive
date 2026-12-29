@@ -27,6 +27,7 @@ data class SettingsViewEvent(
     val onAccountSettings: () -> Unit,
     val onAppAccess: () -> Unit,
     val onAutoLockDurations: () -> Unit,
+    val onPendingUploads: () -> Unit,
     val onClearLocalCache: () -> Unit,
     val onPhotosBackup: () -> Unit,
     val onDefaultHomeTab: () -> Unit,

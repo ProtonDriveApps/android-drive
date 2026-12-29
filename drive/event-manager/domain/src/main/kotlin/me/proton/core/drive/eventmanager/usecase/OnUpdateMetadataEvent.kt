@@ -21,7 +21,9 @@ package me.proton.core.drive.eventmanager.usecase
 import kotlinx.coroutines.flow.first
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
+import me.proton.core.drive.drivelink.device.domain.usecase.UpdateDeviceNames
 import me.proton.core.drive.eventmanager.entity.LinkEventVO
+import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.usecase.HasLink
 import me.proton.core.util.kotlin.CoreLogger
 import me.proton.core.util.kotlin.takeIfNotEmpty
@@ -33,6 +35,7 @@ class OnUpdateMetadataEvent @Inject constructor(
     private val handleDeletedShareUrlIds: HandleDeletedShareUrlIds,
     private val handleExternalInvitationSignup: HandleExternalInvitationSignup,
     private val deleteLinks: HandleOnDeleteEvent,
+    private val updateDeviceNames: UpdateDeviceNames,
 ) {
 
     suspend operator fun invoke(vos: List<LinkEventVO>) {
@@ -50,6 +53,8 @@ class OnUpdateMetadataEvent @Inject constructor(
         grouped[false]?.takeIfNotEmpty()?.let { linksWithoutParentInCache ->
             deleteLinks(linksWithoutParentInCache.map { vo -> vo.link.id })
         }
+        // Device roots have no parent; the device list shows the SDK name stored in the device row, not the link name
+        updateDeviceNames(links.filter { link -> link.parentId == null }.mapNotNull { link -> link.id as? FolderId })
         handleDeletedShareUrlIds(vos)
         handleExternalInvitationSignup(vos)
     }

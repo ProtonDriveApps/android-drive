@@ -21,7 +21,7 @@ package me.proton.android.drive.usecase
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.CoreLogger
 import me.proton.drive.sdk.LoggerProvider
 import me.proton.drive.sdk.ProtonDriveSdk
@@ -33,7 +33,7 @@ class GetOrCreateSdkLoggerProvider @Inject constructor() {
     private var loggerProvider: LoggerProvider? = null
     private val mutex = Mutex()
 
-    suspend operator fun invoke(): Result<LoggerProvider> = coRunCatching {
+    suspend operator fun invoke(): Result<LoggerProvider> = coRunCatchingException {
         mutex.withLock {
             if (loggerProvider == null) {
                 loggerProvider = createSdkLoggerProvider()

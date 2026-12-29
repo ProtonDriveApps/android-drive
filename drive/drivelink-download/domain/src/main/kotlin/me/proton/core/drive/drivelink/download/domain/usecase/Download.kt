@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.drivelink.download.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.download.domain.entity.DownloadFileLink
 import me.proton.core.drive.drivelink.download.domain.entity.NetworkType
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadManager
@@ -38,7 +38,7 @@ class Download @Inject constructor(
         nodeContexts: List<NodeContext>,
         retryable: Boolean = true,
         networkType: NetworkType = NetworkType.ANY,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         val priority = if (retryable) {
             DownloadFileLink.AVAILABLE_OFFLINE_PRIORITY
         } else {

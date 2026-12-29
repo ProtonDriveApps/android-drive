@@ -19,7 +19,7 @@ package me.proton.core.drive.base.domain.usecase
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.log.LogTag.KEY
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.user.domain.UserManager
 import me.proton.core.user.domain.entity.AddressId
 import me.proton.core.user.domain.extension.primary
@@ -31,7 +31,7 @@ class GetUserEmail @Inject constructor(
     private val userManager: UserManager,
     private val reportError: ReportError,
 ) {
-    suspend operator fun invoke(userId: UserId): Result<String> = coRunCatching {
+    suspend operator fun invoke(userId: UserId): Result<String> = coRunCatchingException {
         userManager.getUser(userId).email
             ?: userManager.getAddresses(userId).primary().let { userAddress ->
                 if (userAddress == null) {
@@ -47,7 +47,7 @@ class GetUserEmail @Inject constructor(
             }
     }
 
-    suspend operator fun invoke(userId: UserId, addressId: AddressId): Result<String> = coRunCatching {
+    suspend operator fun invoke(userId: UserId, addressId: AddressId): Result<String> = coRunCatchingException {
         userManager.getAddresses(userId)
             .first { address -> address.addressId == addressId }
             .email

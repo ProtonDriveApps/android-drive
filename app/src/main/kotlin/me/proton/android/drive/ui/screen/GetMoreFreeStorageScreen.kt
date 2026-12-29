@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -230,7 +229,6 @@ private fun ListItem(
             ),
             subtitle = action.getDescription(),
             subtitleTextStyle = ProtonTheme.typography.defaultSmallNorm,
-            onSubtitleClick = action.onSubtitleClick,
         )
     }
 }
@@ -266,7 +264,6 @@ private fun ActionDetails(
     subtitle: AnnotatedString,
     subtitleTextStyle: TextStyle,
     modifier: Modifier = Modifier,
-    onSubtitleClick: (Int) -> Unit,
 ) {
     Column(
         modifier = modifier
@@ -279,10 +276,9 @@ private fun ActionDetails(
             text = stringResource(id = titleResId),
             style = titleTextStyle,
         )
-        ClickableText(
+        Text(
             text = subtitle,
             style = subtitleTextStyle,
-            onClick = onSubtitleClick,
         )
     }
 }

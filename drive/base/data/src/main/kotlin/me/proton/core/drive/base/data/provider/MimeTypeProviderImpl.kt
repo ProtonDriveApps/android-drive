@@ -21,7 +21,7 @@ import android.webkit.MimeTypeMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import me.proton.core.drive.base.domain.provider.MimeTypeProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 
@@ -29,11 +29,12 @@ class MimeTypeProviderImpl @Inject constructor(
     private val coroutineContext: CoroutineContext,
 ) : MimeTypeProvider {
 
-    override suspend fun getMimeTypeFromExtension(extension: String): String? = coRunCatching(coroutineContext) {
-        MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
-    }.getOrNull()
+    override suspend fun getMimeTypeFromExtension(extension: String): String? =
+        coRunCatchingException(coroutineContext) {
+            MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+        }.getOrNull()
 
-    override suspend fun hasMimeType(mimeType: String): Boolean = coRunCatching(coroutineContext) {
+    override suspend fun hasMimeType(mimeType: String): Boolean = coRunCatchingException(coroutineContext) {
         MimeTypeMap.getSingleton().hasMimeType(mimeType)
     }.getOrDefault(false)
 }

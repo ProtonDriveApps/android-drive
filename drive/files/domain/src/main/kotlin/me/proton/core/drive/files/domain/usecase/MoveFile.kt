@@ -19,7 +19,7 @@
 package me.proton.core.drive.files.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.files.domain.operation.FileOperationManager
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.entity.ParentId
@@ -33,7 +33,7 @@ class MoveFile @Inject constructor(
         linkIds: List<LinkId>,
         parentId: ParentId,
         allowUndo: Boolean = true,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         fileOperationManager.changeParent(userId, linkIds, parentId, allowUndo)
     }
 }

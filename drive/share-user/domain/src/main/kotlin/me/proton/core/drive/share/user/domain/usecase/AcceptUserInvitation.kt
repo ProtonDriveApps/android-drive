@@ -28,7 +28,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.filterSuccessOrError
 import me.proton.core.drive.base.domain.extension.toDataResult
 import me.proton.core.drive.base.domain.repository.fetcher
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.photo.domain.repository.AlbumRepository
 import me.proton.core.drive.share.domain.entity.ShareId
@@ -56,7 +56,7 @@ class AcceptUserInvitation @Inject constructor(
         updateEventAction(userId, invitationId.volumeId) {
             fetcher {
                 emit(
-                    coRunCatching {
+                    coRunCatchingException {
                         repository.acceptInvitation(
                             invitationId = invitationId,
                             sessionKeySignature = sessionKeySignature,

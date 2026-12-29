@@ -20,7 +20,7 @@ package me.proton.android.drive.photos.domain.usecase
 
 import me.proton.core.drive.backup.domain.repository.FindDuplicatesRepository
 import me.proton.core.drive.base.domain.usecase.GetOrCreateClientUid
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.CopyInfo
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.Link
@@ -35,7 +35,7 @@ class FindAndCheckDuplicates @Inject constructor(
     suspend operator fun invoke(
         newParentId: ParentId,
         moveMultipleInfo: MoveMultipleInfo,
-    ): Result<Set<FileId>> = coRunCatching {
+    ): Result<Set<FileId>> = coRunCatchingException {
         val nameAndContentHashMap = moveMultipleInfo.links.map { file ->
             val contentHash = if (file is MoveMultipleInfo.MoveInfo.PhotoFile) {
                 file.contentHash
@@ -47,7 +47,7 @@ class FindAndCheckDuplicates @Inject constructor(
     suspend operator fun invoke(
         newParentId: ParentId,
         copyInfos: Map<FileId, CopyInfo>,
-    ): Result<Set<FileId>> = coRunCatching {
+    ): Result<Set<FileId>> = coRunCatchingException {
         val nameAndContentHashMap = copyInfos.map { (linkId, info) ->
             val contentHash = if (info is CopyInfo.Photo) {
                 info.photos.contentHash

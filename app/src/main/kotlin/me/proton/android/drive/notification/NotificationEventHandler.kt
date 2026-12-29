@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.withLock
 import me.proton.android.drive.usecase.notification.AcceptNotificationEvent
 import me.proton.android.drive.usecase.notification.CreateUserNotificationId
 import me.proton.android.drive.usecase.notification.ShouldCancelNotification
+import me.proton.android.drive.usecase.notification.ShouldRemoveNotificationInsteadOfPublishing
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.announce.event.domain.handler.EventHandler
@@ -42,6 +43,7 @@ class NotificationEventHandler @Inject constructor(
     private val shouldCancelNotification: ShouldCancelNotification,
     private val cancelAndRemoveNotification: CancelAndRemoveNotification,
     private val createUserNotificationId: CreateUserNotificationId,
+    private val shouldRemoveNotificationInsteadOfPublishing: ShouldRemoveNotificationInsteadOfPublishing,
 ) : EventHandler {
     private val mutex = Mutex()
 
@@ -75,6 +77,10 @@ class NotificationEventHandler @Inject constructor(
             events.filter { event -> acceptNotificationEvent(notificationId, event) }
         if (acceptedEvents.isNotEmpty()) {
             mutex.withLock {
+                if (shouldRemoveNotificationInsteadOfPublishing(notificationId, acceptedEvents)) {
+                    cancelAndRemoveNotification(notificationId)
+                    return@withLock
+                }
                 saveAndPublishNotification(notificationId, acceptedEvents)
                     .onFailure { error ->
                         error.log(

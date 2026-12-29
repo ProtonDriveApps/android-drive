@@ -23,7 +23,7 @@ import me.proton.core.drive.notification.domain.entity.Channel
 import me.proton.core.drive.notification.domain.entity.NotificationId
 
 interface NotificationManager {
-    fun notify(notificationId: NotificationId, events: List<Event>)
+    suspend fun notify(notificationId: NotificationId, events: List<Event>)
     fun cancel(notificationId: NotificationId)
 
     fun createUserChannels(userId: UserId, username: String, channels: List<Channel.User>)

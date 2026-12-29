@@ -18,13 +18,17 @@
 
 package me.proton.core.drive.contact.presentation.component
 
+import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,8 +37,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.tooling.preview.Preview
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.defaultSmallNorm
+import me.proton.core.drive.base.presentation.theme.DriveTheme
 
 /*
     Composable that displays a ChipsListTextField with a label in a row (useful for forms)
@@ -113,4 +119,46 @@ fun Modifier.thenIf(condition: Boolean, modifier: Modifier.() -> Modifier): Modi
     }
 }
 
+@Preview(uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Composable
+fun ChipsListFieldLightPreview() {
+    ChipsListFieldPreview(isDark = false)
+}
 
+@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun ChipsListFieldDarkPreview() {
+    ChipsListFieldPreview(isDark = true)
+}
+
+@Composable
+private fun ChipsListFieldPreview(isDark: Boolean) {
+    val focusRequester = remember { FocusRequester() }
+    // Chips show their trailing icon only while the field is focused.
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+    // Paparazzi ignores the preview's uiMode, so the theme is set explicitly.
+    DriveTheme(isDark = isDark) {
+        Surface(color = ProtonTheme.colors.backgroundNorm) {
+            ChipsListField(
+                modifier = Modifier.fillMaxWidth(),
+                hint = "Add people",
+                value = listOf(
+                    ChipItem.Valid("me@pm.me"),
+                    ChipItem.Invalid("not-an-email")
+                ),
+                focusRequester = focusRequester,
+                actions = ChipsListField.Actions(
+                    onSuggestionTermTyped = {},
+                    onSuggestionsDismissed = {},
+                    onListChanged = {}
+                ),
+                contactSuggestionState = ContactSuggestionState(
+                    areSuggestionsExpanded = false,
+                    suggestionItems = emptyList()
+                )
+            )
+        }
+    }
+}

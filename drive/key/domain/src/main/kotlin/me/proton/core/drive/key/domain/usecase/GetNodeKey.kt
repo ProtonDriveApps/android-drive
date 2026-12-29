@@ -18,7 +18,7 @@
 package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.extension.keyId
 import me.proton.core.drive.key.domain.repository.KeyRepository
@@ -33,7 +33,7 @@ class GetNodeKey @Inject constructor(
     private val keyRepository: KeyRepository,
     private val buildNodeKey: BuildNodeKey,
 ) {
-    suspend operator fun invoke(link: Link): Result<Key.Node> = coRunCatching {
+    suspend operator fun invoke(link: Link): Result<Key.Node> = coRunCatchingException {
         val userId = link.id.userId
         keyRepository.getKey(userId, link.keyId) as? Key.Node
             ?: buildNodeKey(link)
@@ -41,7 +41,7 @@ class GetNodeKey @Inject constructor(
                 .getOrThrow()
     }
 
-    suspend operator fun invoke(linkId: LinkId): Result<Key.Node> = coRunCatching {
+    suspend operator fun invoke(linkId: LinkId): Result<Key.Node> = coRunCatchingException {
         invoke(
             link = getLink(linkId).toResult().getOrThrow(),
         ).getOrThrow()

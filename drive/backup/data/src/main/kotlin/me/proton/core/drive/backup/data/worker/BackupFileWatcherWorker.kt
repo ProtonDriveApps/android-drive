@@ -39,7 +39,7 @@ import me.proton.core.drive.backup.domain.usecase.SyncFolders
 import me.proton.core.drive.base.data.entity.LoggerLevel
 import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.util.kotlin.CoreLogger
 
@@ -95,7 +95,7 @@ class BackupFileWatcherWorker @AssistedInject constructor(
         return Result.success()
     }
 
-    private suspend fun syncAllFoldersFromUri(uris: List<Uri>) = coRunCatching {
+    private suspend fun syncAllFoldersFromUri(uris: List<Uri>) = coRunCatchingException {
         contextScanFilesRepository(uris).onSuccess { scanResults ->
             val founds = scanResults.filterIsInstance<ScanResult.Data>()
             val foundCount = founds.size

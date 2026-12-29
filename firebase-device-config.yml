@@ -4,6 +4,11 @@ quickTest:
       version: 33
     - model: SmallPhone.arm
       version: 30
+# Merge requests: the nightly keeps quickTest's second device
+singleDevice:
+  device:
+    - model: MediumPhone.arm
+      version: 33
 tier-1: # no english as it is the default for other targets
   device:
     - model: MediumPhone.arm

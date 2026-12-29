@@ -25,9 +25,10 @@ import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.extension.extensionOrEmpty
 import me.proton.core.drive.base.domain.extension.size
 import me.proton.core.drive.base.domain.provider.MimeTypeProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.upload.domain.resolver.UriResolver
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.InputStream
 import kotlin.coroutines.CoroutineContext
 
@@ -40,44 +41,52 @@ class FileUriResolver(
     override suspend fun <T> useInputStream(uriString: String, block: suspend (InputStream) -> T): T? =
        inputStream(uriString)?.use { fileInputStream -> block(fileInputStream) }
 
+    @Suppress("SwallowedException")
     override suspend fun inputStream(
         uriString: String,
-    ): InputStream? = uri(uriString).file?.inputStream()
+    ): InputStream? = uri(uriString).file?.let { file ->
+        try {
+            file.inputStream()
+        } catch (e: FileNotFoundException) {
+            throw FileNotFoundException(e.message?.replace(file.path, "file"))
+        }
+    }
 
-    override suspend fun exists(uriString: String): Boolean = coRunCatching(coroutineContext) {
+    override suspend fun exists(uriString: String): Boolean = coRunCatchingException(coroutineContext) {
         uri(uriString).file?.exists() ?: false
     }.getOrNull() ?: false
 
-    override suspend fun getName(uriString: String): String? = coRunCatching(coroutineContext) {
+    override suspend fun getName(uriString: String): String? = coRunCatchingException(coroutineContext) {
         uri(uriString).name
     }.getOrNull()
 
-    override suspend fun getSize(uriString: String): Bytes? = coRunCatching(coroutineContext) {
+    override suspend fun getSize(uriString: String): Bytes? = coRunCatchingException(coroutineContext) {
         uri(uriString).size
     }.getOrNull()
 
-    override suspend fun getMimeType(uriString: String): String? = coRunCatching(coroutineContext) {
+    override suspend fun getMimeType(uriString: String): String? = coRunCatchingException(coroutineContext) {
         uri(uriString).mimeType()
     }.getOrNull()
 
-    override suspend fun getLastModified(uriString: String): TimestampMs? = coRunCatching(coroutineContext) {
+    override suspend fun getLastModified(uriString: String): TimestampMs? = coRunCatchingException(coroutineContext) {
         uri(uriString).lastModified
     }.getOrNull()
 
-    override suspend fun getParentName(uriString: String): String? = coRunCatching(coroutineContext) {
+    override suspend fun getParentName(uriString: String): String? = coRunCatchingException(coroutineContext) {
         uri(uriString).file?.parentFile?.name
     }.getOrNull()
 
-    override suspend fun getUriInfo(uriString: String): UriResolver.UriInfo? = coRunCatching(coroutineContext) {
-        uri(uriString)?.let { uri ->
-            UriResolver.UriInfo(
-                name = uri.name,
-                size = uri.size,
-                mimeType = uri.mimeType(),
-                lastModified = uri.lastModified,
-            )
-        }
-    }.getOrNull()
+    override suspend fun getUriInfo(uriString: String): UriResolver.UriInfo? =
+        coRunCatchingException(coroutineContext) {
+            uri(uriString)?.let { uri ->
+                UriResolver.UriInfo(
+                    name = uri.name,
+                    size = uri.size,
+                    mimeType = uri.mimeType(),
+                    lastModified = uri.lastModified,
+                )
+            }
+        }.getOrNull()
 
     private fun uri(uriString: String?): Uri? = Uri.parse(uriString).also { uri -> require(uri.scheme == SCHEME_FILE) }
     private val Uri?.name: String? get() = this?.lastPathSegment

@@ -52,7 +52,10 @@ val BaseLink.isProtonSpreadsheet: Boolean
     get() = mimeType.toFileTypeCategory() == FileTypeCategory.ProtonSheet
 
 val BaseLink.isProtonCloudFile: Boolean
-    get() = mimeType.startsWith("application/vnd.proton.")
+    get() = mimeType.isProtonCloudMimeType
+
+internal val String.isProtonCloudMimeType: Boolean
+    get() = startsWith("application/vnd.proton.")
 
 fun BaseLink.xAttrKey(sha256OfXAttr: String?): String
         = "xattr.${parentId?.id}.$sha256OfXAttr"

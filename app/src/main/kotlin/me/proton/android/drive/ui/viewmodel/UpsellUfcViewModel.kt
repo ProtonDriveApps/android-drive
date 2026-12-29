@@ -62,7 +62,7 @@ import me.proton.core.drive.base.data.extension.isRetryable
 import me.proton.core.drive.base.domain.log.LogTag.VIEW_MODEL
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.common.Action
 import me.proton.core.drive.base.presentation.extension.asHumanReadableString
 import me.proton.core.drive.base.presentation.extension.formatDays
@@ -106,7 +106,7 @@ class UpsellUfcViewModel @Inject constructor(
     val initialViewState: UpsellUfcViewState = UpsellUfcViewState.Loading(closeAction)
 
     private val products: StateFlow<Result<List<Product>>?> = retryTrigger.transformLatest {
-        emit(coRunCatching { getComposedProducts().getOrThrow() })
+        emit(coRunCatchingException { getComposedProducts().getOrThrow() })
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val payloadPlan: StateFlow<PlanConfigState> = getFeatureFlagFlow(
@@ -194,7 +194,7 @@ class UpsellUfcViewModel @Inject constructor(
                 userId = userId,
                 event = Event.Sentry.Upsell(result = Event.Sentry.Payments.Result.SUCCESS),
             )
-            coRunCatching { getCurrentSubscription(userId) }
+            coRunCatchingException { getCurrentSubscription(userId) }
                 .onFailure { it.log(VIEW_MODEL, "Failed getting current subscription") }
             broadcastMessages(
                 userId = userId,

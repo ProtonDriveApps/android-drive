@@ -20,7 +20,7 @@ package me.proton.core.drive.crypto.data.usecase.base
 import android.util.Base64
 import me.proton.core.crypto.common.pgp.EncryptedMessage
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.base.ReencryptKeyPacket
 import me.proton.core.drive.cryptobase.domain.usecase.EncryptSessionKey
 import me.proton.core.drive.cryptobase.domain.usecase.GetSessionKeyFromEncryptedMessage
@@ -44,7 +44,7 @@ class ReencryptKeyPacketImpl @Inject constructor(
         message: EncryptedMessage,
         link: Link,
         shareKey: Key.Node,
-    ): Result<String> = coRunCatching {
+    ): Result<String> = coRunCatchingException {
         Base64.encodeToString(
             reencryptKeyPacket(
                 decryptKey = getLinkParentKey(link).getOrThrow().keyHolder,
@@ -59,7 +59,7 @@ class ReencryptKeyPacketImpl @Inject constructor(
         message: EncryptedMessage,
         linkId: LinkId,
         shareKey: Key.Node
-    ): Result<String> = coRunCatching {
+    ): Result<String> = coRunCatchingException {
         invoke(
             message = message,
             link = getLink(linkId).toResult().getOrThrow(),
@@ -71,7 +71,7 @@ class ReencryptKeyPacketImpl @Inject constructor(
         decryptKey: KeyHolder,
         message: EncryptedMessage,
         encryptKey: KeyHolder,
-    ): Result<ByteArray> = coRunCatching {
+    ): Result<ByteArray> = coRunCatchingException {
         val sessionKey = getSessionKeyFromEncryptedMessage(
             decryptKey = decryptKey,
             message = message,

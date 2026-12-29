@@ -20,7 +20,7 @@ class DriveUrlBuilderImplTest {
         val builder = DriveUrlBuilderImpl(
             DebugSettings(
                 context,
-                BuildConfigurationProvider(staticEnvironmentConfig)
+                BuildConfigurationProvider(staticEnvironmentConfig, gitHash = "local")
             )
         )
         val url = builder {}

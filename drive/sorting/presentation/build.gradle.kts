@@ -29,7 +29,11 @@ driveModule(
     compose = true,
     i18n = true,
     showkase = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:base:presentation"))
     api(project(":drive:sorting:domain"))
+
+    testImplementation(libs.androidx.compose.ui.test.junit)
+    testImplementation(libs.androidx.compose.uiTestManifest)
 }

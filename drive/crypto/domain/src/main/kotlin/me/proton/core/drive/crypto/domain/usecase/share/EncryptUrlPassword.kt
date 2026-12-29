@@ -18,7 +18,7 @@
 package me.proton.core.drive.crypto.domain.usecase.share
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.EncryptData
 import me.proton.core.drive.key.domain.extension.keyHolder
 import me.proton.core.drive.key.domain.usecase.GetAddressKeys
@@ -32,7 +32,7 @@ class EncryptUrlPassword @Inject constructor(
         userId: UserId,
         creatorEmail: String,
         urlPassword: String,
-    ): Result<String> = coRunCatching {
+    ): Result<String> = coRunCatchingException {
         encryptData(
             encryptKey = getAddressKeys(userId, creatorEmail).keyHolder,
             input = urlPassword.toByteArray(Charsets.UTF_8),

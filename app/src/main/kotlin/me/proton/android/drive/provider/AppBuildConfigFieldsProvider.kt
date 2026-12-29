@@ -18,16 +18,21 @@
 
 package me.proton.android.drive.provider
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import me.proton.android.drive.BuildConfig
+import me.proton.android.drive.extension.appVersionName
 import me.proton.core.drive.base.domain.entity.BuildConfigFields
 import me.proton.core.drive.base.domain.provider.BuildConfigFieldsProvider
 import javax.inject.Inject
 
-class AppBuildConfigFieldsProvider @Inject constructor() : BuildConfigFieldsProvider {
+class AppBuildConfigFieldsProvider @Inject constructor(
+    @param:ApplicationContext private val context: Context
+) : BuildConfigFieldsProvider {
 
     override val buildConfigFields: BuildConfigFields
         get() = BuildConfigFields(
-            appVersionName = BuildConfig.VERSION_NAME,
+            appVersionName = context.appVersionName,
             sdkVersionName = BuildConfig.SDK_VERSION_NAME,
         )
 }

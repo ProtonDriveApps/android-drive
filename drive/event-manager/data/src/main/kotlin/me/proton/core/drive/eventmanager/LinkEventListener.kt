@@ -31,7 +31,7 @@ import me.proton.core.drive.base.domain.extension.toResult
 import kotlinx.coroutines.launch
 import me.proton.core.drive.base.domain.coroutines.UserSupervisorIOScopes
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.api.response.CreateLinksEvent
 import me.proton.core.drive.eventmanager.api.response.DeleteLinksEvent
 import me.proton.core.drive.eventmanager.api.response.Events
@@ -90,7 +90,7 @@ class LinkEventListener @Inject constructor(
         config: EventManagerConfig,
         response: EventsResponse,
     ): List<Event<LinkId, LinkEventVO>>? {
-        return coRunCatching {
+        return coRunCatchingException {
             json.decodeFromString<Events>(response.body).events.flatMap { event ->
                 when (event) {
                     is DeleteLinksEvent -> event.getLinkIds(config).map { linkId ->

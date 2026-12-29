@@ -18,7 +18,7 @@
 package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.context.CryptoContext
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.entity.PublicAddressInfoKeyHolder
 import me.proton.core.key.domain.entity.key.PublicKeyRing
 import me.proton.core.key.domain.entity.keyholder.KeyHolder
@@ -28,7 +28,7 @@ import javax.inject.Inject
 class GetPublicKeyRing @Inject constructor(
     private val cryptoContext: CryptoContext,
 ) {
-    operator fun invoke(keyHolder: KeyHolder): Result<PublicKeyRing> = coRunCatching {
+    operator fun invoke(keyHolder: KeyHolder): Result<PublicKeyRing> = coRunCatchingException {
         when (keyHolder) {
             is PublicAddressInfoKeyHolder -> keyHolder.publicAddressInfo.address.keys.publicKeyRing()
             else -> keyHolder.publicKeyRing(cryptoContext)

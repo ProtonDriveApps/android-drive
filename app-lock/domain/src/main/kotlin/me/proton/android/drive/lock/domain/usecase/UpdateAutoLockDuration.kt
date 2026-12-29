@@ -20,7 +20,7 @@ package me.proton.android.drive.lock.domain.usecase
 
 import me.proton.android.drive.lock.domain.repository.AppLockRepository
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 import kotlin.time.Duration
 
@@ -28,7 +28,7 @@ class UpdateAutoLockDuration @Inject constructor(
     private val appLockRepository: AppLockRepository,
     private val configurationProvider: ConfigurationProvider,
 ) {
-    suspend operator fun invoke(duration: Duration): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(duration: Duration): Result<Unit> = coRunCatchingException {
         require(configurationProvider.autoLockDurations.contains(duration)) {
             "Only values from ConfigurationProvider#autoLockDurations are allowed"
         }

@@ -28,6 +28,7 @@ import io.sentry.SentryLevel
 import io.sentry.SentryOptions
 import io.sentry.android.core.SentryAndroid
 import me.proton.android.drive.BuildConfig
+import me.proton.android.drive.extension.appVersionName
 import me.proton.android.drive.log.ApiExceptionProcessor
 import me.proton.android.drive.log.PiiScrubber
 import me.proton.android.drive.log.ProtonDriveSdkExceptionProcessor
@@ -56,7 +57,7 @@ class SentryInitializer : Initializer<Unit> {
         }
         SentryAndroid.init(context) { options ->
             options.dsn = BuildConfig.SENTRY_DSN.takeIf { !BuildConfig.DEBUG }.orEmpty()
-            options.release = BuildConfig.VERSION_NAME
+            options.release = context.appVersionName
             options.setTag("sdk_version", BuildConfig.SDK_VERSION_NAME)
             options.isEnableAutoSessionTracking = true
             options.environment = BuildConfig.FLAVOR

@@ -20,7 +20,7 @@ package me.proton.core.drive.crypto.data.usecase
 
 import me.proton.core.crypto.common.pgp.SessionKey
 import me.proton.core.crypto.common.pgp.exception.CryptoException
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.entity.CipherSpec
 import me.proton.core.drive.crypto.domain.extension.secretKey
 import me.proton.core.drive.crypto.domain.usecase.EncryptData
@@ -39,7 +39,7 @@ class EncryptDataImpl @Inject constructor() : EncryptData {
         input: ByteArray,
         cipherSpec: CipherSpec,
         coroutineContext: CoroutineContext,
-    ): Result<String> = coRunCatching(coroutineContext) {
+    ): Result<String> = coRunCatchingException(coroutineContext) {
         val cipher = Cipher.getInstance(cipherSpec.transformation.value)
         val key = encryptKey.secretKey(cipherSpec.transformation)
         val iv = getIv(cipherSpec.ivSize.value.toInt())

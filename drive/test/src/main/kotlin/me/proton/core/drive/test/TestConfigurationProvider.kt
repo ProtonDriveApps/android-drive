@@ -34,13 +34,17 @@ class TestConfigurationProvider @Inject constructor() : ConfigurationProvider {
     override val appVersionHeader: String = "android-drive-test@1.0.0"
 
     override var apiPageSize: Int = 150
+    override var trashBatchSize: Int = super.trashBatchSize
     override var backupLeftSpace: Bytes = 25.MiB
+    override var minFreeSpaceToKeepUploadedFile: Bytes = super.minFreeSpaceToKeepUploadedFile
+    override var allowBackupDeletedFilesEnabled: Boolean = super.allowBackupDeletedFilesEnabled
     override var maxMarkdownRemoteImageSize: Bytes = super.maxMarkdownRemoteImageSize
     override var maxMarkdownImageDimension: Int = super.maxMarkdownImageDimension
     override var maxConcurrentMarkdownImageLoads: Int = super.maxConcurrentMarkdownImageLoads
     override var maxMarkdownImageMemory: Bytes = super.maxMarkdownImageMemory
     override var maxMarkdownImageSourcePixels: Long = super.maxMarkdownImageSourcePixels
     override var uploadLimitThreshold: Int = Int.MAX_VALUE
+    override var pendingUploadIncomingMaxAge: Duration = super.pendingUploadIncomingMaxAge
     override var disableFeatureFlagInDevelopment: Boolean = false
 
     override var useExceptionMessage: Boolean = super.useExceptionMessage
@@ -48,6 +52,8 @@ class TestConfigurationProvider @Inject constructor() : ConfigurationProvider {
     override var thumbnailBatchTimeout: Duration = super.thumbnailBatchTimeout
 
     override var sdkQueueTimeout: Duration = super.sdkQueueTimeout
+    override var tagsMigrationDownloadRetryDelay: Duration = super.tagsMigrationDownloadRetryDelay
+    override var tagsMigrationDownloadMaxRetryDelay: Duration = super.tagsMigrationDownloadMaxRetryDelay
 
     // Tests observe the item lifecycle through TestItemLifecycle.
     override var itemLifecycleLogEnabled: Boolean = true

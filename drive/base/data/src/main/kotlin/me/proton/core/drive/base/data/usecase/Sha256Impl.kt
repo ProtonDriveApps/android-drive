@@ -20,13 +20,13 @@ package me.proton.core.drive.base.data.usecase
 import android.util.Base64
 import me.proton.core.drive.base.domain.extension.toHex
 import me.proton.core.drive.base.domain.usecase.Sha256
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import java.security.MessageDigest
 import javax.inject.Inject
 
 class Sha256Impl @Inject constructor() : Sha256 {
 
-    override fun invoke(input: String, format: Sha256.OutputFormat): Result<String> = coRunCatching {
+    override fun invoke(input: String, format: Sha256.OutputFormat): Result<String> = coRunCatchingException {
         with (invoke(input).getOrThrow()) {
             when (format) {
                 Sha256.OutputFormat.BASE_64 -> Base64.encodeToString(this, Base64.NO_WRAP)
@@ -35,7 +35,7 @@ class Sha256Impl @Inject constructor() : Sha256 {
         }
     }
 
-    override fun invoke(input: String): Result<ByteArray> = coRunCatching {
+    override fun invoke(input: String): Result<ByteArray> = coRunCatchingException {
         MessageDigest.getInstance("SHA-256")
             .digest(input.toByteArray())
     }

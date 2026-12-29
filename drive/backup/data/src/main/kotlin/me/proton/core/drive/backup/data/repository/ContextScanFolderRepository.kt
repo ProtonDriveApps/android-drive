@@ -38,7 +38,7 @@ import me.proton.core.drive.base.domain.entity.toTimestampS
 import me.proton.core.drive.base.domain.extension.bytes
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class ContextScanFolderRepository @Inject constructor(
@@ -93,7 +93,7 @@ private fun Cursor.createMedia(backupFolder: BackupFolder, uri: Uri): List<Backu
         val size = getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
         val mimeType = getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
         while (moveToNext()) {
-            coRunCatching {
+            coRunCatchingException {
                 listOfAllImages.add(
                     BackupFile(
                         bucketId = backupFolder.bucketId,

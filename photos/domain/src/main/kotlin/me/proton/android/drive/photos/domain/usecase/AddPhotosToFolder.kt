@@ -22,7 +22,7 @@ import me.proton.core.drive.base.domain.api.ProtonApiCode
 import me.proton.core.drive.base.domain.extension.onProtonHttpException
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.file.CreateCopyInfo
 import me.proton.core.drive.documentsprovider.domain.usecase.GetContentDigest
 import me.proton.core.drive.drivelink.photo.domain.usecase.CopyPhoto
@@ -51,7 +51,7 @@ class AddPhotosToFolder @Inject constructor(
         newVolumeId: VolumeId,
         folderId: FolderId,
         albumId: AlbumId,
-    ): Result<AddToRemoveFromAlbumResult> = coRunCatching {
+    ): Result<AddToRemoveFromAlbumResult> = coRunCatchingException {
         val limit = configurationProvider.savePhotoToStreamLimit
         check(photoIds.count() < limit) { "Cannot save more than $limit photos" }
         addSharedPhotosToStream(

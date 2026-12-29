@@ -56,6 +56,7 @@ import me.proton.core.drive.linktrash.data.db.LinkTrashDatabase
 import me.proton.core.drive.linkupload.data.db.LinkUploadDatabase
 import me.proton.core.drive.messagequeue.data.storage.db.MessageQueueDatabase
 import me.proton.core.drive.notification.data.db.NotificationDatabase
+import me.proton.core.drive.pending.upload.data.db.PendingUploadDatabase
 import me.proton.core.drive.photo.data.db.PhotoDatabase
 import me.proton.core.drive.share.data.db.ShareDatabase
 import me.proton.core.drive.share.user.data.db.ShareUserDatabase
@@ -277,4 +278,7 @@ abstract class DriveDatabaseBindsModule {
 
     @Binds
     abstract fun provideDocumentScannerDatabase(appDatabase: DriveDatabase): DocumentScannerDatabase
+
+    @Binds
+    abstract fun providePendingUploadDatabase(appDatabase: DriveDatabase): PendingUploadDatabase
 }

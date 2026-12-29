@@ -121,6 +121,9 @@ import me.proton.core.drive.notification.data.db.entity.NotificationChannelEntit
 import me.proton.core.drive.notification.data.db.entity.NotificationEventEntity
 import me.proton.core.drive.notification.data.db.entity.TaglessNotificationEventEntity
 import me.proton.core.drive.observability.data.db.entity.CounterEntity
+import me.proton.core.drive.pending.upload.data.db.PendingUploadDatabase
+import me.proton.core.drive.pending.upload.data.db.entity.DocumentsProviderSavedFileEntity
+import me.proton.core.drive.pending.upload.data.db.entity.PendingUploadEntity
 import me.proton.core.drive.photo.data.db.PhotoDatabase
 import me.proton.core.drive.photo.data.db.entity.AlbumListingEntity
 import me.proton.core.drive.photo.data.db.entity.AlbumPhotoListingEntity
@@ -345,6 +348,9 @@ import me.proton.core.notification.data.local.db.NotificationDatabase as CoreNot
         ScanResultInfoEntity::class,
         ScanResultDocumentEntity::class,
         ScanResultPageEntity::class,
+        // Pending upload
+        PendingUploadEntity::class,
+        DocumentsProviderSavedFileEntity::class,
     ],
     version = DriveDatabase.VERSION,
     autoMigrations = [
@@ -445,10 +451,11 @@ abstract class DriveDatabase :
     AuthDatabase,
     DriveObservabilityDatabase,
     RecentlyAccessedDatabase,
-    DocumentScannerDatabase {
+    DocumentScannerDatabase,
+    PendingUploadDatabase {
 
     companion object {
-        const val VERSION = 116
+        const val VERSION = 117
 
         private val migrations = listOf(
             DriveDatabaseMigrations.MIGRATION_1_2,
@@ -566,6 +573,7 @@ abstract class DriveDatabase :
             DriveDatabaseMigrations.MIGRATION_113_114,
             DriveDatabaseMigrations.MIGRATION_114_115,
             DriveDatabaseMigrations.MIGRATION_115_116,
+            DriveDatabaseMigrations.MIGRATION_116_117,
         )
 
         fun buildDatabase(context: Context): DriveDatabase =

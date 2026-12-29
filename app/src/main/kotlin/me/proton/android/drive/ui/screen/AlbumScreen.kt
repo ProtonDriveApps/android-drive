@@ -27,11 +27,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.flowWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import me.proton.android.drive.photos.presentation.component.Album
 import me.proton.android.drive.ui.viewmodel.AlbumViewModel
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.drive.base.presentation.component.RepeatOnLifecycleLaunchedEffect
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.FileId
@@ -67,7 +67,7 @@ fun AlbumScreen(
         )
     }
     val photoItems = viewModel.driveLinks.collectAsLazyPagingItems()
-    val listEffect = rememberFlowWithLifecycle(flow = viewModel.listEffect)
+    val listEffect = remember(viewModel.listEffect, lifecycle) { viewModel.listEffect.flowWithLifecycle(lifecycle) }
 
     viewState.value?.let { viewState ->
         val selectedPhotos by viewState.selected.collectAsStateWithLifecycle(initialValue = emptySet())

@@ -22,9 +22,12 @@ import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.base.domain.entity.Percentage
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
+import me.proton.core.drive.linkupload.domain.extension.userId
+import me.proton.core.drive.upload.domain.entity.UploadSourceResult
 import me.proton.core.drive.upload.domain.manager.UploadSdkManager
+import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 
 class RemoveUploadFileAndAnnounceCancelled @Inject constructor(
@@ -32,9 +35,20 @@ class RemoveUploadFileAndAnnounceCancelled @Inject constructor(
     private val announceUploadEvent: AnnounceUploadEvent,
     private val uploadSdkManager: UploadSdkManager,
     private val releaseUploadUri: ReleaseUploadUri,
+    private val reportUploadFinished: ReportUploadFinished,
 ) {
-    suspend operator fun invoke(uploadFileLink: UploadFileLink) = coRunCatching {
+    suspend operator fun invoke(uploadFileLink: UploadFileLink) = coRunCatchingException {
         uploadSdkManager.cancel(uploadFileLink.id)
+        uploadFileLink.uriString?.let { uriString ->
+            reportUploadFinished(uploadFileLink.userId, uriString, UploadSourceResult.Cancelled(uploadFileLink))
+                .onFailure { error ->
+                    CoreLogger.w(
+                        with(LogTag.UploadTag) { uploadFileLink.id.logTag() },
+                        error,
+                        "Upload source handler failed",
+                    )
+                }
+        }
         removeUploadFile(uploadFileLink).getOrThrow()
         uploadFileLink.uriString?.let { uriString ->
             releaseUploadUri(uriString).getOrNull(LogTag.UPLOAD, "Cannot release uri")

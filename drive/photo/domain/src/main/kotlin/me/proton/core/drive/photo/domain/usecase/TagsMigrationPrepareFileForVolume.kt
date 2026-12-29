@@ -23,7 +23,7 @@ import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag.PHOTO
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import me.proton.core.util.kotlin.CoreLogger
@@ -34,7 +34,8 @@ class TagsMigrationPrepareFileForVolume @Inject constructor(
     private val prepareFile: TagsMigrationPrepareFile,
     private val configurationProvider: ConfigurationProvider,
 ) {
-    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatching {
+    /** Prepares every idle file; a pass where every file fails throws the first error, with the others suppressed. */
+    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatchingException {
         var files: List<TagsMigrationFile>
         do {
             files = getTagsMigrationFiles(
@@ -46,14 +47,23 @@ class TagsMigrationPrepareFileForVolume @Inject constructor(
 
             if (files.isNotEmpty()) {
                 CoreLogger.i(PHOTO, "Preparing ${files.size} files")
-                files.mapNotNull { file ->
-                    val fileId = file.fileId
-                    prepareFile(volumeId, fileId)
-                        .getOrNull(PHOTO, "Failed to prepare file for photo ${fileId.id.logId()}")
+                val results = files.map { file -> prepareFile(volumeId, file.fileId) }
+                results.zip(files).mapNotNull { (result, file) ->
+                    result.getOrNull(PHOTO, "Failed to prepare file for photo ${file.fileId.id.logId()}")
                 }.count().let { count ->
                     CoreLogger.i(PHOTO, "Prepare found $count files locally")
+                }
+                // Failed files go back to IDLE, so a pass where all fail would pick them again forever.
+                val errors = results.mapNotNull { result -> result.exceptionOrNull() }
+                if (errors.size == results.size) {
+                    throw errors.first().withSuppressed(errors.drop(1))
                 }
             }
         } while (files.isNotEmpty())
     }
+}
+
+/** Keeps every file's error, so the caller can still tell whether any of them is worth retrying. */
+private fun Throwable.withSuppressed(others: List<Throwable>): Throwable = apply {
+    others.filter { other -> other !== this }.distinct().forEach(::addSuppressed)
 }

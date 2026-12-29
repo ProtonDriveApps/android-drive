@@ -20,7 +20,7 @@ package me.proton.core.drive.photo.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.PhotoTag
 import me.proton.core.drive.photo.domain.provider.TagsProvider
@@ -29,7 +29,7 @@ import javax.inject.Inject
 class ExtractTags @Inject constructor(
     private val tagsProviders: @JvmSuppressWildcards Set<TagsProvider>,
 ) {
-    suspend operator fun invoke(uriString: String?): Result<Set<PhotoTag>> = coRunCatching {
+    suspend operator fun invoke(uriString: String?): Result<Set<PhotoTag>> = coRunCatchingException {
         tagsProviders.map { tagsProvider ->
             tagsProvider(requireNotNull(uriString))
         }.flatten().toSet()
@@ -38,7 +38,7 @@ class ExtractTags @Inject constructor(
     suspend operator fun invoke(
         fileId: FileId,
         uriString: String?,
-    ): Result<Set<PhotoTag>> = coRunCatching {
+    ): Result<Set<PhotoTag>> = coRunCatchingException {
         if (uriString != null) {
             invoke(uriString).getOrNull(
                 LogTag.PHOTO, "Cannot get tags by uri fallback to file id"
@@ -48,7 +48,7 @@ class ExtractTags @Inject constructor(
         }
     }
 
-    private suspend operator fun invoke(fileId: FileId): Result<Set<PhotoTag>> = coRunCatching {
+    private suspend operator fun invoke(fileId: FileId): Result<Set<PhotoTag>> = coRunCatchingException {
         tagsProviders.map { tagsProvider ->
             tagsProvider(fileId)
         }.flatten().toSet()

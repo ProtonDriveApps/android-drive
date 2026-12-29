@@ -54,7 +54,7 @@ import me.proton.core.drive.device.domain.entity.Device
 import me.proton.core.drive.device.domain.entity.DeviceId
 import me.proton.core.drive.device.domain.extension.name
 import me.proton.core.drive.device.domain.usecase.RefreshDevices
-import me.proton.core.drive.drivelink.device.domain.usecase.GetDecryptedDevicesSortedByName
+import me.proton.core.drive.drivelink.device.domain.usecase.GetDevicesSortedByName
 import me.proton.core.drive.files.domain.usecase.ToFirstItemMetricsNotifier
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
@@ -68,7 +68,7 @@ import me.proton.core.drive.i18n.R as I18N
 @HiltViewModel
 class ComputersViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
-    getDevices: GetDecryptedDevicesSortedByName,
+    getDevices: GetDevicesSortedByName,
     savedStateHandle: SavedStateHandle,
     private val refreshDevices: RefreshDevices,
     private val broadcastMessages: BroadcastMessages,
@@ -214,7 +214,6 @@ class ComputersViewModel @Inject constructor(
                     stopTime = stopTime,
                 )
             }
-            Unit
         }
     }
 }

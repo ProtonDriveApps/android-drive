@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.share.user.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.user.domain.entity.UserInvitation
 import me.proton.core.drive.share.user.domain.entity.UserInvitationId
 import me.proton.core.drive.share.user.domain.repository.UserInvitationRepository
@@ -29,7 +29,7 @@ class GetUserInvitation @Inject constructor(
 ) {
     suspend operator fun invoke(
         id: UserInvitationId,
-    ): Result<UserInvitation> = coRunCatching {
+    ): Result<UserInvitation> = coRunCatchingException {
         repository.getInvitation(id)
     }
 }

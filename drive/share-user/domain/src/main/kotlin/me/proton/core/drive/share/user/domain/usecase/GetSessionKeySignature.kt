@@ -19,7 +19,7 @@
 package me.proton.core.drive.share.user.domain.usecase
 
 import android.util.Base64
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.GetUnarmored
 import me.proton.core.drive.cryptobase.domain.usecase.SignData
 import me.proton.core.drive.cryptobase.domain.usecase.SignatureContexts
@@ -37,13 +37,13 @@ class GetSessionKeySignature @Inject constructor(
     private val signData: SignData,
     private val getUnarmored: GetUnarmored,
 ) {
-    suspend operator fun invoke(id: UserInvitationId) = coRunCatching {
+    suspend operator fun invoke(id: UserInvitationId) = coRunCatchingException {
         val invitation = getUserInvitation(id).getOrThrow()
         requireNotNull(invitation.details) { "Cannot get session key signature without invitation details" }
         invoke(invitation.details).getOrThrow()
     }
 
-    suspend operator fun invoke(details: UserInvitationDetails) = coRunCatching {
+    suspend operator fun invoke(details: UserInvitationDetails) = coRunCatchingException {
         val userId = details.id.shareId.userId
         val addressKeys = getAddressKeys(userId, details.inviteeEmail)
         useSessionKey(

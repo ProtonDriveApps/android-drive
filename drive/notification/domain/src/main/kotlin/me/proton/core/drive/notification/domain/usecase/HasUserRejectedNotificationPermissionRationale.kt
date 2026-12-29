@@ -19,7 +19,7 @@
 package me.proton.core.drive.notification.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.notification.domain.repository.NotificationRepository
 import javax.inject.Inject
 
@@ -27,7 +27,7 @@ class HasUserRejectedNotificationPermissionRationale @Inject constructor(
     private val repository: NotificationRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId): Result<Boolean> = coRunCatching {
+    suspend operator fun invoke(userId: UserId): Result<Boolean> = coRunCatchingException {
         repository.hasUserRejectNotificationPermissionRationale(userId) ?: false
     }
 }

@@ -36,4 +36,5 @@ driveModule(
     implementation(libs.androidx.exif)
     implementation(libs.coil.svg)
     implementation(libs.retrofit)
+    testImplementation(project(":drive:test"))
 }

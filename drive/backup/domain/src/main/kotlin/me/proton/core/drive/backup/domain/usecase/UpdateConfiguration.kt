@@ -20,13 +20,13 @@ package me.proton.core.drive.backup.domain.usecase
 
 import me.proton.core.drive.backup.domain.entity.BackupConfiguration
 import me.proton.core.drive.backup.domain.repository.BackupConfigurationRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class UpdateConfiguration @Inject constructor(
     private val repository: BackupConfigurationRepository,
 ) {
-    suspend operator fun invoke(configuration: BackupConfiguration) = coRunCatching {
+    suspend operator fun invoke(configuration: BackupConfiguration) = coRunCatchingException {
         repository.insertConfiguration(configuration)
     }
 }

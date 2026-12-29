@@ -42,7 +42,7 @@ import me.proton.core.drive.base.domain.usecase.GetDownloadStagingTempFolder
 import me.proton.core.drive.base.domain.usecase.IsRetryable
 import me.proton.core.drive.base.domain.usecase.ReportError
 import me.proton.core.drive.base.domain.util.closeOnFailure
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.crypto.domain.usecase.IntegrityMetricsNotifier
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadSdkManager
 import me.proton.core.drive.file.base.domain.extension.captureTime
@@ -93,11 +93,11 @@ class DownloadFile @Inject constructor(
     ): Result<Unit> = coroutineScope {
         var file: File?
         var tmpFile: File?
-        coRunCatching {
+        coRunCatchingException {
             file = moveFileIfExists(revisionContext.userId, revisionContext.revisionUid).getOrThrow()
             if (file.exists()) {
                 CoreLogger.d(DOWNLOAD, "File already downloaded")
-                return@coRunCatching
+                return@coRunCatchingException
             }
 
 
@@ -202,7 +202,7 @@ class DownloadFile @Inject constructor(
             if (verifyDownloadedFile.isAllowed(userId = revisionContext.userId)) {
                 var node: Node? = null
                 var checksumVerified = false
-                coRunCatching {
+                coRunCatchingException {
                     val nodeUid = revisionContext.nodeUid
                     node = protonSdkClientProvider.getOrCreate(
                         userId = revisionContext.userId,

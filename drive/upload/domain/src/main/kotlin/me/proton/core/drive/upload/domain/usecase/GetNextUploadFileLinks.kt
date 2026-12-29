@@ -25,7 +25,7 @@ import me.proton.core.drive.base.domain.extension.bytes
 import me.proton.core.drive.base.domain.log.LogTag.UPLOAD
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.GetInternalStorageInfo
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.entity.UploadState
 import me.proton.core.drive.linkupload.domain.extension.sizeOrZero
@@ -46,7 +46,7 @@ class GetNextUploadFileLinks @Inject constructor(
 ) {
     suspend operator fun invoke(
         userId: UserId,
-    ): Result<List<UploadFileLink>> = coRunCatching {
+    ): Result<List<UploadFileLink>> = coRunCatchingException {
         val photo = invoke(userId, Volume.Type.PHOTO)
         val drive = invoke(userId, Volume.Type.REGULAR)
         val total = photo.size + drive.size

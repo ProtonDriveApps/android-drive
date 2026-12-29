@@ -20,7 +20,7 @@ package me.proton.core.drive.drivelink.shared.domain.usecase
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag.SHARING
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.usecase.GetLink
@@ -33,7 +33,7 @@ class DeleteShareUrlAndShare @Inject constructor(
     private val deleteShare: DeleteShare,
     private val updateEventAction: UpdateEventAction,
 ) {
-    suspend operator fun invoke(linkId: LinkId): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(linkId: LinkId): Result<Unit> = coRunCatchingException {
         updateEventAction(linkId.shareId) {
             val sharingDetails = getLink(linkId).toResult().getOrThrow().sharingDetails
             deleteShareUrl(
@@ -41,7 +41,7 @@ class DeleteShareUrlAndShare @Inject constructor(
                     "ShareUrlId not found"
                 },
             ).getOrThrow()
-            deleteShare(requireNotNull(sharingDetails?.shareId), force = false)
+            deleteShare(requireNotNull(sharingDetails.shareId), force = false)
                 .getOrNull(SHARING, "Cannot delete standard share")
         }
     }

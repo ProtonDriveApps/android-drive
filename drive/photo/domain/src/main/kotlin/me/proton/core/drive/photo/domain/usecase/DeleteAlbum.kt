@@ -18,29 +18,37 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
+import me.proton.core.drive.base.domain.util.coRunCatchingException
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKPhotosDeleteAlbum
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.extension.userId
-import me.proton.core.drive.photo.domain.repository.AlbumRepository
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import javax.inject.Inject
 
 class DeleteAlbum @Inject constructor(
-    private val albumRepository: AlbumRepository,
-    private val updateEventAction: UpdateEventAction,
+    private val deleteAlbumLegacy: DeleteAlbumLegacy,
+    private val deleteAlbumSdk: DeleteAlbumSdk,
+    private val getFeatureFlag: GetFeatureFlag,
 ) {
     suspend operator fun invoke(
         volumeId: VolumeId,
         albumId: AlbumId,
         deleteAlbumPhotos: Boolean = false,
-    ) = coRunCatching {
-        updateEventAction(albumId.userId, volumeId) {
-            albumRepository.deleteAlbum(
+    ) = coRunCatchingException {
+        if (getFeatureFlag(driveAndroidSDKPhotosDeleteAlbum(albumId.userId)).on) {
+            deleteAlbumSdk(
                 volumeId = volumeId,
                 albumId = albumId,
                 deleteAlbumPhotos = deleteAlbumPhotos,
-            )
+            ).getOrThrow()
+        } else {
+            deleteAlbumLegacy(
+                volumeId = volumeId,
+                albumId = albumId,
+                deleteAlbumPhotos = deleteAlbumPhotos,
+            ).getOrThrow()
         }
     }
 }

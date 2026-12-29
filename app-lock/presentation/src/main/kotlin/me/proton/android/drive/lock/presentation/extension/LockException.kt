@@ -23,5 +23,4 @@ import me.proton.android.drive.lock.domain.exception.LockException
 
 fun LockException.getDefaultMessage(context: Context): String = when (this) {
     is LockException.BiometricAuthenticationError -> errorMessage
-    else -> error("Default message for exception is missing")
 }

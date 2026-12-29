@@ -19,7 +19,7 @@
 package me.proton.core.drive.drivelink.crypto.domain.usecase
 
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.DecryptLinkXAttr
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.file.base.domain.entity.XAttr
@@ -33,7 +33,7 @@ class GetContentDigest @Inject constructor(
 
     suspend operator fun invoke(
         driveLink: DriveLink.File
-    ): Result<String> = coRunCatching {
+    ): Result<String> = coRunCatchingException {
         requireNotNull(driveLink.xAttr) { "No XAttr found" }
         invoke(
             xAttr = decryptLinkXAttr(driveLink).getOrThrow().text.toXAttr().getOrThrow()
@@ -42,7 +42,7 @@ class GetContentDigest @Inject constructor(
 
     operator fun invoke(
         xAttr: XAttr,
-    ): Result<String> = coRunCatching {
+    ): Result<String> = coRunCatchingException {
         val digests = requireNotNull(xAttr.common?.digests) { "XAttr does not contain digests" }
         requireNotNull(digests[configurationProvider.contentDigestAlgorithm]) {
             "Digests does not contain content digest algorithm ${configurationProvider.contentDigestAlgorithm}"

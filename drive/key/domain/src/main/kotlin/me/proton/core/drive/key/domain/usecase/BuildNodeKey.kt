@@ -19,7 +19,7 @@ package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.DecryptNestedPrivateKey
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.entity.NodeKey
@@ -41,7 +41,7 @@ class BuildNodeKey @Inject constructor(
     private val decryptNestedPrivateKey: DecryptNestedPrivateKey,
     private val getPublicAddressKeys: GetPublicAddressKeys,
 ) {
-    suspend operator fun invoke(link: Link): Result<Key.Node> = coRunCatching {
+    suspend operator fun invoke(link: Link): Result<Key.Node> = coRunCatchingException {
         var key: Key.Node? = null
         var failure: BuildNodeKeyException? = null
         var depth = 0
@@ -73,7 +73,7 @@ class BuildNodeKey @Inject constructor(
         if (parentKey != null) buildNodeKey(parentKey, link)
         else buildRootNodeKey(link)
 
-    private suspend fun buildNodeKey(parentKey: Key, link: Link): Result<Key.Node> = coRunCatching {
+    private suspend fun buildNodeKey(parentKey: Key, link: Link): Result<Key.Node> = coRunCatchingException {
         NodeKey(
             key = decryptNestedPrivateKey(
                 decryptKey = parentKey.keyHolder,
@@ -92,7 +92,7 @@ class BuildNodeKey @Inject constructor(
         )
     }
 
-    private suspend fun buildRootNodeKey(link: Link): Result<Key.Node> = coRunCatching {
+    private suspend fun buildRootNodeKey(link: Link): Result<Key.Node> = coRunCatchingException {
         require(link.parentId == null) { "This method can be used only on root link" }
         buildNodeKey(
             getShareKey(link.id.shareId).getOrThrow(),

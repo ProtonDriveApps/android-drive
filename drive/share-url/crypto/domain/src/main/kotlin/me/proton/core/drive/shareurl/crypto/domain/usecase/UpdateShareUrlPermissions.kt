@@ -18,7 +18,7 @@
 package me.proton.core.drive.shareurl.crypto.domain.usecase
 
 import me.proton.core.drive.base.domain.entity.Permissions
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.shareurl.base.domain.entity.ShareUrl
 import me.proton.core.drive.shareurl.base.domain.entity.ShareUrlId
@@ -35,7 +35,7 @@ class UpdateShareUrlPermissions @Inject constructor(
         volumeId: VolumeId,
         shareUrlId: ShareUrlId,
         permissions: Permissions,
-    ): Result<ShareUrl> = coRunCatching {
+    ): Result<ShareUrl> = coRunCatchingException {
         updateEventAction(shareUrlId.userId, volumeId) {
             shareUrlRepository.updateShareUrlPermissions(
                 volumeId = volumeId,

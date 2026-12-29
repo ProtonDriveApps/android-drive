@@ -31,6 +31,7 @@ driveModule(
     api(project(":photos:domain"))
     api(project(":drive:documentsprovider:domain"))
     api(project(":drive:drivelink:domain"))
+    api(project(":drive:drivelink-device:domain"))
     api(project(":drive:drivelink-download:domain"))
     api(project(":drive:drivelink-offline:domain"))
     api(project(":drive:event-manager:base:domain"))

@@ -34,7 +34,7 @@ import me.proton.core.drive.base.domain.log.LogTag.THUMBNAIL
 import me.proton.core.drive.link.domain.extension.nodeUid
 import me.proton.core.drive.linkoffline.domain.usecase.IsLinkOrAnyAncestorMarkedAsOffline
 import me.proton.core.drive.thumbnail.domain.usecase.GetThumbnailDecryptedFile
-import me.proton.core.drive.thumbnail.domain.usecase.GetThumbnailSdk
+import me.proton.core.drive.thumbnail.domain.usecase.GetThumbnail
 import me.proton.core.drive.thumbnail.presentation.entity.ThumbnailVO
 import me.proton.core.drive.thumbnail.presentation.extension.cacheKey
 import me.proton.core.drive.thumbnail.presentation.extension.revisionContext
@@ -54,7 +54,7 @@ object ThumbnailKeyer : Keyer<ThumbnailVO> {
 class ThumbnailFetcher(
     private val context: Context,
     private val getThumbnailDecryptedFile: GetThumbnailDecryptedFile,
-    private val getThumbnailSdk: GetThumbnailSdk,
+    private val getThumbnail: GetThumbnail,
     private val isLinkOrAnyAncestorMarkedAsOffline: IsLinkOrAnyAncestorMarkedAsOffline,
     private val data: ThumbnailVO,
     private val options: Options
@@ -99,7 +99,7 @@ class ThumbnailFetcher(
         data: ThumbnailVO,
         options: Options,
         cacheFile: File,
-    ): SourceResult = getThumbnailSdk(
+    ): SourceResult = getThumbnail(
         revisionContext = data.revisionContext,
         thumbnailType = data.type,
     ).map { inputStream ->
@@ -153,7 +153,7 @@ class ThumbnailFetcher(
     class Factory constructor(
         private val context: Context,
         private val getThumbnailDecryptedFile: GetThumbnailDecryptedFile,
-        private val getThumbnailSdk: GetThumbnailSdk,
+        private val getThumbnail: GetThumbnail,
         private val isLinkOrAnyAncestorMarkedAsOffline: IsLinkOrAnyAncestorMarkedAsOffline,
     ) : Fetcher.Factory<ThumbnailVO> {
         override fun create(
@@ -164,7 +164,7 @@ class ThumbnailFetcher(
             return ThumbnailFetcher(
                 context = context,
                 getThumbnailDecryptedFile = getThumbnailDecryptedFile,
-                getThumbnailSdk = getThumbnailSdk,
+                getThumbnail = getThumbnail,
                 isLinkOrAnyAncestorMarkedAsOffline = isLinkOrAnyAncestorMarkedAsOffline,
                 data = data,
                 options = options,

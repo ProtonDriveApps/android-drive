@@ -18,7 +18,7 @@
 package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.EncryptAndSignNestedPrivateKey
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.entity.NodeKey
@@ -36,7 +36,7 @@ class MoveNodeKey @Inject constructor(
         oldParentKey: Key.Node,
         newParentKey: Key.Node,
         signatureAddress: String,
-    ): Result<Key.Node> = coRunCatching {
+    ): Result<Key.Node> = coRunCatchingException {
         NodeKey(
             key = encryptAndSignNestedPrivateKey(
                 encryptKey = newParentKey.keyHolder,

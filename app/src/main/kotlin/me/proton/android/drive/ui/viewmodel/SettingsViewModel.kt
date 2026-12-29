@@ -34,12 +34,14 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.proton.android.drive.BuildConfig
+import me.proton.android.drive.extension.appVersionName
 import me.proton.android.drive.extension.getDefaultMessage
 import me.proton.android.drive.extension.log
 import me.proton.android.drive.lock.domain.manager.AppLockManager
@@ -56,7 +58,7 @@ import me.proton.core.drive.base.domain.usecase.ClearCacheFolder
 import me.proton.core.drive.base.domain.usecase.GetCacheFolderSize
 import me.proton.core.drive.base.domain.usecase.SignOutAndResetEnvironment
 import me.proton.core.drive.base.domain.util.CacheFolderLock
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag.State.NOT_FOUND
@@ -64,6 +66,7 @@ import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.d
 import me.proton.core.drive.feature.flag.domain.extension.off
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlagFlow
 import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
+import me.proton.core.drive.pending.upload.domain.usecase.GetPendingUploadsCount
 import me.proton.core.drive.settings.presentation.component.DebugSettingsStateAndEvent
 import me.proton.core.drive.settings.presentation.event.DebugSettingsViewEvent
 import me.proton.core.drive.settings.presentation.event.SettingsViewEvent
@@ -115,6 +118,7 @@ class SettingsViewModel @Inject constructor(
     isPhotosEnabled: IsPhotosEnabled,
     getLoadRemoteImagesAutomaticallyFlow: GetLoadRemoteImagesAutomaticallyFlow,
     private val setLoadRemoteImagesAutomatically: SetLoadRemoteImagesAutomatically,
+    getPendingUploadsCount: GetPendingUploadsCount
 ) : ViewModel(), UserViewModel by UserViewModel(savedStateHandle) {
 
     private val _errorMessage = MutableSharedFlow<String>()
@@ -134,6 +138,12 @@ class SettingsViewModel @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { isMarkdownPreviewEnabled ->
             if (isMarkdownPreviewEnabled) getLoadRemoteImagesAutomaticallyFlow(userId) else flowOf(null)
+        }
+
+    private val pendingUploadsCount: Flow<Int> = getPendingUploadsCount(userId)
+        .catch { error ->
+            error.log(VIEW_MODEL, "Cannot get pending uploads count")
+            emit(0)
         }
 
     private val debugSettingsViewEvent = object : DebugSettingsViewEvent {
@@ -167,7 +177,7 @@ class SettingsViewModel @Inject constructor(
         override val onReset = { debugSettings.reset(viewModelScope) }
         override val onApplyEnvironmentChange = { host: String, baseUrl: String ->
             viewModelScope.launch {
-                coRunCatching {
+                coRunCatchingException {
                     signOutAndResetEnvironment(userId)
                     debugSettings.host = host
                     debugSettings.baseUrl = baseUrl
@@ -189,9 +199,6 @@ class SettingsViewModel @Inject constructor(
         override val onUpdateFeatureFlagFreshDuration = { featureFlagFreshDuration: String ->
             debugSettings.featureFlagFreshDuration = (featureFlagFreshDuration.toLong()).minutes
         }
-        override val onToggleUseVerifier = { useVerifier: Boolean ->
-            debugSettings.useVerifier = useVerifier
-        }
         override val onToggleSendPhotoTagsInCommit = { sendPhotoTagsInCommit: Boolean ->
             debugSettings.sendPhotoTagsInCommit = sendPhotoTagsInCommit
         }
@@ -200,6 +207,15 @@ class SettingsViewModel @Inject constructor(
             if (millis != null && millis > 0) {
                 debugSettings.thumbnailBatchTimeout = millis.milliseconds
             }
+        }
+        override val onToggleUpgradeHintSimulateSuggested = { simulate: Boolean ->
+            debugSettings.upgradeHintSimulateSuggested = simulate
+        }
+        override val onToggleUpgradeHintSimulateRequired = { simulate: Boolean ->
+            debugSettings.upgradeHintSimulateRequired = simulate
+        }
+        override val onToggleUpgradeHintSimulateFeature = { simulate: Boolean ->
+            debugSettings.upgradeHintSimulateFeature = simulate
         }
     }
 
@@ -210,9 +226,11 @@ class SettingsViewModel @Inject constructor(
         debugSettings.logToFileEnabledFlow,
         debugSettings.allowBackupDeletedFilesEnabledFlow,
         debugSettings.featureFlagFreshDurationFlow,
-        debugSettings.useVerifierFlow,
         debugSettings.sendPhotoTagsInCommitFlow,
-        debugSettings.thumbnailBatchTimeoutFlow
+        debugSettings.thumbnailBatchTimeoutFlow,
+        debugSettings.upgradeHintSimulateSuggestedFlow,
+        debugSettings.upgradeHintSimulateRequiredFlow,
+        debugSettings.upgradeHintSimulateFeatureFlow
     ) {
             baseUrl,
             host,
@@ -221,9 +239,11 @@ class SettingsViewModel @Inject constructor(
             logToFileEnabled,
             allowBackupDeletedFilesEnabled,
             featureFlagFreshDuration,
-            useVerifier,
             sendPhotoTagsInCommit,
-            thumbnailBatchTimeout
+            thumbnailBatchTimeout,
+            upgradeHintSimulateSuggested,
+            upgradeHintSimulateRequired,
+            upgradeHintSimulateFeature
         ->
         getDebugSettings(
             host = host,
@@ -233,9 +253,11 @@ class SettingsViewModel @Inject constructor(
             logToFileEnabled = logToFileEnabled,
             allowBackupDeletedFilesEnabled = allowBackupDeletedFilesEnabled,
             featureFlagFreshDuration = featureFlagFreshDuration.toString(),
-            useVerifier = useVerifier,
             sendPhotoTagsInCommit = sendPhotoTagsInCommit,
-            thumbnailBatchTimeout = thumbnailBatchTimeout.toString()
+            thumbnailBatchTimeout = thumbnailBatchTimeout.toString(),
+            upgradeHintSimulateSuggested = upgradeHintSimulateSuggested,
+            upgradeHintSimulateRequired = upgradeHintSimulateRequired,
+            upgradeHintSimulateFeature = upgradeHintSimulateFeature
         )
     }
 
@@ -249,6 +271,7 @@ class SettingsViewModel @Inject constructor(
         userLogKillSwitch,
         cacheFolderSize.onStart { updateCacheFolderSize() },
         loadRemoteImagesAutomatically,
+        pendingUploadsCount
     ) {
             debugSettings,
             themeStyle,
@@ -259,12 +282,13 @@ class SettingsViewModel @Inject constructor(
             userLogKillSwitch,
             cacheFolderSize,
             loadRemoteImagesAutomatically,
+            pendingUploadsCount
         ->
         SettingsViewState(
             navigationIcon = CorePresentation.drawable.ic_arrow_back,
             navigationContentDescription = context.getString(I18N.string.common_back_action),
             appNameResId = I18N.string.app_name,
-            appVersion = BuildConfig.VERSION_NAME,
+            appVersion = context.appVersionName,
             legalLinks = listOf(
                 LegalLink.External(
                     text = I18N.string.settings_about_links_privacy_policy_title,
@@ -285,6 +309,7 @@ class SettingsViewModel @Inject constructor(
             photosBackupSubtitleResId = getPhotosBackupSubtitleResId(isBackupEnabled),
             defaultHomeTabResId = dynamicHomeTab.titleResId,
             isLogSettingVisible = userLogKillSwitch.off,
+            pendingUploadsCount = pendingUploadsCount,
             localCacheSize = cacheFolderSize,
             loadRemoteImagesAutomatically = loadRemoteImagesAutomatically,
         )
@@ -297,7 +322,8 @@ class SettingsViewModel @Inject constructor(
         navigateToAutoLockDurations: () -> Unit,
         navigateToPhotosBackup: () -> Unit,
         navigateToDefaultHomeTab: () -> Unit,
-        navigateToLog: () -> Unit
+        navigateToLog: () -> Unit,
+        navigateToPendingUploads: () -> Unit
     ) = SettingsViewEvent(
         navigateBack = navigateBack,
         onLinkClicked = { link ->
@@ -323,6 +349,9 @@ class SettingsViewModel @Inject constructor(
         },
         onAutoLockDurations = {
             navigateToAutoLockDurations()
+        },
+        onPendingUploads = {
+            navigateToPendingUploads()
         },
         onClearLocalCache = {
             cacheFolderSizeJob?.cancel()
@@ -422,11 +451,13 @@ class SettingsViewModel @Inject constructor(
         logToFileEnabled: Boolean,
         allowBackupDeletedFilesEnabled: Boolean,
         featureFlagFreshDuration: String,
-        useVerifier: Boolean,
         sendPhotoTagsInCommit: Boolean,
-        thumbnailBatchTimeout: String
+        thumbnailBatchTimeout: String,
+        upgradeHintSimulateSuggested: Boolean,
+        upgradeHintSimulateRequired: Boolean,
+        upgradeHintSimulateFeature: Boolean
     ): DebugSettingsStateAndEvent? =
-        (BuildConfig.DEBUG || BuildConfig.FLAVOR == BuildConfig.FLAVOR_ALPHA)
+        BuildConfig.DEBUG_TOOLS
             .takeIf { isDebug -> isDebug }
             ?.let {
                 DebugSettingsStateAndEvent(
@@ -438,9 +469,11 @@ class SettingsViewModel @Inject constructor(
                         logToFileEnabled = logToFileEnabled,
                         allowBackupDeletedFiles = allowBackupDeletedFilesEnabled,
                         featureFlagFreshDuration = featureFlagFreshDuration,
-                        useVerifier = useVerifier,
                         sendPhotoTagsInCommit = sendPhotoTagsInCommit,
-                        thumbnailBatchTimeout = thumbnailBatchTimeout
+                        thumbnailBatchTimeout = thumbnailBatchTimeout,
+                        upgradeHintSimulateSuggested = upgradeHintSimulateSuggested,
+                        upgradeHintSimulateRequired = upgradeHintSimulateRequired,
+                        upgradeHintSimulateFeature = upgradeHintSimulateFeature
                     ),
                     viewEvent = debugSettingsViewEvent
                 )

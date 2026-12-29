@@ -19,7 +19,7 @@
 package me.proton.core.drive.linkdownload.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkdownload.domain.repository.LinkDownloadRepository
 import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
@@ -29,7 +29,7 @@ class SetSignatureVerificationFailed @Inject constructor(
 ) {
 
 
-    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid): Result<Unit> = coRunCatchingException {
         linkDownloadRepository.setSignatureVerificationFailed(userId, nodeUid)
     }
 }

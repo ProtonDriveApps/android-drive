@@ -20,7 +20,7 @@ package me.proton.core.drive.drivelink.upload.domain.usecase
 import kotlinx.coroutines.flow.first
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.repository.LinkUploadRepository
 import me.proton.core.drive.upload.domain.manager.UploadWorkManager
 import javax.inject.Inject
@@ -30,7 +30,7 @@ class ValidateUploadLimit @Inject constructor(
     private val configurationProvider: ConfigurationProvider,
     private val uploadWorkManager: UploadWorkManager,
 ) {
-    suspend operator fun invoke(userId: UserId, newUploads: Int): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(userId: UserId, newUploads: Int): Result<Unit> = coRunCatchingException {
         if (configurationProvider.validateUploadLimit) {
             val uploading = linkUploadRepository.getUploadFileLinksCount(userId).first().total
             if (uploading + newUploads > configurationProvider.uploadLimitThreshold) {

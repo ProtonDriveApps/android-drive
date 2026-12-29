@@ -18,7 +18,7 @@
 package me.proton.core.drive.upload.domain.usecase
 
 import me.proton.core.drive.base.domain.log.ItemLifecycle
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderContext
 import me.proton.core.drive.link.domain.entity.NodeContext
 import me.proton.core.drive.linkupload.domain.entity.NetworkTypeProviderType
@@ -44,38 +44,13 @@ class CreateUploadFile @Inject constructor(
     suspend operator fun invoke(
         parentFolderContext: FolderContext,
         shareId: ShareId,
-        name: String,
-        mimeType: String,
-        networkTypeProviderType: NetworkTypeProviderType,
-        shouldAnnounceEvent: Boolean,
-        priority: Long,
-        shouldBroadcastErrorMessage: Boolean,
-    ): Result<UploadFileLink> = coRunCatching {
-        parentFolderContext.requireKnownVolumeType()
-        linkUploadRepository.insertUploadFileLink(
-            UploadFileLink(
-                parentFolderContext = parentFolderContext,
-                shareId = shareId,
-                name = name,
-                mimeType = mimeType,
-                networkTypeProviderType = networkTypeProviderType,
-                shouldAnnounceEvent = shouldAnnounceEvent,
-                priority = priority,
-                shouldBroadcastErrorMessage = shouldBroadcastErrorMessage,
-            )
-        ).also { uploadFileLink -> uploadFileLink.logAccepted() }
-    }
-
-    suspend operator fun invoke(
-        parentFolderContext: FolderContext,
-        shareId: ShareId,
         uploadFileDescriptions: List<UploadFileDescription>,
         shouldDeleteSourceUri: Boolean,
         networkTypeProviderType: NetworkTypeProviderType,
         shouldAnnounceEvent: Boolean,
         priority: Long,
         shouldBroadcastErrorMessage: Boolean,
-    ): Result<List<UploadFileLink>> = coRunCatching {
+    ): Result<List<UploadFileLink>> = coRunCatchingException {
         parentFolderContext.requireKnownVolumeType()
         linkUploadRepository.insertUploadFileLinks(
             uploadFileDescriptions.filter { description ->

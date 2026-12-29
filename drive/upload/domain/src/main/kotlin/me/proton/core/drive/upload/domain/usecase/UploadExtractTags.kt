@@ -19,7 +19,7 @@
 package me.proton.core.drive.upload.domain.usecase
 
 import kotlinx.coroutines.Dispatchers
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.entity.UploadState
 import me.proton.core.drive.linkupload.domain.usecase.UpdatePhotoTags
@@ -36,7 +36,7 @@ class UploadExtractTags @Inject constructor(
     suspend operator fun invoke(
         uploadFileLink: UploadFileLink,
         coroutineContext: CoroutineContext = Dispatchers.IO,
-    ): Result<UploadFileLink> = coRunCatching(coroutineContext) {
+    ): Result<UploadFileLink> = coRunCatchingException(coroutineContext) {
         with(uploadFileLink) {
             updateUploadState(id, UploadState.EXTRACTING_TAGS).getOrThrow()
             try {

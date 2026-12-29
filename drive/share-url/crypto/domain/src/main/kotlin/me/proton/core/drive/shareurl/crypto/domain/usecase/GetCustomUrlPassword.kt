@@ -18,7 +18,7 @@
 package me.proton.core.drive.shareurl.crypto.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.share.CreateShareUrlInfo.Companion.RANDOM_URL_PASSWORD_SIZE
 import me.proton.core.drive.crypto.domain.usecase.share.DecryptUrlPassword
 import me.proton.core.drive.shareurl.base.domain.entity.ShareUrl
@@ -30,7 +30,7 @@ class GetCustomUrlPassword @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         shareUrl: ShareUrl,
-    ): Result<String?> = coRunCatching {
+    ): Result<String?> = coRunCatchingException {
         when {
             shareUrl.flags.isCustom -> {
                 decryptUrlPassword(

@@ -19,7 +19,7 @@
 package me.proton.core.drive.log.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidUserLogDisabled
 import me.proton.core.drive.feature.flag.domain.extension.off
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
@@ -31,7 +31,7 @@ class InsertLogs @Inject constructor(
     private val repository: LogRepository,
     private val getFeatureFlag: GetFeatureFlag,
 ) {
-    suspend operator fun invoke(logs: List<Log>) = coRunCatching {
+    suspend operator fun invoke(logs: List<Log>) = coRunCatchingException {
         logs.firstOrNull()?.let { log ->
             onUserLogKillSwitchOff(log.userId) {
                 repository.insert(logs)

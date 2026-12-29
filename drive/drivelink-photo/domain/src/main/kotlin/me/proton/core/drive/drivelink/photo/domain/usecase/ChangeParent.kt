@@ -19,7 +19,7 @@
 package me.proton.core.drive.drivelink.photo.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.link.CreateMoveMultipleInfo
 import me.proton.core.drive.documentsprovider.domain.usecase.GetFileIdContentDigestMap
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
@@ -38,35 +38,31 @@ class ChangeParent @Inject constructor(
     private val updateEventAction: UpdateEventAction,
     private val getFileIdContentDigestMap: GetFileIdContentDigestMap,
 ) {
-    suspend operator fun invoke(
-        parentId: ParentId,
-        fileIds: Set<FileId>,
-    ): Result<LinksResult> = coRunCatching {
-        invoke(
-            parentId = parentId,
-            moveMultipleInfo = createMoveMultipleInfo(
-                newParentId = parentId,
-                linksContentDigests = getFileIdContentDigestMap(fileIds),
+    suspend operator fun invoke(parentId: ParentId, fileIds: Set<FileId>): Result<LinksResult> =
+        coRunCatchingException {
+            invoke(
+                parentId = parentId,
+                moveMultipleInfo = createMoveMultipleInfo(
+                    newParentId = parentId,
+                    linksContentDigests = getFileIdContentDigestMap(fileIds),
+                ).getOrThrow()
             ).getOrThrow()
-        ).getOrThrow()
-    }
+        }
 
-    suspend operator fun invoke(
-        parentId: ParentId,
-        moveMultipleInfo: MoveMultipleInfo,
-    ): Result<LinksResult> = coRunCatching {
-        val parentShare = getShare(parentId.shareId).toResult().getOrThrow()
-        val userId = parentShare.id.userId
-        val volumeId = parentShare.volumeId
-        updateEventAction(
-            userId = userId,
-            volumeId = volumeId,
-        ) {
-            linkRepository.transferMultipleLinks(
+    suspend operator fun invoke(parentId: ParentId, moveMultipleInfo: MoveMultipleInfo): Result<LinksResult> =
+        coRunCatchingException {
+            val parentShare = getShare(parentId.shareId).toResult().getOrThrow()
+            val userId = parentShare.id.userId
+            val volumeId = parentShare.volumeId
+            updateEventAction(
                 userId = userId,
                 volumeId = volumeId,
-                moveMultipleInfo = moveMultipleInfo,
-            )
+            ) {
+                linkRepository.transferMultipleLinks(
+                    userId = userId,
+                    volumeId = volumeId,
+                    moveMultipleInfo = moveMultipleInfo,
+                )
+            }
         }
-    }
 }

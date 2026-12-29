@@ -28,7 +28,7 @@ import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.extension.mapCatching
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLinks
 import me.proton.core.drive.link.domain.entity.LinkId
@@ -70,30 +70,31 @@ class GetDriveLinks @Inject constructor(
         )
     }.mapCatching { driveLinks -> driveLinks }
 
-    private suspend fun fetchMissingDriveLinks(linkIds: Set<LinkId>, refresh: Boolean = false) = coRunCatching {
-        getDriveLinks(linkIds.toList())
-            .map { driveLinks ->
-                driveLinks.map { driveLink -> driveLink.id.shareId to driveLink.id.id }
-            }
-            .first()
-            .let { driveLinkIds ->
-                if (refresh) {
-                    linkIds
-                } else {
-                    linkIds
-                        .filterNot { linkId ->
-                            driveLinkIds.contains(linkId.shareId to linkId.id)
-                        }
-                        .toSet()
+    private suspend fun fetchMissingDriveLinks(linkIds: Set<LinkId>, refresh: Boolean = false) =
+        coRunCatchingException {
+            getDriveLinks(linkIds.toList())
+                .map { driveLinks ->
+                    driveLinks.map { driveLink -> driveLink.id.shareId to driveLink.id.id }
                 }
-            }
-            .takeIfNotEmpty()
-            ?.let { missingDriveLinkIds ->
-                fetch(missingDriveLinkIds).getOrThrow()
-            }
-    }
+                .first()
+                .let { driveLinkIds ->
+                    if (refresh) {
+                        linkIds
+                    } else {
+                        linkIds
+                            .filterNot { linkId ->
+                                driveLinkIds.contains(linkId.shareId to linkId.id)
+                            }
+                            .toSet()
+                    }
+                }
+                .takeIfNotEmpty()
+                ?.let { missingDriveLinkIds ->
+                    fetch(missingDriveLinkIds).getOrThrow()
+                }
+        }
 
-    private suspend fun fetch(linkIds: Set<LinkId>) = coRunCatching {
+    private suspend fun fetch(linkIds: Set<LinkId>) = coRunCatchingException {
         linkIds.groupBy({ linkId -> linkId.shareId }) { linkId -> linkId.id }
             .forEach { (shareId, linkIds) ->
                 fetchLinks(shareId, linkIds.toSet(), true).getOrThrow()

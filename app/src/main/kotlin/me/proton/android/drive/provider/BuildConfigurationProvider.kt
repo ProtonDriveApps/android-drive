@@ -22,11 +22,11 @@ import me.proton.android.drive.BuildConfig
 import me.proton.core.configuration.EnvironmentConfiguration
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 
-class BuildConfigurationProvider(envConfig: EnvironmentConfiguration) : ConfigurationProvider {
+class BuildConfigurationProvider(envConfig: EnvironmentConfiguration, gitHash: String) : ConfigurationProvider {
     override val host: String = envConfig.host
     override val baseUrl: String = envConfig.baseUrl
     override val appVersionHeader: String = when (BuildConfig.FLAVOR) {
-        BuildConfig.FLAVOR_DEVELOPMENT -> "${BuildConfig.APP_VERSION_HEADER}-dev+${BuildConfig.GIT_HASH}"
+        BuildConfig.FLAVOR_DEVELOPMENT -> "${BuildConfig.APP_VERSION_HEADER}-dev+$gitHash"
         BuildConfig.FLAVOR_ALPHA -> "${BuildConfig.APP_VERSION_HEADER}-alpha.%02d".format(BuildConfig.VERSION_CODE)
         BuildConfig.FLAVOR_BETA -> "${BuildConfig.APP_VERSION_HEADER}-beta"
         else -> BuildConfig.APP_VERSION_HEADER

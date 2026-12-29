@@ -33,13 +33,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -49,6 +54,7 @@ import androidx.navigation.compose.dialog
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
@@ -56,6 +62,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.withContext
 import me.proton.android.drive.extension.backStackRoutes
 import me.proton.android.drive.extension.ensureNavGraphSet
 import me.proton.android.drive.extension.folderCreatedHandler
@@ -76,6 +83,7 @@ import me.proton.android.drive.ui.dialog.AutoLockDurations
 import me.proton.android.drive.ui.dialog.ComputerOptions
 import me.proton.android.drive.ui.dialog.ConfirmChangeAccessToViewerDialog
 import me.proton.android.drive.ui.dialog.ConfirmDeleteAlbumDialog
+import me.proton.android.drive.ui.dialog.ConfirmDeleteSelectionDialog
 import me.proton.android.drive.ui.dialog.ConfirmDeletionDialog
 import me.proton.android.drive.ui.dialog.ConfirmEmptyTrashDialog
 import me.proton.android.drive.ui.dialog.ConfirmLeaveAlbumDialog
@@ -101,6 +109,7 @@ import me.proton.android.drive.ui.dialog.ShareMultiplePhotosOptions
 import me.proton.android.drive.ui.dialog.SortingList
 import me.proton.android.drive.ui.dialog.SystemAccessDialog
 import me.proton.android.drive.ui.dialog.WhatsNew
+import me.proton.android.drive.ui.effect.SignOutConfirmationEffect
 import me.proton.android.drive.ui.navigation.animation.defaultEnterSlideTransition
 import me.proton.android.drive.ui.navigation.animation.defaultPopExitSlideTransition
 import me.proton.android.drive.ui.navigation.internal.DriveNavHost
@@ -122,11 +131,15 @@ import me.proton.android.drive.ui.screen.LauncherScreen
 import me.proton.android.drive.ui.screen.LogScreen
 import me.proton.android.drive.ui.screen.MoveToFolder
 import me.proton.android.drive.ui.screen.OfflineScreen
+import me.proton.android.drive.ui.screen.PendingUploadDestinationScreen
+import me.proton.android.drive.ui.screen.PendingUploadsScreen
 import me.proton.android.drive.ui.screen.PhotosBackupScreen
 import me.proton.android.drive.ui.screen.PhotosUpsellScreen
 import me.proton.android.drive.ui.screen.PickerAlbumScreen
 import me.proton.android.drive.ui.screen.PickerPhotosScreen
 import me.proton.android.drive.ui.screen.PreviewScreen
+import me.proton.android.drive.ui.screen.RecordAudioScreen
+import me.proton.android.drive.ui.screen.SaveAudioRecordingScreen
 import me.proton.android.drive.ui.screen.ScanDocumentNameScreen
 import me.proton.android.drive.ui.screen.ScanDocumentScreen
 import me.proton.android.drive.ui.screen.SettingsScreen
@@ -137,7 +150,9 @@ import me.proton.android.drive.ui.screen.TrashScreen
 import me.proton.android.drive.ui.screen.UploadToScreen
 import me.proton.android.drive.ui.screen.UpsellUfcScreen
 import me.proton.android.drive.ui.screen.UserInvitationScreen
+import me.proton.android.drive.ui.viewmodel.ConfirmDeleteSelectionDialogViewModel
 import me.proton.android.drive.ui.viewmodel.ConfirmStopSyncFolderDialogViewModel
+import me.proton.android.drive.ui.viewmodel.PendingUploadsViewModel
 import me.proton.android.drive.ui.viewmodel.PreviewViewModel
 import me.proton.android.drive.ui.viewmodel.SignOutConfirmationViewModel
 import me.proton.core.account.domain.entity.Account
@@ -145,7 +160,7 @@ import me.proton.core.crypto.common.keystore.KeyStoreCrypto
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.announce.event.domain.usecase.AnnounceEvent
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.component.ModalBottomSheetViewState
 import me.proton.core.drive.device.domain.entity.DeviceId
 import me.proton.core.drive.drivelink.device.presentation.component.RenameDevice
@@ -168,6 +183,7 @@ import me.proton.core.drive.sorting.domain.entity.Sorting
 import me.proton.core.drive.user.presentation.user.SignOutConfirmationDialog
 import me.proton.core.util.kotlin.CoreLogger
 import me.proton.drive.android.settings.domain.entity.WhatsNewKey
+import java.io.File
 
 @Composable
 @ExperimentalAnimationApi
@@ -343,12 +359,15 @@ fun AppNavGraph(
         addMultipleFileOrFolderOptions(navController)
         addParentFolderOptions(navController)
         addConfirmDeletionDialog(navController)
+        addConfirmDeleteSelectionDialog(navController)
         addConfirmStopLinkSharingDialog(navController)
         addConfirmStopAllSharingDialog(navController)
         addConfirmEmptyTrashDialog(navController)
         addConfirmRemoveAllOfflineDialog(navController)
         addTrash(navController)
         addOffline(navController)
+        addPendingUploads(navController, deepLinkBaseUrl)
+        addPendingUploadDestination(navController)
         addPagerPreview(navController)
         addSettings(navController)
         addAccountSettings(
@@ -403,6 +422,8 @@ fun AppNavGraph(
         addAddToAlbumsOptions(navController)
         addScanDocument(navController)
         addScanDocumentName(navController)
+        addRecordAudio(navController)
+        addSaveAudioRecording(navController)
         addBlackFriday2026PromoScreen(navController)
         addUpsellScreen(navController, navigateToSubscription)
         addSubscriptionScreen(navController)
@@ -482,7 +503,10 @@ fun NavGraphBuilder.addSigningOut(navController: NavHostController) = composable
     )
 }
 
-fun NavGraphBuilder.addSignOutConfirmationDialog(navController: NavHostController) = dialog(
+fun NavGraphBuilder.addSignOutConfirmationDialog(
+    navController: NavHostController,
+    signOutConfirmationViewModel: @Composable () -> SignOutConfirmationViewModel = { hiltViewModel() }
+) = dialog(
     route = Screen.Dialogs.SignOut.route,
     arguments = listOf(
         navArgument(Screen.Dialogs.SignOut.USER_ID) {
@@ -491,21 +515,52 @@ fun NavGraphBuilder.addSignOutConfirmationDialog(navController: NavHostControlle
     ),
 ) { navBackStackEntry ->
     val userId = UserId(navBackStackEntry.require(Screen.Dialogs.SignOut.USER_ID))
-    val viewModel = hiltViewModel<SignOutConfirmationViewModel>()
-    SignOutConfirmationDialog(
-        onRemove = {
-            viewModel.confirm()
-            navController.navigate(Screen.SigningOut(userId = userId)) {
-                popUpTo(Screen.Home.route) { inclusive = true }
+    val viewModel = signOutConfirmationViewModel()
+    val pendingUploads by viewModel.pendingUploads.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel, navController, navBackStackEntry) {
+        navBackStackEntry.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            withContext(Dispatchers.Main.immediate) {
+                viewModel.effect.collect { effect ->
+                    when (effect) {
+                        SignOutConfirmationEffect.SignOutConfirmed -> navController.navigateToSigningOutIfStillOn(
+                            signOutConfirmationEntry = navBackStackEntry,
+                            userId = userId,
+                            grantSignOut = viewModel::grantSignOut
+                        )
+                    }
+                }
             }
-        },
-        onDismiss = {
-            navController.popBackStack(
-                route = Screen.Dialogs.SignOut.route,
-                inclusive = true,
-            )
         }
-    )
+    }
+    pendingUploads?.let { shownPendingUploads ->
+        SignOutConfirmationDialog(
+            pendingUploads = shownPendingUploads,
+            onRemove = { viewModel.confirm(shown = shownPendingUploads) },
+            onReview = {
+                navController.navigateToPendingUploadsFromSignOut(userId)
+            },
+            onDismiss = {
+                navController.popBackStack(
+                    route = Screen.Dialogs.SignOut.route,
+                    inclusive = true
+                )
+            }
+        )
+    }
+}
+
+fun NavHostController.navigateToPendingUploadsFromSignOut(userId: UserId) = navigate(Screen.PendingUploads(userId))
+
+private fun NavHostController.navigateToSigningOutIfStillOn(
+    signOutConfirmationEntry: NavBackStackEntry,
+    userId: UserId,
+    grantSignOut: () -> Unit
+) {
+    if (currentBackStackEntry?.id != signOutConfirmationEntry.id) return
+    grantSignOut()
+    navigate(Screen.SigningOut(userId = userId)) {
+        popUpTo(Screen.Home.route) { inclusive = true }
+    }
 }
 
 fun NavGraphBuilder.addSortingList() = modalBottomSheet(
@@ -639,6 +694,10 @@ fun NavGraphBuilder.addMultipleFileOrFolderOptions(
             type = NavType.StringType
             nullable = true
         },
+        navArgument(Screen.MultipleFileOrFolderOptions.TRASHED) {
+            type = NavType.BoolType
+            defaultValue = false
+        },
     ),
 ) { navBackStackEntry, runAction ->
     val userId = UserId(navBackStackEntry.require(Screen.Files.USER_ID))
@@ -656,6 +715,11 @@ fun NavGraphBuilder.addMultipleFileOrFolderOptions(
         },
         navigateToShareMultiplePhotosOptions = { selectionId ->
             navController.navigate(Screen.ShareMultiplePhotosOptions(userId, selectionId)) {
+                popUpTo(Screen.MultipleFileOrFolderOptions.route) { inclusive = true }
+            }
+        },
+        navigateToDeleteFromTrash = { selectionId ->
+            navController.navigate(Screen.Files.Dialogs.ConfirmDeleteSelection(userId, selectionId)) {
                 popUpTo(Screen.MultipleFileOrFolderOptions.route) { inclusive = true }
             }
         },
@@ -713,6 +777,11 @@ fun NavGraphBuilder.addParentFolderOptions(
             navController.navigate(
                 Screen.ScanDocumentName(folderId, scanResultId, basename)
             ) {
+                popUpTo(route = Screen.ParentFolderOptions.route) { inclusive = true }
+            }
+        },
+        navigateToRecordAudio = { folderId: FolderId ->
+            navController.navigate(Screen.RecordAudio(folderId)) {
                 popUpTo(route = Screen.ParentFolderOptions.route) { inclusive = true }
             }
         },
@@ -855,6 +924,28 @@ fun NavGraphBuilder.addConfirmDeletionDialog(navController: NavHostController) =
         onDismiss = {
             navController.popBackStack(
                 route = Screen.Files.Dialogs.ConfirmDeletion.route,
+                inclusive = true,
+            )
+        }
+    )
+}
+
+@ExperimentalCoroutinesApi
+fun NavGraphBuilder.addConfirmDeleteSelectionDialog(
+    navController: NavHostController,
+    confirmDeleteSelectionViewModel: @Composable () -> ConfirmDeleteSelectionDialogViewModel = { hiltViewModel() },
+) = dialog(
+    route = Screen.Files.Dialogs.ConfirmDeleteSelection.route,
+    arguments = listOf(
+        navArgument(Screen.Files.USER_ID) { type = NavType.StringType },
+        navArgument(Screen.Files.Dialogs.ConfirmDeleteSelection.SELECTION_ID) { type = NavType.StringType },
+    ),
+) {
+    ConfirmDeleteSelectionDialog(
+        viewModel = confirmDeleteSelectionViewModel(),
+        onDismiss = {
+            navController.popBackStack(
+                route = Screen.Files.Dialogs.ConfirmDeleteSelection.route,
                 inclusive = true,
             )
         }
@@ -1438,8 +1529,11 @@ fun NavGraphBuilder.addTrash(navController: NavHostController) = composable(
         navigateToEmptyTrash = { volumeId ->
             navController.navigate(Screen.Files.Dialogs.ConfirmEmptyTrash(userId, volumeId))
         },
-        navigateToFileOrFolderOptions = { linkId ->
-            navController.navigate(Screen.FileOrFolderOptions(userId, linkId))
+        navigateToFileOrFolderOptions = { linkId, selectionId ->
+            navController.navigate(Screen.FileOrFolderOptions(userId, linkId, selectionId = selectionId))
+        },
+        navigateToMultipleFileOrFolderOptions = { selectionId ->
+            navController.navigate(Screen.MultipleFileOrFolderOptions(userId, selectionId, trashed = true))
         },
         navigateToSortingDialog = { sorting ->
             navController.navigate(Screen.Sorting(userId, null, sorting.by, sorting.direction))
@@ -1508,6 +1602,70 @@ fun NavGraphBuilder.addOffline(navController: NavHostController) = composable(
                 Screen.OfflineFiles.Dialogs.ConfirmRemoveAllOffline(userId)
             )
         },
+    )
+}
+
+fun NavGraphBuilder.addPendingUploads(navController: NavHostController, deepLinkBaseUrl: String) = composable(
+    route = Screen.PendingUploads.route,
+    arguments = listOf(
+        navArgument(Screen.PendingUploads.USER_ID) { type = NavType.StringType }
+    ),
+    deepLinks = listOf(
+        navDeepLink { uriPattern = Screen.PendingUploads.deepLink(deepLinkBaseUrl) }
+    )
+) { navBackStackEntry ->
+    val userId = UserId(navBackStackEntry.require(Screen.PendingUploads.USER_ID))
+    PendingUploadsScreen(
+        navigateBack = {
+            navController.popBackStack(
+                route = Screen.PendingUploads.route,
+                inclusive = true
+            )
+        },
+        navigateToDestinationPicker = { ids ->
+            navController.navigate(Screen.PendingUploadDestination(userId, ids))
+        },
+        navigateToStorageFull = {
+            navController.navigateToStorageFull(userId)
+        }
+    )
+}
+
+internal fun NavController.navigateToStorageFull(userId: UserId) =
+    navigate(Screen.Dialogs.StorageFull(userId)) { launchSingleTop = true }
+
+fun NavGraphBuilder.addPendingUploadDestination(navController: NavHostController) = composable(
+    route = Screen.PendingUploadDestination.route,
+    arguments = listOf(
+        navArgument(Screen.PendingUploadDestination.USER_ID) { type = NavType.StringType },
+        navArgument(Screen.PendingUploadDestination.IDS) {
+            type = NavType.StringType
+            defaultValue = ""
+        }
+    )
+) { navBackStackEntry ->
+    val userId = UserId(navBackStackEntry.require(Screen.PendingUploadDestination.USER_ID))
+    val pendingUploadsEntry = remember(navBackStackEntry) {
+        runCatching { navController.getBackStackEntry(Screen.PendingUploads.route) }.getOrNull()
+    }
+    val pendingUploadsViewModel = pendingUploadsEntry?.let { entry -> hiltViewModel<PendingUploadsViewModel>(entry) }
+    PendingUploadDestinationScreen(
+        navigateToCreateFolder = { parentId ->
+            navController.navigate(Screen.Files.Dialogs.CreateFolder(userId, parentId))
+        },
+        onDestinationPicked = { folderId, ids ->
+            pendingUploadsViewModel?.onDestinationPicked(folderId, ids)
+            navController.popBackStack(
+                route = Screen.PendingUploadDestination.route,
+                inclusive = true
+            )
+        },
+        navigateBack = {
+            navController.popBackStack(
+                route = Screen.PendingUploadDestination.route,
+                inclusive = true
+            )
+        }
     )
 }
 
@@ -1591,9 +1749,14 @@ fun NavGraphBuilder.addSettings(navController: NavHostController) = composable(
         },
         navigateToLog = {
             navController.navigate(Screen.Log(userId))
+        },
+        navigateToPendingUploads = {
+            navController.navigateToPendingUploadsFromSettings(userId)
         }
     )
 }
+
+fun NavHostController.navigateToPendingUploadsFromSettings(userId: UserId) = navigate(Screen.PendingUploads(userId))
 
 @ExperimentalAnimationApi
 fun NavGraphBuilder.addAccountSettings(
@@ -2366,7 +2529,7 @@ fun NavGraphBuilder.addProtonDocsInsertImageOptions(
     ),
 ) { _, _ ->
     val viewModel = navController.previousBackStackEntry?.let { prevNavBackStackEntry ->
-        coRunCatching { hiltViewModel<PreviewViewModel>(prevNavBackStackEntry) }.getOrNull()
+        coRunCatchingException { hiltViewModel<PreviewViewModel>(prevNavBackStackEntry) }.getOrNull()
     }
     ProtonDocsInsertImageOptions(
         saveResult = { uris ->
@@ -2808,6 +2971,60 @@ fun NavGraphBuilder.addScanDocumentName(navController: NavHostController) = comp
                 route = Screen.ScanDocumentName.route,
                 inclusive = true,
             )
+        }
+    )
+}
+
+@ExperimentalAnimationApi
+fun NavGraphBuilder.addRecordAudio(navController: NavHostController) = composable(
+    route = Screen.RecordAudio.route,
+    enterTransition = { EnterTransition.None },
+    exitTransition = { ExitTransition.None },
+    popEnterTransition = { EnterTransition.None },
+    popExitTransition = { ExitTransition.None },
+    arguments = listOf(
+        navArgument(Screen.RecordAudio.USER_ID) { type = NavType.StringType },
+        navArgument(Screen.RecordAudio.SHARE_ID) { type = NavType.StringType },
+        navArgument(Screen.RecordAudio.FOLDER_ID) { type = NavType.StringType }
+    )
+) {
+    RecordAudioScreen(
+        navigateToSave = { folderId, file, basename ->
+            navController.navigateToSaveAudioRecording(folderId, file, basename)
+        },
+        navigateBack = {
+            navController.popBackStack(route = Screen.RecordAudio.route, inclusive = true)
+        }
+    )
+}
+
+/** Opens the Save screen for a finished recording in place of the Record screen. */
+fun NavHostController.navigateToSaveAudioRecording(
+    folderId: FolderId,
+    file: File,
+    basename: String
+) = navigate(Screen.SaveAudioRecording(folderId, file, basename)) {
+    popUpTo(Screen.RecordAudio.route) { inclusive = true }
+}
+
+@ExperimentalAnimationApi
+fun NavGraphBuilder.addSaveAudioRecording(navController: NavHostController) = composable(
+    route = Screen.SaveAudioRecording.route,
+    enterTransition = { EnterTransition.None },
+    exitTransition = { ExitTransition.None },
+    popEnterTransition = { EnterTransition.None },
+    popExitTransition = { ExitTransition.None },
+    arguments = listOf(
+        navArgument(Screen.SaveAudioRecording.USER_ID) { type = NavType.StringType },
+        navArgument(Screen.SaveAudioRecording.SHARE_ID) { type = NavType.StringType },
+        navArgument(Screen.SaveAudioRecording.FOLDER_ID) { type = NavType.StringType },
+        navArgument(Screen.SaveAudioRecording.FILE) { type = NavType.StringType },
+        navArgument(Screen.SaveAudioRecording.BASENAME) { type = NavType.StringType }
+    )
+) {
+    SaveAudioRecordingScreen(
+        navigateBack = {
+            navController.popBackStack(route = Screen.SaveAudioRecording.route, inclusive = true)
         }
     )
 }

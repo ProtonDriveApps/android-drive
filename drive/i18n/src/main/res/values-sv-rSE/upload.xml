@@ -74,7 +74,6 @@
     <item quantity="one">%1$d objekt</item>
     <item quantity="other">%1$d objekt</item>
   </plurals>
-  <string name="files_upload_verification_failed">Uppladdning misslyckades: Verifiering av data misslyckades</string>
   <!--
         Variable %1$d is a quantity of folders that were created
         Example:

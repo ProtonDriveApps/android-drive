@@ -19,7 +19,7 @@
 package me.proton.core.drive.drivelink.rename.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKMove
 import me.proton.core.drive.feature.flag.domain.extension.on
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
@@ -45,7 +45,7 @@ class RenameLink @Inject constructor(
         parentFolder: Link.Folder,
         link: Link,
         linkName: String,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         if (getFeatureFlag(driveAndroidSDKMove(link.userId)).on) {
             val share = getShare(link.id.shareId).toResult().getOrThrow()
             renameLinkSdk(
@@ -66,7 +66,7 @@ class RenameLink @Inject constructor(
         rootFolder: Link.Folder,
         folderName: String,
         nameValidator: (String) -> String = { validateLinkName(folderName).getOrThrow() },
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         require(rootFolder.parentId == null) { "Use this method only for renaming a root folder" }
 
         // SDK renames through moveNodes which requires a parent, so root folders stay on the legacy route
@@ -80,7 +80,7 @@ class RenameLink @Inject constructor(
     suspend operator fun invoke(
         linkId: LinkId,
         linkName: String,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         if (getFeatureFlag(driveAndroidSDKMove(linkId.userId)).on) {
             val share = getShare(linkId.shareId).toResult().getOrThrow()
             renameLinkSdk(
@@ -106,7 +106,7 @@ class RenameLink @Inject constructor(
         rootFolderId: FolderId,
         folderName: String,
         nameValidator: (String) -> String = { validateLinkName(folderName).getOrThrow() },
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         invoke(
             rootFolder = getLink(rootFolderId).toResult().getOrThrow(),
             folderName = folderName,

@@ -20,7 +20,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.pgp.SessionKey
 import me.proton.core.crypto.common.pgp.Unarmored
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.key.domain.encryptAndSignData
 import me.proton.core.key.domain.encryptAndSignText
@@ -39,7 +39,7 @@ class EncryptText @Inject constructor(
         text: String,
         signKey: KeyHolder? = null,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<String> = coRunCatching(coroutineContext) {
+    ): Result<String> = coRunCatchingException(coroutineContext) {
         encryptKey.useKeysAs(cryptoContext) { key ->
             signKey?.useKeysAs(cryptoContext) { signKey ->
                 signKey.encryptAndSignText(text, key.publicKeyRing)
@@ -52,7 +52,7 @@ class EncryptText @Inject constructor(
         text: String,
         signKey: KeyHolder? = null,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<Unarmored> = coRunCatching(coroutineContext) {
+    ): Result<Unarmored> = coRunCatchingException(coroutineContext) {
         signKey?.useKeysAs(cryptoContext) { key ->
             sessionKey.encryptAndSignData(
                 context = cryptoContext,

@@ -21,28 +21,20 @@ package me.proton.core.drive.drivelink.shared.domain.usecase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import me.proton.core.domain.arch.mapSuccessValueOrNull
-import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.Permissions
 import me.proton.core.drive.base.domain.extension.orOwner
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
-import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveSharingAdminPermissions
-import me.proton.core.drive.feature.flag.domain.extension.on
-import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlagFlow
 import me.proton.core.drive.link.domain.entity.LinkId
-import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.volume.domain.entity.Volume
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CanManageSharing @Inject constructor(
     private val getDriveLink: GetDriveLink,
-    private val getFeatureFlagFlow: GetFeatureFlagFlow,
 ) {
     operator fun invoke(linkId: LinkId): Flow<Boolean> =
         getDriveLink(linkId)
@@ -50,29 +42,16 @@ class CanManageSharing @Inject constructor(
             .filterNotNull()
             .flatMapLatest { driveLink ->
                 invoke(
-                    userId = driveLink.userId,
                     volumeType = driveLink.volumeType,
                     permissions = driveLink.sharePermissions.orOwner,
                 )
             }
             .catch { emit(false) }
 
-    operator fun invoke(
-        userId: UserId,
-        volumeType: Volume.Type,
-        permissions: Permissions,
-    ): Flow<Boolean> = flow {
+    operator fun invoke(volumeType: Volume.Type, permissions: Permissions): Flow<Boolean> = flow {
         when (volumeType) {
             Volume.Type.PHOTO -> emit(permissions.isOwner)
-            else -> emitAll(
-                getFeatureFlagFlow(
-                    featureFlagId = driveSharingAdminPermissions(userId),
-                    emitNotFoundInitially = false,
-                )
-                    .map { featureFlag ->
-                        permissions.isOwner || (permissions.isAdmin && featureFlag.on)
-                    }
-            )
+            else -> emit(permissions.isOwner || permissions.isAdmin)
         }
     }.catch { emit(false) }
 }

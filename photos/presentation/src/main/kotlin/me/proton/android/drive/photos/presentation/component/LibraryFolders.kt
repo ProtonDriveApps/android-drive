@@ -40,7 +40,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -53,13 +52,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import coil.size.Scale
 import me.proton.android.drive.photos.presentation.state.LibraryFolder
 import me.proton.android.drive.photos.presentation.state.LibraryFoldersState
 import me.proton.android.drive.photos.presentation.viewmodel.LibraryFoldersViewModel
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.compose.theme.ProtonDimens
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.captionWeak
@@ -69,6 +68,7 @@ import me.proton.core.drive.base.presentation.component.ProtonRawListItem
 import me.proton.core.drive.base.presentation.component.ProtonSettingsHeader
 import me.proton.core.drive.base.presentation.theme.DriveTheme
 import me.proton.core.drive.link.domain.entity.FolderId
+import me.proton.core.drive.thumbnail.presentation.coil.LocalDriveImageLoader
 
 @Composable
 fun LibraryFolders(
@@ -76,9 +76,7 @@ fun LibraryFolders(
     navigateToConfirmStopSyncFolder: (FolderId, Int) -> Unit,
 ) {
     val viewModel = hiltViewModel<LibraryFoldersViewModel>()
-    val libraryFoldersState by rememberFlowWithLifecycle(flow = viewModel.state).collectAsState(
-        initial = null
-    )
+    val libraryFoldersState by viewModel.state.collectAsStateWithLifecycle(initialValue = null)
     val viewEvent = remember {
         viewModel.viewEvent(
             navigateToConfirmStopSyncFolder = navigateToConfirmStopSyncFolder,
@@ -210,7 +208,8 @@ internal fun LibraryFolderItem(
                         .scale(Scale.FILL)
                         .data(uri)
                         .size(with(LocalDensity.current) { ThumbnailSize.toPx().toInt() })
-                        .build()
+                        .build(),
+                    imageLoader = LocalDriveImageLoader.current
                 ),
                 contentDescription = "",
                 contentScale = ContentScale.Crop,

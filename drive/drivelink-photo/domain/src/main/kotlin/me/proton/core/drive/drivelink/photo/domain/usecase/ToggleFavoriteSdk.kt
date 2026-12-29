@@ -19,7 +19,7 @@ package me.proton.core.drive.drivelink.photo.domain.usecase
 
 import kotlinx.coroutines.flow.toList
 import me.proton.core.drive.base.domain.provider.ProtonPhotosClientProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.link.domain.extension.nodeUid
@@ -35,7 +35,7 @@ class ToggleFavoriteSdk @Inject constructor(
 ) {
     suspend operator fun invoke(
         driveLink: DriveLink.File,
-    ): Result<List<NodeResultPair>> = coRunCatching {
+    ): Result<List<NodeResultPair>> = coRunCatchingException {
         val nodeUid = driveLink.id.nodeUid(driveLink.volumeId)
         val update = if (driveLink.isFavorite) {
             PhotoTagsUpdate(nodeUid = nodeUid, tagsToRemove = listOf(SdkPhotoTag.Favorite))

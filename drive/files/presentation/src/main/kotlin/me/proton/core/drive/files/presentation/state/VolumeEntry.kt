@@ -27,4 +27,5 @@ data class VolumeEntry(
     val id: VolumeId,
     @StringRes val title: Int,
     val isSelected: Boolean,
+    val isEnabled: Boolean = true,
 )

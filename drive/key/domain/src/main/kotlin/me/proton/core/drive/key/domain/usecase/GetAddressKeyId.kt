@@ -19,7 +19,7 @@
 package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.key.domain.extension.keyHolder
 import me.proton.core.key.domain.entity.key.KeyId
 import me.proton.core.key.domain.extension.primary
@@ -33,7 +33,7 @@ class GetAddressKeyId @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         addressId: AddressId,
-    ): Result<KeyId> = coRunCatching {
+    ): Result<KeyId> = coRunCatchingException {
         getAddressKeys(userId, addressId).keyHolder.keys.primary()
             ?.keyId
             ?: error("Primary key not found for given address id")

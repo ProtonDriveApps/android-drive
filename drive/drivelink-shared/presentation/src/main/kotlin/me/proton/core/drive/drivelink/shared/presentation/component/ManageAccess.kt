@@ -36,7 +36,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,9 +44,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.compose.theme.ProtonDimens.DefaultSpacing
 import me.proton.core.compose.theme.ProtonDimens.SmallSpacing
 import me.proton.core.compose.theme.ProtonTheme
@@ -86,8 +85,8 @@ fun ManageAccess(
 ) {
     val viewModel = hiltViewModel<ManageAccessViewModel>()
 
-    val manageAccessViewState by rememberFlowWithLifecycle(viewModel.viewState)
-        .collectAsState(initial = null)
+    val manageAccessViewState by viewModel.viewState
+        .collectAsStateWithLifecycle(initialValue = null)
     LaunchedEffect(viewModel, navigateBack) {
         viewModel.effect.onEach { effect ->
             when (effect) {

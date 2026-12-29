@@ -26,15 +26,19 @@ android {
 driveModule(
     hilt = true,
     serialization = true,
+    socialTest = true,
 ) {
     api(project(":drive:drivelink-crypto:domain"))
     api(project(":drive:drivelink-download:domain"))
     api(project(":drive:drivelink-list:domain"))
     api(project(":drive:drivelink-selection:domain"))
     api(project(":drive:drivelink-upload:domain"))
+    api(project(":drive:pending-upload:domain"))
     api(project(":drive:share:domain"))
 
+    implementation(project(":drive:feature-flag:domain"))
     implementation(project(":drive:files:domain"))
     implementation(libs.core.accountManager.domain)
     implementation(libs.core.account.domain)
+    testImplementation(project(":drive:db-test"))
 }

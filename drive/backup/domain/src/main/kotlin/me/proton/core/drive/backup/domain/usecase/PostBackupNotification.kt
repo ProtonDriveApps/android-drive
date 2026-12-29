@@ -26,7 +26,7 @@ import me.proton.core.drive.backup.domain.entity.BackupStatus
 import me.proton.core.drive.backup.domain.extension.toEventBackupState
 import me.proton.core.drive.backup.domain.extension.toState
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.util.kotlin.CoreLogger
@@ -36,7 +36,7 @@ class PostBackupNotification @Inject constructor(
     private val announceEvent: AnnounceEvent,
     private val getBackupState: GetBackupState,
 ) {
-    suspend operator fun invoke(folderId: FolderId) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId) = coRunCatchingException {
         val state = getBackupState(folderId).first()
         CoreLogger.d(
             tag = LogTag.BACKUP,

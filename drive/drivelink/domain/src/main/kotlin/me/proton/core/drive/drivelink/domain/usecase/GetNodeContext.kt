@@ -18,18 +18,15 @@
 package me.proton.core.drive.drivelink.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.extension.nodeContext
 import me.proton.core.drive.drivelink.domain.extension.nodeUid
-import me.proton.core.drive.link.domain.entity.AlbumContext
-import me.proton.core.drive.link.domain.entity.AlbumId
-import me.proton.core.drive.link.domain.entity.FileContext
-import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.FolderContext
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.entity.NodeContext
+import me.proton.core.drive.link.domain.extension.nodeContext
 import me.proton.core.drive.link.domain.extension.nodeUid
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.share.domain.entity.Share
@@ -46,29 +43,25 @@ class GetNodeContext @Inject constructor(
     operator fun invoke(driveLinks: List<DriveLink>): Map<LinkId, NodeContext> =
         driveLinks.associateOrdered { driveLink -> driveLink.id to invoke(driveLink) }
 
-    suspend operator fun invoke(linkId: LinkId): Result<NodeContext> = coRunCatching {
+    suspend operator fun invoke(linkId: LinkId): Result<NodeContext> = coRunCatchingException {
         linkId.nodeContext(share(linkId.shareId))
     }
 
-    suspend operator fun invoke(folderId: FolderId): Result<FolderContext> = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId): Result<FolderContext> = coRunCatchingException {
         share(folderId.shareId).let { share ->
             FolderContext(folderId.userId, folderId.nodeUid(share.volumeId), share.volumeType)
         }
     }
 
     suspend operator fun invoke(linkIds: List<LinkId>): Result<Map<LinkId, NodeContext>> =
-        coRunCatching {
+        coRunCatchingException {
             val sharesById = linkIds.shares()
             linkIds.associateWithOrdered { linkId ->
                 linkId.nodeContext(sharesById.getValue(linkId.shareId))
             }
         }
 
-    private fun LinkId.nodeContext(share: Share): NodeContext = when (this) {
-        is FileId -> FileContext(userId, nodeUid(share.volumeId), share.volumeType)
-        is FolderId -> FolderContext(userId, nodeUid(share.volumeId), share.volumeType)
-        is AlbumId -> AlbumContext(userId, nodeUid(share.volumeId), share.volumeType)
-    }
+    private fun LinkId.nodeContext(share: Share): NodeContext = nodeContext(share.volumeId, share.volumeType)
 
     private suspend fun share(shareId: ShareId): Share =
         getShare(shareId).toResult().getOrThrow()

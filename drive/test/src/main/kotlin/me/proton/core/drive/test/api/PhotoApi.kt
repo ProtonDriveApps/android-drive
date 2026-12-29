@@ -196,6 +196,10 @@ fun MockWebServer.addPhotosToAlbumFailure(
     }
 }
 
+fun MockWebServer.removePhotosFromAlbum(block: RequestContext.() -> MockResponse) = routing {
+    post("/drive/photos/volumes/{volumeID}/albums/{linkID}/remove-multiple", block)
+}
+
 fun MockWebServer.postLinkFavorite(block: RequestContext.() -> MockResponse) = routing {
     post("/drive/photos/volumes/{volumeID}/links/{linkID}/favorite", block)
 }

@@ -36,18 +36,3 @@ suspend inline fun <T> coRunCatchingException(
     coroutineContext: CoroutineContext,
     crossinline block: suspend () -> T,
 ) = withContext(coroutineContext) { coRunCatchingException { block() } }
-
-@Deprecated(
-    "Catches Exception, not Throwable, so it no longer behaves like runCatching",
-    ReplaceWith("coRunCatchingException(block)"),
-)
-inline fun <T> coRunCatching(block: () -> T): Result<T> = coRunCatchingException(block)
-
-@Deprecated(
-    "Catches Exception, not Throwable, so it no longer behaves like runCatching",
-    ReplaceWith("coRunCatchingException(coroutineContext, block)"),
-)
-suspend inline fun <T> coRunCatching(
-    coroutineContext: CoroutineContext,
-    crossinline block: suspend () -> T,
-) = coRunCatchingException(coroutineContext, block)

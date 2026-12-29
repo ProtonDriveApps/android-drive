@@ -93,18 +93,11 @@ fun DebugSettings(
             viewEvent.onToggleUseExceptionMessage(useExceptionMessage)
         }
         ProtonSettingsToggleItem(
-            name = stringResource(id = I18N.string.debug_settings_use_verifier),
-            hint = stringResource(id = I18N.string.debug_settings_use_verifier_description),
-            value = viewState.useVerifier,
-        ) { useVerifier ->
-            viewEvent.onToggleUseVerifier(useVerifier)
-        }
-        ProtonSettingsToggleItem(
             name = stringResource(id = I18N.string.debug_settings_send_photo_tags_in_commit),
             hint = stringResource(id = I18N.string.debug_settings_send_photo_tags_in_commit_description),
             value = viewState.sendPhotoTagsInCommit,
-        ) { useVerifier ->
-            viewEvent.onToggleSendPhotoTagsInCommit(useVerifier)
+        ) { sendPhotoTagsInCommit ->
+            viewEvent.onToggleSendPhotoTagsInCommit(sendPhotoTagsInCommit)
         }
 
         ProtonSettingsToggleItem(
@@ -121,6 +114,30 @@ fun DebugSettings(
             value = viewState.allowBackupDeletedFiles,
         ) { allowBackupDeletedFileEnabled ->
             viewEvent.onToggleAllowBackupDeletedFile(allowBackupDeletedFileEnabled)
+        }
+
+        ProtonSettingsToggleItem(
+            name = stringResource(id = I18N.string.debug_settings_upgrade_hint_simulate_suggested),
+            hint = stringResource(id = I18N.string.debug_settings_upgrade_hint_simulate_suggested_description),
+            value = viewState.upgradeHintSimulateSuggested
+        ) { simulate ->
+            viewEvent.onToggleUpgradeHintSimulateSuggested(simulate)
+        }
+
+        ProtonSettingsToggleItem(
+            name = stringResource(id = I18N.string.debug_settings_upgrade_hint_simulate_required),
+            hint = stringResource(id = I18N.string.debug_settings_upgrade_hint_simulate_required_description),
+            value = viewState.upgradeHintSimulateRequired
+        ) { simulate ->
+            viewEvent.onToggleUpgradeHintSimulateRequired(simulate)
+        }
+
+        ProtonSettingsToggleItem(
+            name = stringResource(id = I18N.string.debug_settings_upgrade_hint_simulate_feature),
+            hint = stringResource(id = I18N.string.debug_settings_upgrade_hint_simulate_feature_description),
+            value = viewState.upgradeHintSimulateFeature
+        ) { simulate ->
+            viewEvent.onToggleUpgradeHintSimulateFeature(simulate)
         }
 
         val localContext = LocalContext.current

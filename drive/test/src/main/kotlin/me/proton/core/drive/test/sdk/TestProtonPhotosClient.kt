@@ -18,9 +18,11 @@
 
 package me.proton.core.drive.test.sdk
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import me.proton.drive.sdk.Downloader
+import me.proton.drive.sdk.ProtonDriveSdkException
 import me.proton.drive.sdk.ProtonPhotosClient
 import me.proton.drive.sdk.Uploader
 import me.proton.drive.sdk.entity.AlbumItem
@@ -29,6 +31,10 @@ import me.proton.drive.sdk.entity.DriveEvent
 import me.proton.drive.sdk.entity.DriveEventId
 import me.proton.drive.sdk.entity.NodeResultPair
 import me.proton.drive.sdk.entity.NodeUid
+import me.proton.drive.sdk.entity.PhotoDuplicateMatch
+import me.proton.drive.sdk.entity.PhotoDuplicateMatchType
+import me.proton.drive.sdk.entity.PhotoDuplicateQuery
+import me.proton.drive.sdk.entity.PhotoDuplicateResult
 import me.proton.drive.sdk.entity.PhotoNode
 import me.proton.drive.sdk.entity.PhotoTagsUpdate
 import me.proton.drive.sdk.entity.PhotosDownloaderRequest
@@ -94,8 +100,39 @@ open class TestProtonPhotosClient : TestProtonSdkClient(), ProtonPhotosClient {
 
     override fun enumerateSharedWithMeNodeUids(): Flow<NodeUid> = notFaked(OWNER, "enumerateSharedWithMeNodeUids")
 
-    override suspend fun findPhotoDuplicates(name: String, generateSha1: suspend () -> ByteArray): List<NodeUid> =
-        notFaked(OWNER, "findPhotoDuplicates")
+    /** Existing duplicates by photo name, already filtered by match type; a name without entry is not a duplicate. */
+    val photoDuplicates: MutableMap<String, List<PhotoDuplicateMatch>> = mutableMapOf()
+    val photoDuplicateRequests: MutableList<Pair<List<PhotoDuplicateQuery>, Set<PhotoDuplicateMatchType>>> =
+        mutableListOf()
+    val generatedSha1s: MutableList<Pair<String, ByteArray>> = mutableListOf()
+
+    override fun findPhotoDuplicates(
+        queries: List<PhotoDuplicateQuery>,
+        matchTypes: Set<PhotoDuplicateMatchType>,
+        generateSha1: suspend (queryId: String) -> ByteArray,
+    ): Flow<PhotoDuplicateResult> = flow {
+        photoDuplicateRequests += queries to matchTypes
+        queries.forEach { query ->
+            val matches = photoDuplicates[query.name].orEmpty()
+            emit(
+                try {
+                    // Like the SDK: content is compared unless every match is an unfinished upload
+                    if (matches.any { match -> match !is PhotoDuplicateMatch.Timeline || !match.isUnfinishedUpload }) {
+                        generatedSha1s += query.queryId to generateSha1(query.queryId)
+                    }
+                    if (matches.isEmpty()) {
+                        PhotoDuplicateResult.NotDuplicate(query.queryId)
+                    } else {
+                        PhotoDuplicateResult.Duplicate(query.queryId, matches)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    PhotoDuplicateResult.Failure(query.queryId, ProtonDriveSdkException("SHA1 failed", e))
+                }
+            )
+        }
+    }
 
     override fun savePhotosToTimeline(photoUids: List<NodeUid>): Flow<NodeResultPair> =
         notFaked(OWNER, "savePhotosToTimeline")
@@ -107,7 +144,7 @@ open class TestProtonPhotosClient : TestProtonSdkClient(), ProtonPhotosClient {
         albumUid: NodeUid,
         force: Boolean,
         saveToTimeline: Boolean
-    ) = notFaked(OWNER, "deleteAlbum")
+    ): Unit = notFaked(OWNER, "deleteAlbum")
 
     override suspend fun createAlbum(name: String): AlbumNode = notFaked(OWNER, "createAlbum")
 

@@ -33,17 +33,21 @@ import java.util.Objects
 
 suspend fun InputStream.getHexMessageDigest(
     algorithm: String,
-): String? = withContext(Dispatchers.IO) {
+): String? = getMessageDigest(algorithm)?.toHex()
+
+suspend fun InputStream.getMessageDigest(
+    algorithm: String,
+): ByteArray? = withContext(Dispatchers.IO) {
     val messageDigest = try {
         MessageDigest.getInstance(algorithm)
     } catch (e: NoSuchAlgorithmException) {
         CoreLogger.i(UPLOAD, e, "Algorithm not supported")
         return@withContext null
     }
-    DigestInputStream(this@getHexMessageDigest, messageDigest).use { stream ->
+    DigestInputStream(this@getMessageDigest, messageDigest).use { stream ->
         stream.copyTo(NullOutputStream())
     }
-    messageDigest.digest().toHex()
+    messageDigest.digest()
 }
 
 // Copy of OutputStream.nullOutputStream()

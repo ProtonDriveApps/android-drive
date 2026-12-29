@@ -54,7 +54,7 @@ class TagsMigrationPrepareFileForVolumeWorker @AssistedInject constructor(
             Result.success()
         },
         onFailure = { error ->
-            if (error.isRetryable) {
+            if (error.isRetryable || error.suppressed.any { suppressed -> suppressed.isRetryable }) {
                 Result.retry()
             } else {
                 error.log(LogTag.PHOTO, "Failed to prepare file for photos")

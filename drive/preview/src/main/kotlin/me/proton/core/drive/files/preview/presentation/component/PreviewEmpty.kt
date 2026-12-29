@@ -33,7 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import me.proton.core.compose.theme.ProtonDimens
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.default
+import me.proton.core.compose.theme.defaultNorm
 import me.proton.core.drive.base.presentation.component.TopAppBar
 import me.proton.core.drive.i18n.R as I18N
 import me.proton.core.presentation.R as CorePresentation
@@ -59,7 +59,7 @@ fun PreviewEmpty(
         ) {
             Text(
                 text = stringResource(id = I18N.string.preview_empty),
-                style = ProtonTheme.typography.default.copy(textAlign = TextAlign.Center),
+                style = ProtonTheme.typography.defaultNorm.copy(textAlign = TextAlign.Center),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = ProtonDimens.DefaultSpacing)

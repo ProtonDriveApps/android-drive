@@ -26,7 +26,7 @@ import me.proton.core.drive.base.domain.log.LogTag.PHOTO
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.GetOrCreateClientUid
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.photo.domain.entity.TagsMigrationAnchor
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile
 import me.proton.core.drive.photo.domain.entity.TagsMigrationStatus
@@ -42,7 +42,7 @@ class TagsMigrationUpdateTagsForVolume @Inject constructor(
     private val configurationProvider: ConfigurationProvider,
     private val getOrCreateClientUid: GetOrCreateClientUid,
 ) {
-    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatchingException {
         var files: List<TagsMigrationFile>
         val clientUid = getOrCreateClientUid().getOrThrow()
         do {

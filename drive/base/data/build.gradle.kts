@@ -42,4 +42,5 @@ driveModule(
     implementation(libs.androidx.exif)
     implementation(libs.androidx.paging.common)
     implementation(libs.retrofit)
+    testImplementation(project(":drive:test"))
 }

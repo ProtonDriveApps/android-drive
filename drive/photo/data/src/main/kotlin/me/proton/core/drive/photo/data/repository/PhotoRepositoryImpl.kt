@@ -24,7 +24,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.ClientUid
 import me.proton.core.drive.base.domain.entity.SaveAction
 import me.proton.core.drive.base.domain.entity.TimestampS
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.entity.ParentId
@@ -248,7 +248,7 @@ class PhotoRepositoryImpl @Inject constructor(
             lastCaptureTime = lastPhotoListing?.captureTime?.value,
             lastId = lastPhotoListing?.linkId?.id,
         ).map { entities ->
-            coRunCatching {
+            coRunCatchingException {
                 entities.toPhotoListings()
             }
         }
@@ -262,7 +262,7 @@ class PhotoRepositoryImpl @Inject constructor(
             lastCaptureTime = lastPhotoListing?.captureTime?.value,
             lastId = lastPhotoListing?.linkId?.id,
         ).map { entities ->
-            coRunCatching {
+            coRunCatchingException {
                 entities.toPhotoListings()
             }
         }

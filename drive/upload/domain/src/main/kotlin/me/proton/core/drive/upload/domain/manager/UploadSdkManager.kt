@@ -44,7 +44,8 @@ class UploadSdkManager @Inject constructor(
     private data class UploadState(
         val mutex: Mutex,
         var uploader: Uploader? = null,
-        var controller: UploadController? = null
+        var controller: UploadController? = null,
+        @Volatile var contentDigest: (() -> ByteArray)? = null,
     )
 
     private val states = ConcurrentHashMap<Long, UploadState>()
@@ -106,6 +107,12 @@ class UploadSdkManager @Inject constructor(
             controller ?: createController().also { controller = it }
         }
     }
+
+    fun rememberContentDigest(uploadFileLinkId: Long, contentDigest: (() -> ByteArray)?) {
+        states[uploadFileLinkId]?.contentDigest = contentDigest
+    }
+
+    fun contentDigest(uploadFileLinkId: Long): ByteArray? = states[uploadFileLinkId]?.contentDigest?.invoke()
 
     suspend fun close(uploadFileLinkId: Long) {
         val id = uploadFileLinkId

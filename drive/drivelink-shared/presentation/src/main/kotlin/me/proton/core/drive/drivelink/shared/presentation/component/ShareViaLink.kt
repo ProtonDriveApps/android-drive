@@ -28,7 +28,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,12 +36,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.proton.core.compose.theme.ProtonDimens.DefaultSpacing
 import me.proton.core.compose.theme.ProtonDimens.MediumSpacing
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.default
-import me.proton.core.compose.theme.headlineSmall
+import me.proton.core.compose.theme.defaultNorm
+import me.proton.core.compose.theme.headlineSmallNorm
 import me.proton.core.drive.base.presentation.component.Deferred
 import me.proton.core.drive.base.presentation.component.ProtonErrorMessage
 import me.proton.core.drive.base.presentation.component.ProtonErrorMessageWithAction
@@ -66,8 +65,8 @@ fun ShareViaLink(
     navigateBack: () -> Unit,
 ) {
     val viewModel = hiltViewModel<SharedDriveLinkViewModel>()
-    val viewState by rememberFlowWithLifecycle(viewModel.sharedLoadingViewState)
-        .collectAsState(initial = LoadingViewState.Initial)
+    val viewState by viewModel.sharedLoadingViewState
+        .collectAsStateWithLifecycle(initialValue = LoadingViewState.Initial)
     ShareViaLink(
         viewModel = viewModel,
         viewState = viewState,
@@ -83,8 +82,8 @@ fun ShareViaLink(
     viewEvent: SharedDriveLinkViewEvent,
     modifier: Modifier = Modifier,
 ) {
-    val saveButtonViewState by rememberFlowWithLifecycle(viewModel.saveButtonViewState)
-        .collectAsState(initial = viewModel.initialSaveButtonViewState)
+    val saveButtonViewState by viewModel.saveButtonViewState
+        .collectAsStateWithLifecycle(initialValue = viewModel.initialSaveButtonViewState)
     Column(
         modifier = modifier.fillMaxSize(),
     ) {
@@ -110,7 +109,7 @@ fun ShareViaLink(
                     ) {
                         Text(
                             text = stringResource(id = I18N.string.common_save_action),
-                            style = ProtonTheme.typography.headlineSmall,
+                            style = ProtonTheme.typography.headlineSmallNorm,
                             color = ProtonTheme.colors.interactionNorm,
                         )
                     }
@@ -150,8 +149,8 @@ fun ShareViaLink(
     driveLink: DriveLink,
     modifier: Modifier = Modifier,
 ) {
-    val sharedDriveLinkViewState by rememberFlowWithLifecycle(viewModel.viewState)
-        .collectAsState(initial = null)
+    val sharedDriveLinkViewState by viewModel.viewState
+        .collectAsStateWithLifecycle(initialValue = null)
     sharedDriveLinkViewState?.let { viewState ->
         SharedDriveLink(
             viewState = viewState,
@@ -176,7 +175,7 @@ fun ShareViaLinkLoading(
         CircularProgressIndicator()
         Text(
             text = message,
-            style = ProtonTheme.typography.default,
+            style = ProtonTheme.typography.defaultNorm,
             modifier = Modifier.padding(top = MediumSpacing)
         )
     }

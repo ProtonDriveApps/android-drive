@@ -18,6 +18,7 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.transformLatest
@@ -35,6 +36,7 @@ class GetTagsMigrationStatusFlow @Inject constructor(
     private val repository: TagsMigrationRepository,
     private val getOldestActiveVolume: GetOldestActiveVolume,
 ) {
+    @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(userId: UserId): Flow<TagsMigrationStatus> =
         getOldestActiveVolume(userId, Volume.Type.PHOTO)
             .filterSuccessOrError()

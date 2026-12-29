@@ -40,7 +40,6 @@ import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.data.workmanager.addTags
 import me.proton.core.drive.base.domain.api.ProtonApiCode
 import me.proton.core.drive.base.domain.extension.onProtonHttpException
-import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.ItemLifecycle
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
@@ -52,7 +51,7 @@ import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.Folder
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.entity.ParentId
-import me.proton.core.drive.link.domain.usecase.GetLink
+import me.proton.core.drive.link.domain.usecase.ParentExists
 import me.proton.core.drive.link.selection.domain.entity.SelectionId
 import me.proton.core.drive.link.selection.domain.usecase.DeselectLinks
 import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
@@ -67,7 +66,7 @@ import me.proton.core.drive.i18n.R as I18N
 class MoveFileWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
-    private val getLink: GetLink,
+    private val parentExists: ParentExists,
     private val broadcastMessages: BroadcastMessages,
     private val changeParent: ChangeParent,
     private val getSelectedDriveLinks: GetSelectedDriveLinks,
@@ -83,10 +82,12 @@ class MoveFileWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result = supervisorScope {
         val driveLinks = getSelectedDriveLinks(selectionId).first()
-        val parentId = getLink(moveToParentId).toResult().onFailure { error ->
+        val parentExists = parentExists(moveToParentId).onFailure { error ->
             error.log(LogTag.MOVE, "Cannot get link to move file: $moveToParentId")
-        }.getOrNull()?.id
-        if (driveLinks.isEmpty() || parentId == null || parentId !is ParentId) {
+        }.onSuccess { exists ->
+            if (!exists) CoreLogger.w(LogTag.MOVE, "Move target is missing or of another type: $moveToParentId")
+        }.getOrDefault(false)
+        if (driveLinks.isEmpty() || !parentExists) {
             broadcastMessages(
                 userId = userId,
                 message = applicationContext.getString(I18N.string.file_operation_error_occurred_moving_file),
@@ -101,7 +102,7 @@ class MoveFileWorker @AssistedInject constructor(
         val succeeded: MutableList<DriveLink> = Collections.synchronizedList(arrayListOf())
         val deferred = driveLinks.map { driveLink ->
             async {
-                changeParent(driveLink.id, parentId)
+                changeParent(driveLink.id, moveToParentId)
                     .onSuccess {
                         succeeded.add(driveLink)
                         driveLink.logFinished(ItemLifecycle.Outcome.SUCCEEDED)

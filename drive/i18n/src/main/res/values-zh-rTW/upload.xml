@@ -70,7 +70,6 @@
   <plurals name="number_of_items">
     <item quantity="other">%1$d 個項目</item>
   </plurals>
-  <string name="files_upload_verification_failed">上傳失敗：資料驗證失敗</string>
   <!--
         Variable %1$d is a quantity of folders that were created
         Example:

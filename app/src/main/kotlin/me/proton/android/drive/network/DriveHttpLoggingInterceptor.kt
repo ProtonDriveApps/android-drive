@@ -20,7 +20,7 @@ class DriveHttpLoggingInterceptor : Interceptor {
 
     override fun intercept(
         chain: Interceptor.Chain,
-    ): Response = if (BuildConfig.DEBUG || BuildConfig.FLAVOR == BuildConfig.FLAVOR_ALPHA) {
+    ): Response = if (BuildConfig.DEBUG_TOOLS) {
         val pathSegments = chain.request().url.pathSegments
         // Block downloads and proxied images are streamed: logging their body would buffer it whole.
         if ("storage" in pathSegments || pathSegments.takeLast(IMAGE_PROXY_PATH.size) == IMAGE_PROXY_PATH) {

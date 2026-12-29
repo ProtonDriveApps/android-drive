@@ -19,7 +19,7 @@
 package me.proton.core.drive.stats.domain.usecase
 
 import me.proton.core.drive.base.domain.entity.TimestampS
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.stats.domain.repository.BackupStatsRepository
 import javax.inject.Inject
@@ -27,7 +27,7 @@ import javax.inject.Inject
 class SetOrIgnoreInitialBackup @Inject constructor(
     private val repository: BackupStatsRepository,
 ) {
-    suspend operator fun invoke(folderId: FolderId) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId) = coRunCatchingException {
         repository.insertOrIgnoreInitialBackup(folderId, TimestampS())
     }
 }

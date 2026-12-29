@@ -18,14 +18,14 @@
 
 package me.proton.android.drive.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.drive.android.settings.domain.UiSettingsRepository
 import javax.inject.Inject
 
 class WasRatingBoosterShown @Inject constructor(
     private val uiSettingsRepository: UiSettingsRepository,
 ) {
-    suspend operator fun invoke(): Result<Boolean> = coRunCatching {
+    suspend operator fun invoke(): Result<Boolean> = coRunCatchingException {
         uiSettingsRepository.hasShownRatingBooster()
     }
 }

@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.shareurl.crypto.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.shareurl.base.domain.entity.ShareUrlInfo
@@ -33,7 +33,7 @@ class CreateShareUrl @Inject constructor(
         volumeId: VolumeId,
         shareId: ShareId,
         shareUrlInfo: ShareUrlInfo,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         updateEventAction(shareId.userId, volumeId) {
             shareUrlRepository.createShareUrl(volumeId, shareId, shareUrlInfo).getOrThrow()
         }

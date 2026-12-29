@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.stats.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.stats.domain.entity.UploadStats
 import me.proton.core.drive.stats.domain.repository.UploadStatsRepository
@@ -29,7 +29,7 @@ class GetUploadStats @Inject constructor(
 ) {
     suspend operator fun invoke(
         folderId: FolderId,
-    ): Result<UploadStats> = coRunCatching {
+    ): Result<UploadStats> = coRunCatchingException {
         repository.get(folderId) ?: throw NoSuchElementException("No stats for $folderId")
     }
 }

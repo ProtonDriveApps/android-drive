@@ -41,6 +41,7 @@ object LogTag {
     const val TELEMETRY = "$DEFAULT.telemetry"
     const val UPLOAD = "$DEFAULT.upload"
     const val UPLOAD_BULK = "$UPLOAD.bulk"
+    const val PENDING_UPLOAD = "$DEFAULT.pending.upload"
     const val ANNOUNCE_EVENT = "$DEFAULT.announce.event"
     const val BROADCAST_RECEIVER = "$DEFAULT.broadcast.receiver"
     const val NOTIFICATION = "$DEFAULT.notification"
@@ -57,6 +58,8 @@ object LogTag {
     const val DRIVE_SDK = "drive.sdk.app"
     const val DATABASE = "$DEFAULT.database"
     const val DOCUMENT_SCANNER = "$DEFAULT.document.scanner"
+    const val AUDIO_RECORDING = "$DEFAULT.audio.recording"
+    const val UPGRADE_HINT = "$DEFAULT.upgrade.hint"
     const val PROMO = "$DEFAULT.promo"
     val ViewModel.VIEW_MODEL: String get() = "$DEFAULT.view.model[${this.javaClass.simpleName}]"
 

@@ -18,7 +18,7 @@
 package me.proton.core.drive.document.create.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.document.CreateNewDocumentInfo
 import me.proton.core.drive.document.base.domain.entity.DocumentType
 import me.proton.core.drive.document.base.domain.repository.DocumentRepository
@@ -39,7 +39,7 @@ class CreateNewDocument @Inject constructor(
         parentFolder: Link.Folder,
         name: String,
         documentType: DocumentType,
-    ): Result<FileId> = coRunCatching {
+    ): Result<FileId> = coRunCatchingException {
         updateEventAction(
             shareId = parentFolder.id.shareId,
         ) {
@@ -58,7 +58,7 @@ class CreateNewDocument @Inject constructor(
         parentFolderId: FolderId,
         name: String,
         documentType: DocumentType,
-    ): Result<FileId> = coRunCatching {
+    ): Result<FileId> = coRunCatchingException {
         invoke(
             parentFolder = getLink(parentFolderId).toResult().getOrThrow(),
             name = name,

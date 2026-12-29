@@ -24,7 +24,7 @@ import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag.SHARE
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.usecase.GetAddressId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.domain.entity.Share
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.volume.domain.entity.VolumeId
@@ -41,7 +41,7 @@ class GetAddressId @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         volumeId: VolumeId,
-    ): Result<AddressId> = coRunCatching {
+    ): Result<AddressId> = coRunCatchingException {
         volumeAddressIdOrNull(userId, volumeId) ?: getAddressId(userId).getOrThrow()
     }
 
@@ -60,7 +60,7 @@ class GetAddressId @Inject constructor(
 
     suspend operator fun invoke(
         shareId: ShareId,
-    ): Result<AddressId> = coRunCatching {
+    ): Result<AddressId> = coRunCatchingException {
         val share = getShare(shareId).toResult().getOrThrow()
         if (share.type == Share.Type.STANDARD) {
             getShareMembership(shareId).toResult()

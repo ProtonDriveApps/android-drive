@@ -20,7 +20,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.pgp.KeyPacket
 import me.proton.core.crypto.common.pgp.SessionKey
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.entity.UnlockedKey
 import me.proton.core.drive.cryptobase.domain.extension.withUnlockedKey
@@ -45,7 +45,7 @@ class EncryptSessionKey @Inject constructor(
         unlockedKey: UnlockedKey,
         sessionKey: SessionKey,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<KeyPacket> = coRunCatching(coroutineContext) {
+    ): Result<KeyPacket> = coRunCatchingException(coroutineContext) {
         withUnlockedKey(unlockedKey) { key ->
             key.encryptSessionKey(sessionKey)
         }
@@ -55,7 +55,7 @@ class EncryptSessionKey @Inject constructor(
         password: ByteArray,
         sessionKey: SessionKey,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<KeyPacket> = coRunCatching(coroutineContext) {
+    ): Result<KeyPacket> = coRunCatchingException(coroutineContext) {
         cryptoContext.pgpCrypto.encryptSessionKeyWithPassword(sessionKey, password)
     }
 }

@@ -30,8 +30,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.caption
-import me.proton.core.compose.theme.default
+import me.proton.core.compose.theme.captionNorm
+import me.proton.core.compose.theme.defaultNorm
 
 @Composable
 fun OutlinedTextFieldWithError(
@@ -50,7 +50,7 @@ fun OutlinedTextFieldWithError(
             maxLines = maxLines,
             modifier = Modifier.focusRequester(focusRequester),
             isError = errorText != null,
-            textStyle = ProtonTheme.typography.default,
+            textStyle = ProtonTheme.typography.defaultNorm,
             colors = TextFieldDefaults.protonOutlineTextFieldColors(),
             keyboardOptions = keyboardOptions,
         )
@@ -58,7 +58,7 @@ fun OutlinedTextFieldWithError(
             text = errorText ?: "",
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
-            style = ProtonTheme.typography.caption,
+            style = ProtonTheme.typography.captionNorm(),
             color = ProtonTheme.colors.notificationError
         )
     }

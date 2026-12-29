@@ -18,7 +18,7 @@
 package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.context.CryptoContext
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.key.domain.encryptAndSignText
 import me.proton.core.key.domain.entity.keyholder.KeyHolder
@@ -35,7 +35,7 @@ class EncryptAndSignText @Inject constructor(
         signKey: KeyHolder,
         text: String,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<String> = coRunCatching(coroutineContext) {
+    ): Result<String> = coRunCatchingException(coroutineContext) {
         signKey.useKeysAs(cryptoContext) { key ->
             key.encryptAndSignText(text, encryptKey.publicKeyRing(cryptoContext))
         }

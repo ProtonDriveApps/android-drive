@@ -12,7 +12,6 @@ androidx-compose = "1.10.6"
 androidx-compose-constraintlayout = "1.1.1"
 androidx-compose-foundation = "1.10.6"
 androidx-compose-material = "1.10.6"
-androidx-compose-material-icons-extended = "1.7.8"
 androidx-compose-material3 = "1.4.0"
 androidx-core = "1.12.0"
 androidx-datastore = "1.1.1"
@@ -22,7 +21,7 @@ androidx-hilt = "1.3.0"
 androidx-hilt-navigation-compose = "1.3.0"
 androidx-lifecycle = "2.6.2"
 androidx-media3 = "1.2.1"
-androidx-benchmark = "1.4.1"
+androidx-benchmark = "1.5.0"
 androidx-navigation = "2.7.7"
 androidx-paging = "3.3.2"
 androidx-paging-compose = "3.3.2"
@@ -47,7 +46,7 @@ dagger = "2.60.1"
 # Drive
 # Rust crypto build of the SDK: keep the "-rust" suffix on bumps (a plain version is Go;
 # app/build.gradle.kts fails the build on it).
-drive-sdk = "0.34.0-rust"
+drive-sdk = "0.35.0-rust"
 # Desugar
 desugar = "2.0.4"
 # Github
@@ -57,11 +56,19 @@ lottie = "6.6.6"
 google-play-review = "2.0.1"
 google-play-mlkit-document-scanner = "16.0.0"
 google-play-services-base = "18.10.0"
+# Google ML Kit
+# MlKitAudioTranscriber matches ML Kit error messages that unit tests can only copy: after a bump, run
+# AudioTranscriberContractTest (drive/audio-recording/data androidTest) on a device, online and offline.
+google-mlkit-genai-speech-recognition = "1.0.0-alpha2"
+# Guava
+google-guava = "32.1.3-android"
 # Gradle
 android-gradle-plugin = "9.4.1"
 proton-detekt-plugin = "1.3.1"
 paparazzi-gradle-plugin = "2.0.0-alpha05.1"
 pitest-gradle-plugin = "0.3.0"
+# The proguard-uuid path in .gitlab/build.yml and scripts/upload-sentry-mappings.sh is internal to this version.
+sentry-gradle-plugin = "5.12.2"
 # JaCoCo
 jaCoCo = "0.8.8"
 # PIT mutation testing (.safeguards mutation-testing)
@@ -86,10 +93,10 @@ okhttp = "4.12.1"
 retrofit = "2.9.0"
 # Test
 junit = "4.13.2"
-mockk = "1.13.9"
+mockk = "1.14.13"
 mockwebserver = "4.10.0"
 robolectric = "4.16.1"
-fusion = "0.9.97"
+fusion = "1.0.4"
 espresso-contrib = "3.7.0"
 espresso-core = "3.7.0"
 testParameterInjector = "1.10"
@@ -116,7 +123,6 @@ desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref 
 accompanist-systemUiController = { module = "com.google.accompanist:accompanist-systemuicontroller", version.ref = "accompanist" }
 accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist" }
 accompanist-drawablepainter = { module = "com.google.accompanist:accompanist-drawablepainter", version.ref = "accompanist" }
-accompanist-placeholder = { module = "com.google.accompanist:accompanist-placeholder", version.ref = "accompanist" }
 
 # AndroidX
 ## Activity
@@ -130,7 +136,6 @@ androidx-compose-constraintlayout = { module = "androidx.constraintlayout:constr
 androidx-compose-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "androidx-compose-foundation" }
 androidx-compose-foundationLayout = { module = "androidx.compose.foundation:foundation-layout", version.ref = "androidx-compose-foundation" }
 androidx-compose-material = { module = "androidx.compose.material:material", version.ref = "androidx-compose-material" }
-androidx-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "androidx-compose-material-icons-extended" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "androidx-compose-material3" }
 androidx-compose-runtime = { module = "androidx.compose.runtime:runtime", version.ref = "androidx-compose" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui", version.ref = "androidx-compose" }
@@ -152,6 +157,10 @@ androidx-exif = { module = "androidx.exifinterface:exifinterface", version.ref =
 google-play-review = { module = "com.google.android.play:review-ktx", version.ref = "google-play-review" }
 google-play-services-base = { module = "com.google.android.gms:play-services-base", version.ref = "google-play-services-base" }
 google-play-mlkit-document-scanner = { module = "com.google.android.gms:play-services-mlkit-document-scanner", version.ref = "google-play-mlkit-document-scanner" }
+# Google ML Kit
+google-mlkit-genai-speech-recognition = { module = "com.google.mlkit:genai-speech-recognition", version.ref = "google-mlkit-genai-speech-recognition" }
+# Guava
+google-guava = { module = "com.google.guava:guava", version.ref = "google-guava" }
 ## Hilt
 androidx-hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "androidx-hilt" }
 androidx-hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "androidx-hilt" }
@@ -370,7 +379,6 @@ androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 junit = { module = "junit:junit", version.ref = "junit" }
 mockk-jvm = { module = "io.mockk:mockk", version.ref = "mockk" }
-mockk-android = { module = "io.mockk:mockk-android", version.ref = "mockk" }
 mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "mockwebserver" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric"}
 fusion = { module = "me.proton.test:fusion", version.ref = "fusion"}
@@ -379,12 +387,13 @@ protobuf-kotlin-lite = { group = "com.google.protobuf", name = "protobuf-kotlin-
 protobuf-javalite = { group = "com.google.protobuf", name = "protobuf-javalite", version.ref = "protobufJavaLite" }
 
 [bundles]
-accompanist = ["accompanist-systemUiController", "accompanist-permissions", "accompanist-drawablepainter", "accompanist-placeholder"]
+accompanist = ["accompanist-systemUiController", "accompanist-permissions", "accompanist-drawablepainter"]
 core = ["core-account", "core-accountManager", "core-accountRecovery", "core-auth", "core-auth-fido", "core-biometric", "core-challenge", "core-contact", "core-country", "core-crypto", "core-cryptoValidator", "core-data", "core-dataRoom", "core-deviceMigration", "core-domain", "core-eventManager", "core-featureFlag", "core-humanVerification", "core-key", "core-keyTransparency", "core-label", "core-network", "core-notification", "core-observability", "core-passValidator", "core-payment", "core-payment-iap", "core-payment-presentation", "core-plan", "core-plan-presentation-compose", "core-report", "core-presentation", "core-presentation-compose", "core-proguard-rules", "core-push", "core-telemetry", "core-user", "core-userSettings", "core-utilAndroidDagger", "core-utilAndroidSentry", "core-utilKotlin", "core-config-data", "core-userRecovery"]
 core-test = ["core-accountManager-test", "core-auth-test", "core-accountRecovery-test", "core-humanVerification-test", "core-report-test", "core-plan-test", "core-userSettings-test"]
-test-android = ["junit", "mockk-android", "coroutines-test", "androidx-test-core-ktx", "androidx-test-runner", "androidx-test-rules", "androidx-test-espresso-core", "androidx-compose-ui-test", "androidx-compose-ui-test-junit", "androidx-test-uiautomator", "core-test-android-instrumented"]
+test-android = ["junit", "coroutines-test", "androidx-test-core-ktx", "androidx-test-runner", "androidx-test-rules", "androidx-test-espresso-core", "androidx-compose-ui-test", "androidx-compose-ui-test-junit", "androidx-test-uiautomator", "core-test-android-instrumented"]
 test-jvm = ["junit", "mockk-jvm", "coroutines-test", "androidx-test-core-ktx", "androidx-work-testing", "core-test-kotlin", "core-test-quark", "robolectric", "mockwebserver"]
 
 [plugins]
 proton-detekt = { id = "me.proton.core.gradle-plugins.detekt", version.ref = "proton-detekt-plugin" }
 paparazzi = { id = "app.cash.paparazzi", version.ref = "paparazzi-gradle-plugin" }
+sentry = { id = "io.sentry.android.gradle", version.ref = "sentry-gradle-plugin" }

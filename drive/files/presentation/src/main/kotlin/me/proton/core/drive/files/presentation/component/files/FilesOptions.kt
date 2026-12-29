@@ -22,9 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import me.proton.core.drive.base.presentation.component.BottomSheetContent
 import me.proton.core.drive.base.presentation.component.BottomSheetEntry
+import me.proton.core.drive.base.presentation.component.OptionsHeader
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.extension.isNameEncrypted
-import me.proton.core.drive.files.presentation.component.common.OptionsHeader
 import me.proton.core.drive.files.presentation.entry.FileOptionEntry
 import me.proton.core.drive.link.domain.extension.isProtonCloudFile
 import me.proton.core.drive.link.presentation.extension.getSize

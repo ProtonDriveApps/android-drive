@@ -76,6 +76,9 @@ class GetUserDataStore @Inject constructor(
         private const val KEY_BLACK_FRIDAY_2026_FREE_PROMO_LAST_SHOWN = "black_friday_2026_free_last_shown"
         private const val KEY_BLACK_FRIDAY_2026_UPGRADE_PROMO_LAST_SHOWN = "black_friday_2026_upgrade_last_shown"
         private const val KEY_MARKDOWN_PREVIEW_LOAD_REMOTE_IMAGES = "markdown_preview_load_remote_images"
+        private const val KEY_AUDIO_RECORDING_TRANSCRIPTION_LANGUAGE = "audio_recording_transcription_language"
+        private const val KEY_UPGRADE_HINT_SNOOZED_AT = "upgrade_hint_snoozed_at"
+        private const val KEY_UPGRADE_HINT_SNOOZED_BANNER = "upgrade_hint_snoozed_banner"
     }
 
     data object Keys {
@@ -94,5 +97,8 @@ class GetUserDataStore @Inject constructor(
             KEY_BLACK_FRIDAY_2026_UPGRADE_PROMO_LAST_SHOWN
         )
         val markdownPreviewLoadRemoteImages get() = booleanPreferencesKey(KEY_MARKDOWN_PREVIEW_LOAD_REMOTE_IMAGES)
+        val audioRecordingTranscriptionLanguage get() = stringPreferencesKey(KEY_AUDIO_RECORDING_TRANSCRIPTION_LANGUAGE)
+        val upgradeHintSnoozedAt get() = longPreferencesKey(KEY_UPGRADE_HINT_SNOOZED_AT)
+        val upgradeHintSnoozedBanner get() = stringPreferencesKey(KEY_UPGRADE_HINT_SNOOZED_BANNER)
     }
 }

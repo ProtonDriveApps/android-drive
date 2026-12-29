@@ -246,7 +246,7 @@ interface ShareDatabase : Database {
         }
 
         private fun SupportSQLiteDatabase.updateShareEntityType() {
-            query("SELECT * FROM ShareEntity")?.use { cursor ->
+            query("SELECT * FROM ShareEntity").use { cursor ->
                 while (cursor.moveToNext()) {
                     val idIndex = cursor.getColumnIndex(ID)
                     val flagsIndex = cursor.getColumnIndex(FLAGS)

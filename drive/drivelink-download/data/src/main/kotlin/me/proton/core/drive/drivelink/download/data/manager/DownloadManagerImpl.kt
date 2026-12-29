@@ -50,7 +50,7 @@ import me.proton.core.drive.base.domain.log.ItemLifecycle
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.download.data.extension.observeNetworkTypes
 import me.proton.core.drive.drivelink.download.data.manager.DownloadManagerImpl.DownloadFileTask
 import me.proton.core.drive.drivelink.download.data.worker.DownloadEventWorker
@@ -125,23 +125,21 @@ class DownloadManagerImpl @Inject constructor(
     private val awaitingCancelCompletion: MutableList<DownloadInfo> = mutableListOf()
     private val mutex = Mutex()
 
-    override suspend fun start(
-        userId: UserId,
-        coroutineContext: CoroutineContext,
-    ): Result<Unit> = coRunCatching {
-        this.userId = userId
-        downloadFileRepository.resetAllState(userId, DownloadFileLink.State.IDLE)
-        pipelineManager.start(
-            taskProvider = this,
-            coroutineContext = coroutineContext,
-        ).getOrThrow()
-        observeIdleFiles(userId, coroutineContext)
-        observeParents(userId, coroutineContext)
-        observeNetworkTypes(userId, coroutineContext)
-        observeCancelingFiles(coroutineContext)
-    }
+    override suspend fun start(userId: UserId, coroutineContext: CoroutineContext): Result<Unit> =
+        coRunCatchingException {
+            this.userId = userId
+            downloadFileRepository.resetAllState(userId, DownloadFileLink.State.IDLE)
+            pipelineManager.start(
+                taskProvider = this,
+                coroutineContext = coroutineContext,
+            ).getOrThrow()
+            observeIdleFiles(userId, coroutineContext)
+            observeParents(userId, coroutineContext)
+            observeNetworkTypes(userId, coroutineContext)
+            observeCancelingFiles(coroutineContext)
+        }
 
-    override suspend fun stop(userId: UserId): Result<Unit> = coRunCatching {
+    override suspend fun stop(userId: UserId): Result<Unit> = coRunCatchingException {
         pipelineManager.stop().getOrThrow()
         if (this.userId == userId) {
             this.userId = null
@@ -209,7 +207,7 @@ class DownloadManagerImpl @Inject constructor(
 
     override suspend fun getNextTask(
         pipelineId: Long,
-    ): Result<DownloadFileTask> = coRunCatching {
+    ): Result<DownloadFileTask> = coRunCatchingException {
         downloadFileRepository
             .getNextIdleAndUpdate(
                 userId = requireNotNull(userId),
@@ -512,13 +510,13 @@ class DownloadManagerImpl @Inject constructor(
         revisionContext: RevisionContext,
         shouldCleanup: Boolean,
         deleteFromRepository: suspend () -> Boolean,
-    ) = coRunCatching(NonCancellable) {
+    ) = coRunCatchingException(NonCancellable) {
         val nodeUid = revisionContext.nodeUid
         runningTasks.value.firstOrNull(nodeUid)?.let { task ->
             cancelingFiles.value += nodeUid
             CoreLogger.d(revisionContext.logTag, "Stopping file download task")
             pipelineManager.stopPipeline(task.pipelineId)
-            return@coRunCatching
+            return@coRunCatchingException
         }
         if (shouldCleanup) {
             downloadFileCleanup(revisionContext)
@@ -543,7 +541,7 @@ class DownloadManagerImpl @Inject constructor(
 
     private suspend fun cancelFolderDownload(
         folderContext: FolderContext,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         mutex.withLock {
             downloadCleanup(folderContext)
             downloadParentLinkRepository.delete(folderContext.userId, folderContext.nodeUid)
@@ -574,7 +572,7 @@ class DownloadManagerImpl @Inject constructor(
 
     private suspend fun cancelAlbumDownload(
         albumContext: AlbumContext,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         mutex.withLock {
             downloadCleanup(albumContext)
             downloadParentLinkRepository.delete(albumContext.userId, albumContext.nodeUid)
@@ -598,11 +596,11 @@ class DownloadManagerImpl @Inject constructor(
                 val nodeContext = downloadParentLink.nodeContext
                 val nodeUid = nodeContext.nodeUid
                 val allDownloaded = when (nodeContext) {
-                    is FolderContext -> coRunCatching {
+                    is FolderContext -> coRunCatchingException {
                         areAllFilesDownloaded(userId, nodeUid)
                     }.getOrNull()
 
-                    is AlbumContext -> coRunCatching {
+                    is AlbumContext -> coRunCatchingException {
                         areAllAlbumPhotosDownloaded(userId, nodeUid)
                     }.getOrNull()
 

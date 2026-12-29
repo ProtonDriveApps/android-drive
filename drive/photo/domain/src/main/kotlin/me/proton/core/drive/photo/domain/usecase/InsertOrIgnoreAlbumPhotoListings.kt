@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.photo.domain.entity.PhotoListing
 import me.proton.core.drive.photo.domain.repository.AlbumRepository
 import me.proton.core.drive.volume.domain.entity.VolumeId
@@ -28,7 +28,8 @@ class InsertOrIgnoreAlbumPhotoListings @Inject constructor(
     private val albumRepository: AlbumRepository,
 ) {
 
-    suspend operator fun invoke(volumeId: VolumeId, albumPhotoListings: List<PhotoListing.Album>): Result<Unit> = coRunCatching {
-        albumRepository.insertOrIgnoreAlbumPhotoListing(volumeId, albumPhotoListings)
-    }
+    suspend operator fun invoke(volumeId: VolumeId, albumPhotoListings: List<PhotoListing.Album>): Result<Unit> =
+        coRunCatchingException {
+            albumRepository.insertOrIgnoreAlbumPhotoListing(volumeId, albumPhotoListings)
+        }
 }

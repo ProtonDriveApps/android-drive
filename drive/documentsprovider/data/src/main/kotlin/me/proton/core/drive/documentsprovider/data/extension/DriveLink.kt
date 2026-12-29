@@ -28,16 +28,29 @@ import me.proton.core.drive.link.domain.entity.Folder
 import me.proton.core.drive.link.domain.extension.userId
 
 @SuppressLint("InlinedApi")
-internal fun DriveLink.addTo(cursor: MatrixCursor.RowBuilder) {
+internal fun DriveLink.addTo(cursor: MatrixCursor.RowBuilder, isUploadEnabled: Boolean) {
 
     val flags = DocumentsContract.Document.FLAG_SUPPORTS_DELETE
         .add {
             DocumentsContract.Document.FLAG_SUPPORTS_RENAME
         }.addIf(this is DriveLink.File && hasThumbnail) {
             DocumentsContract.Document.FLAG_SUPPORTS_THUMBNAIL
+        }.addIf(this is DriveLink.Folder && isUploadEnabled) {
+            DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE
         }
 
-    cursor.add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentId(userId, id).encode())
+    addTo(cursor, DocumentId(userId, id), flags)
+}
+
+internal fun DriveLink.addSavedDocumentTo(cursor: MatrixCursor.RowBuilder, documentId: DocumentId) =
+    addTo(cursor, documentId, flags = 0)
+
+private fun DriveLink.addTo(
+    cursor: MatrixCursor.RowBuilder,
+    documentId: DocumentId,
+    flags: Int,
+) {
+    cursor.add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, documentId.encode())
     cursor.add(DocumentsContract.Document.COLUMN_DISPLAY_NAME, name)
     cursor.add(DocumentsContract.Document.COLUMN_SIZE, size.value)
     cursor.add(

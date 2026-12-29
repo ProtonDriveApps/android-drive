@@ -45,6 +45,12 @@ fun AddToRemoveFromAlbumResult.onAddToAlreadyExists(block: (Int, Int) -> Unit) =
     }
 }
 
+val AddToRemoveFromAlbumResult.hasAddToFailure: Boolean
+    get() = results.any { addRemovePhotoResult ->
+        addRemovePhotoResult is AddToRemoveFromAlbumResult.AddRemovePhotoResult.Error &&
+                addRemovePhotoResult.code != ProtonApiCode.ALREADY_EXISTS.toLong()
+    }
+
 fun AddToRemoveFromAlbumResult.onAddToFailure(block: (Int, Int, Int) -> Unit) = apply {
     val successCount = results.count { addRemovePhotoResult ->
         addRemovePhotoResult is AddToRemoveFromAlbumResult.AddRemovePhotoResult.Success
@@ -53,11 +59,8 @@ fun AddToRemoveFromAlbumResult.onAddToFailure(block: (Int, Int, Int) -> Unit) = 
         addRemovePhotoResult is AddToRemoveFromAlbumResult.AddRemovePhotoResult.Error &&
                 addRemovePhotoResult.code == ProtonApiCode.ALREADY_EXISTS.toLong()
     }
-    val failedCount = results.count { addRemovePhotoResult ->
-        addRemovePhotoResult is AddToRemoveFromAlbumResult.AddRemovePhotoResult.Error &&
-                addRemovePhotoResult.code != ProtonApiCode.ALREADY_EXISTS.toLong()
-    }
-    if (failedCount > 0) {
+    val failedCount = results.size - successCount - alreadyExistsCount
+    if (hasAddToFailure) {
         block(failedCount, successCount, alreadyExistsCount)
     }
 }

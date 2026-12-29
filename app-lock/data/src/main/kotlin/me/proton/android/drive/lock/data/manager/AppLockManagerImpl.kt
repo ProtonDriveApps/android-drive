@@ -30,7 +30,7 @@ import me.proton.android.drive.lock.domain.entity.AppLock
 import me.proton.android.drive.lock.domain.entity.SecretKey
 import me.proton.android.drive.lock.domain.manager.AppLockManager
 import me.proton.android.drive.lock.domain.repository.AppLockRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 
@@ -63,14 +63,14 @@ class AppLockManagerImpl @Inject constructor(
     override suspend fun enable(
         secretKey: SecretKey,
         appLock: AppLock,
-    ): Result<Boolean> = coRunCatching {
+    ): Result<Boolean> = coRunCatchingException {
         unlock(secretKey)
         appLockRepository.insertAppLockKey(appLock)
         appLockRepository.insertOrUpdateEnableAppLockTimestamp(System.currentTimeMillis())
         true
     }
 
-    override suspend fun disable(): Result<Boolean> = coRunCatching {
+    override suspend fun disable(): Result<Boolean> = coRunCatchingException {
         appLockRepository.deleteAppLockKey()
         lock()
         true

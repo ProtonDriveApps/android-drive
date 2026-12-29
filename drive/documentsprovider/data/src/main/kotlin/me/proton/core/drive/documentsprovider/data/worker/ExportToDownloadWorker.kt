@@ -36,6 +36,7 @@ import me.proton.core.drive.announce.event.domain.usecase.AnnounceEvent
 import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.data.workmanager.addTags
 import me.proton.core.drive.base.domain.log.LogTag.DOCUMENTS_PROVIDER
+import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
 import me.proton.core.drive.documentsprovider.data.extension.exportToMediaStoreDownloads
@@ -47,6 +48,7 @@ import me.proton.core.drive.drivelink.download.domain.usecase.GetFile
 import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedDecryptedDriveLinks
 import me.proton.core.drive.link.selection.domain.entity.SelectionId
 import me.proton.core.drive.link.selection.domain.usecase.DeselectLinks
+import me.proton.core.drive.worker.data.usecase.TransferDataNotifier
 
 @HiltWorker
 @RequiresApi(Build.VERSION_CODES.Q)
@@ -58,9 +60,19 @@ class ExportToDownloadWorker @AssistedInject constructor(
     configurationProvider: ConfigurationProvider,
     broadcastMessages: BroadcastMessages,
     announceEvent: AnnounceEvent,
+    transferDataNotifier: TransferDataNotifier,
     private val getSelectedDecryptedDriveLinks: GetSelectedDecryptedDriveLinks,
     private val deselectLinks: DeselectLinks,
-) : ExportCoroutineWorker(appContext, workerParams, getFile, getFileUri, configurationProvider, broadcastMessages, announceEvent) {
+) : ExportCoroutineWorker(
+    appContext,
+    workerParams,
+    getFile,
+    getFileUri,
+    configurationProvider,
+    broadcastMessages,
+    announceEvent,
+    transferDataNotifier
+) {
     private val selectionId = SelectionId(
         requireNotNull(inputData.getString(KEY_SELECTION_ID)) { "Selection id is required" }
     )
@@ -73,8 +85,15 @@ class ExportToDownloadWorker @AssistedInject constructor(
             ?.filterIsInstance<DriveLink.File>()
             ?: emptyList()
 
-    override fun exportFileUri(uri: Uri, driveLink: DriveLink.File): kotlin.Result<Unit> =
+    override suspend fun exportFileUri(uri: Uri, driveLink: DriveLink.File): kotlin.Result<Unit> =
         uri.exportToMediaStoreDownloads(applicationContext.contentResolver, driveLink)
+
+    override suspend fun onFileHandled(driveLink: DriveLink.File) {
+        // A run after the system stopped this worker saves only the files that are left
+        deselectLinks(selectionId, listOf(driveLink.id)).onFailure { error ->
+            error.log(DOCUMENTS_PROVIDER, "Failed to deselect link ${driveLink.id.id.logId()}")
+        }
+    }
 
     override suspend fun handleResult(result: Result) {
         deselectLinks(selectionId).onFailure { error ->

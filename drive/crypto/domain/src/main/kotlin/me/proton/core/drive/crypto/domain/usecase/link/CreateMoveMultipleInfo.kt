@@ -19,7 +19,7 @@
 package me.proton.core.drive.crypto.domain.usecase.link
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.file.GetContentHash
 import me.proton.core.drive.key.domain.usecase.GetNodeHashKey
 import me.proton.core.drive.link.domain.entity.AlbumId
@@ -42,28 +42,26 @@ class CreateMoveMultipleInfo @Inject constructor(
     private val getNodeHashKey: GetNodeHashKey,
 ) {
 
-    suspend operator fun invoke(
-        newParentId: ParentId,
-        links: Set<LinkId>,
-    ): Result<MoveMultipleInfo> = coRunCatching {
-        val newParent = getLink(newParentId).toResult().getOrThrow()
-        val signatureAddress = getSignatureAddress(newParent.id.shareId).getOrThrow()
-        MoveMultipleInfo(
-            parentLinkId = newParentId,
-            links = links.toMoveInfos(newParentId),
-            nameSignatureEmail = signatureAddress,
-            signatureEmail = if (newParent.signatureEmail.isEmpty()) {
-                signatureAddress
-            } else {
-                null
-            },
-        )
-    }
+    suspend operator fun invoke(newParentId: ParentId, links: Set<LinkId>): Result<MoveMultipleInfo> =
+        coRunCatchingException {
+            val newParent = getLink(newParentId).toResult().getOrThrow()
+            val signatureAddress = getSignatureAddress(newParent.id.shareId).getOrThrow()
+            MoveMultipleInfo(
+                parentLinkId = newParentId,
+                links = links.toMoveInfos(newParentId),
+                nameSignatureEmail = signatureAddress,
+                signatureEmail = if (newParent.signatureEmail.isEmpty()) {
+                    signatureAddress
+                } else {
+                    null
+                },
+            )
+        }
 
     suspend operator fun invoke(
         newParentId: ParentId,
         linksContentDigests: Map<FileId, String?>,
-    ): Result<MoveMultipleInfo> = coRunCatching {
+    ): Result<MoveMultipleInfo> = coRunCatchingException {
         val newParent = getLink(newParentId).toResult().getOrThrow()
         val signatureAddress = getSignatureAddress(newParent.id.shareId).getOrThrow()
         MoveMultipleInfo(

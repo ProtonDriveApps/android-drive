@@ -42,6 +42,9 @@ class AcceptNotificationEvent @Inject constructor(
             is Event.Backup -> !newEvent.completedWithoutUpload
                     || newEvent.resolvesShownNotification(notificationId)
 
+            is Event.PendingUpload -> newEvent.state != Event.PendingUpload.State.RESOLVED
+                    || newEvent.exists(notificationId)
+
             else -> false
         }
 

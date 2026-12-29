@@ -82,7 +82,6 @@
     <item quantity="many">%1$d položek</item>
     <item quantity="other">%1$d položek</item>
   </plurals>
-  <string name="files_upload_verification_failed">Nahrávání selhalo: Ověření dat selhalo</string>
   <!--
         Variable %1$d is a quantity of folders that were created
         Example:

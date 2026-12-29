@@ -109,7 +109,7 @@ import me.proton.core.drive.base.domain.log.LogTag.VIEW_MODEL
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.common.Action
 import me.proton.core.drive.base.presentation.common.getThemeDrawableId
 import me.proton.core.drive.base.presentation.effect.ListEffect
@@ -128,12 +128,13 @@ import me.proton.core.drive.drivelink.photo.domain.usecase.GetPhotoCount
 import me.proton.core.drive.drivelink.photo.domain.usecase.GetPhotoDriveLinks
 import me.proton.core.drive.drivelink.photo.domain.usecase.GetPhotoListingsPagingData
 import me.proton.core.drive.drivelink.photo.domain.usecase.PhotoListingsLoader
-import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedDriveLinks
+import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedLinkIds
 import me.proton.core.drive.drivelink.selection.domain.usecase.SelectAll
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId
 import me.proton.core.drive.feature.flag.domain.extension.off
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlagFlow
 import me.proton.core.drive.files.domain.usecase.ToFirstItemMetricsNotifier
+import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.entity.LinkId
@@ -175,7 +176,7 @@ class PhotosViewModel @Inject constructor(
     selectLinks: SelectLinks,
     deselectLinks: DeselectLinks,
     selectAll: SelectAll,
-    getSelectedDriveLinks: GetSelectedDriveLinks,
+    getSelectedLinkIds: GetSelectedLinkIds,
     addToAlbumInfo: AddToAlbumInfo,
     removeFromAlbumInfo: RemoveFromAlbumInfo,
     getAddToAlbumPhotoListings: GetAddToAlbumPhotoListings,
@@ -217,7 +218,7 @@ class PhotosViewModel @Inject constructor(
         selectLinks = selectLinks,
         deselectLinks = deselectLinks,
         selectAll = selectAll,
-        getSelectedDriveLinks = getSelectedDriveLinks,
+        getSelectedLinkIds = getSelectedLinkIds,
         addToAlbumInfo = addToAlbumInfo,
         removeFromAlbumInfo = removeFromAlbumInfo,
         getAddToAlbumPhotoListings = getAddToAlbumPhotoListings,
@@ -237,7 +238,7 @@ class PhotosViewModel @Inject constructor(
     ).map { featureFlag -> featureFlag.off }
         .stateIn(viewModelScope, Eagerly, false)
 
-    override val driveLinkFilter = { driveLink: DriveLink -> driveLink !is DriveLink.Album }
+    override val linkIdFilter = { linkId: LinkId -> linkId !is AlbumId }
 
     private var viewEvent: PhotosViewEvent? = null
     private var fetchingJob: Job? = null
@@ -643,12 +644,10 @@ class PhotosViewModel @Inject constructor(
 
         override val onTopAppBarNavigation = onTopAppBarNavigation {
             viewModelScope.launch { _homeEffect.emit(HomeEffect.OpenDrawer) }
-            Unit
         }
         override val onDriveLink = { driveLink: DriveLink ->
             onDriveLink(driveLink) {
                 driveLinkShareFlow.tryEmit(driveLink)
-                Unit
             }
         }
         override val onPhotoListingItem = { fileId: FileId ->
@@ -761,7 +760,6 @@ class PhotosViewModel @Inject constructor(
                     stopTime = stopTime,
                 )
             }
-            Unit
         }
     }.also { viewEvent ->
         this.viewEvent = viewEvent
@@ -944,7 +942,7 @@ class PhotosViewModel @Inject constructor(
         anchorsInLabel: Int,
     ): List<FastScrollAnchor> = fastScrollAnchors.getOrPut(items.itemsHash to anchors) {
         items.getFastScrollAnchors(anchors, anchorsInLabel) { captureTime ->
-            coRunCatching { fastScrollLabelFormatter.toSeparator(captureTime) }
+            coRunCatchingException { fastScrollLabelFormatter.toSeparator(captureTime) }
                 .getOrNull(
                     tag = VIEW_MODEL,
                     message = "Failed to format label for separator from capture time (sec): ${captureTime.value}",

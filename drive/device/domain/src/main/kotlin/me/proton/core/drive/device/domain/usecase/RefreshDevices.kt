@@ -19,14 +19,14 @@
 package me.proton.core.drive.device.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.device.domain.repository.DeviceRepository
 import javax.inject.Inject
 
 class RefreshDevices @Inject constructor(
     private val repository: DeviceRepository,
 ) {
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         repository.fetchAndStoreDevices(userId)
     }
 }

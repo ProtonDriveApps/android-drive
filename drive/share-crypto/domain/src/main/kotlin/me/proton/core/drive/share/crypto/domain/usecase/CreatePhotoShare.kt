@@ -30,7 +30,7 @@ import me.proton.core.drive.base.domain.api.ProtonApiCode
 import me.proton.core.drive.base.domain.extension.toDataResult
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.extension.transformSuccess
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.photo.CreatePhotoInfo
 import me.proton.core.drive.photo.domain.repository.PhotoRepository
 import me.proton.core.drive.share.domain.entity.Share
@@ -82,7 +82,7 @@ class CreatePhotoShare @Inject constructor(
         userId: UserId,
         volumeId: VolumeId,
         addressId: AddressId,
-    ): ShareId = coRunCatching {
+    ): ShareId = coRunCatchingException {
         photoRepository.createPhotoShareWithRootLink(
             userId = userId,
             photoInfo = createPhotoInfo(userId, volumeId, addressId).getOrThrow(),

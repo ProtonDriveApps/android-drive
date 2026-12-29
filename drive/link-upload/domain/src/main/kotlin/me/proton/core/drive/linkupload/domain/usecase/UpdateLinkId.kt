@@ -17,14 +17,18 @@
  */
 package me.proton.core.drive.linkupload.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.repository.LinkUploadRepository
 import javax.inject.Inject
 
 class UpdateLinkId @Inject constructor(
     private val linkUploadRepository: LinkUploadRepository,
 ) {
-    suspend operator fun invoke(uploadFileLinkId: Long, linkId: String) = coRunCatching {
-        linkUploadRepository.updateUploadFileLinkLinkId(uploadFileLinkId, linkId)
+    suspend operator fun invoke(
+        uploadFileLinkId: Long,
+        linkId: String,
+        revisionId: String,
+    ) = coRunCatchingException {
+        linkUploadRepository.updateUploadFileLinkLinkId(uploadFileLinkId, linkId, revisionId)
     }
 }

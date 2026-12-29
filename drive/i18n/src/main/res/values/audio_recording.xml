@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~ Copyright (c) 2026 Proton AG.
+  ~ This file is part of Proton Core.
+  ~
+  ~ Proton Core is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU General Public License as published by
+  ~ the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ Proton Core is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU General Public License
+  ~ along with Proton Core.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<resources>
+    <string name="folder_option_record_audio">Record audio</string>
+    <string name="audio_recording_title">Recording</string>
+    <string name="audio_recording_stop_action">Stop</string>
+    <string name="audio_recording_level_description">Sound level</string>
+    <string name="audio_recording_discard_title">Discard recording?</string>
+    <string name="audio_recording_discard_message">The recording will be deleted.</string>
+    <string name="audio_recording_discard_action">Discard</string>
+    <string name="audio_recording_failed">Recording failed</string>
+    <string name="audio_recording_storage_full">Recording stopped because the device storage is full</string>
+    <string name="error_microphone_permission">Microphone permission is required.</string>
+    <string name="audio_recording_save_title">Save recording</string>
+    <string name="audio_recording_save_audio_title">M4A</string>
+    <string name="audio_recording_save_audio_description">Audio file of the recording</string>
+    <string name="audio_recording_save_text_title">TXT</string>
+    <string name="audio_recording_save_text_description">Transcript of the recording, made on this device</string>
+    <string name="audio_recording_save_text_loading">Checking the languages this device can transcribe</string>
+    <string name="audio_recording_language_title">Language</string>
+    <string name="audio_recording_language_picker_title">Transcription language</string>
+    <string name="audio_recording_transcript_label">Transcript</string>
+    <string name="audio_recording_transcript_downloading">Downloading the language…</string>
+    <string name="audio_recording_transcript_downloading_progress">Downloading the language… %1$d%%</string>
+    <string name="audio_recording_transcribing">Transcribing…</string>
+    <string name="audio_recording_no_speech">No speech was recognised</string>
+    <string name="audio_recording_transcription_no_connection">The language must be downloaded first. Connect to the internet and retry.</string>
+    <string name="audio_recording_transcription_failed">Transcription failed</string>
+</resources>

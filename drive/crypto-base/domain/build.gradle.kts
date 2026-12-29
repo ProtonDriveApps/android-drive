@@ -29,6 +29,4 @@ driveModule(hilt = true) {
     api(libs.core.auth.domain)
     api(libs.core.cryptoCommon)
     api(libs.core.key.domain)
-
-    androidTestImplementation(libs.core.crypto.android)
 }

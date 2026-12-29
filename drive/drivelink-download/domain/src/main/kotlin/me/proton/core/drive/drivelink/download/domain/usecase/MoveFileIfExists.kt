@@ -21,7 +21,7 @@ package me.proton.core.drive.drivelink.download.domain.usecase
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.usecase.GetCacheFolder
 import me.proton.core.drive.base.domain.usecase.GetPermanentFolder
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.file.base.domain.extension.moveTo
 import me.proton.core.drive.link.domain.extension.decryptedFileName
 import me.proton.core.drive.link.domain.extension.nodeUid
@@ -40,7 +40,7 @@ class MoveFileIfExists @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         revisionUid: RevisionUid,
-    ): Result<File> = coRunCatching {
+    ): Result<File> = coRunCatchingException {
         move(
             userId = userId,
             revisionUid = revisionUid,

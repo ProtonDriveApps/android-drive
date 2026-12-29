@@ -43,14 +43,15 @@ class RecentlyAccessedRepositoryImpl @Inject constructor(
         db.recentlyAccessedDao.getAll(userId, limit).map { row -> row.toRecentlyAccessed() }
 
     override suspend fun delete(items: List<RecentlyAccessed>) {
-        val accessTime = items.maxOfOrNull { item -> item.accessTime.value } ?: return
         db.inTransaction {
-            items.groupBy { item -> item.linkId.shareId }.forEach { (shareId, shareItems) ->
+            // One delete per reported time, so an access recorded during the report is kept.
+            items.groupBy { item -> item.linkId.shareId to item.accessTime }.forEach { (key, groupItems) ->
+                val (shareId, accessTime) = key
                 db.recentlyAccessedDao.delete(
                     userId = shareId.userId,
                     shareId = shareId.id,
-                    linkIds = shareItems.map { item -> item.linkId.id },
-                    accessTime = accessTime,
+                    linkIds = groupItems.map { item -> item.linkId.id },
+                    accessTime = accessTime.value,
                 )
             }
         }

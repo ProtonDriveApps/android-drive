@@ -50,7 +50,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import coil.compose.LocalImageLoader
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -72,6 +71,7 @@ import me.proton.core.drive.base.presentation.extension.rememberVisibleItems
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.LinkId
+import me.proton.core.drive.thumbnail.presentation.coil.LocalDriveImageLoader
 import me.proton.core.drive.user.presentation.quota.component.StorageBanner
 import me.proton.core.drive.base.presentation.R as BasePresentation
 
@@ -182,7 +182,7 @@ fun PhotosContent(
     val driveLinksMap by driveLinksFlow.collectAsStateWithLifecycle(initialValue = emptyMap())
     val visibleItems = gridState.rememberVisibleItems()
     val localContext = LocalContext.current
-    val imageLoader = LocalImageLoader.current
+    val imageLoader = LocalDriveImageLoader.current
     val precacheDisposables = remember { mutableMapOf<LinkId, Disposable>() }
     LaunchedEffect(visibleItems, driveLinksMap) {
         items.itemSnapshotList.items

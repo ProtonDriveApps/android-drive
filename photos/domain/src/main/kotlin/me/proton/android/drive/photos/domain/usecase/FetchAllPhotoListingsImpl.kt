@@ -21,7 +21,7 @@ package me.proton.android.drive.photos.domain.usecase
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.PhotoTag
 import me.proton.core.drive.photo.domain.entity.PhotoListing
@@ -43,7 +43,7 @@ class FetchAllPhotoListingsImpl @Inject constructor(
         volumeId: VolumeId,
         pageSize: Int,
         linkId: FileId?,
-    ): Result<List<PhotoListing>> = coRunCatching {
+    ): Result<List<PhotoListing>> = coRunCatchingException {
         val share = getPhotoShare(userId, volumeId).toResult().getOrThrow()
         val photoListings = mutableListOf<PhotoListing>()
         fetchPages(
@@ -66,7 +66,7 @@ class FetchAllPhotoListingsImpl @Inject constructor(
         tag: PhotoTag?,
         initialPageKey: String?,
         postPageProcess: suspend (nextKey: String?, isComplete: Boolean, pageCount: Int) -> Unit,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         fetchPages(
             userId = userId,
             volumeId = volumeId,

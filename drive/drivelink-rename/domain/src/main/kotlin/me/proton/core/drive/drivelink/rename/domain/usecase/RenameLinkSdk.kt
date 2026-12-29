@@ -21,7 +21,7 @@ package me.proton.core.drive.drivelink.rename.domain.usecase
 import kotlinx.coroutines.flow.toList
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.link.domain.usecase.ValidateLinkName
 import me.proton.drive.sdk.entity.NodeMoveItem
@@ -38,7 +38,7 @@ class RenameLinkSdk @Inject constructor(
         userId: UserId,
         nodeUid: NodeUid,
         linkName: String,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         // TODO: Remove when SDK validate name
         val validatedName = validateLinkName(linkName).getOrThrow()
 

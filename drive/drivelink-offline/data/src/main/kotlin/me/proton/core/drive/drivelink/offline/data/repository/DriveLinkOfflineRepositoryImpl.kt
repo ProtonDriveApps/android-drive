@@ -21,7 +21,7 @@ package me.proton.core.drive.drivelink.offline.data.repository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import javax.inject.Inject
 import me.proton.core.drive.drivelink.data.extension.toDriveLinks
@@ -37,7 +37,7 @@ class DriveLinkOfflineRepositoryImpl @Inject constructor(
 
     override fun getOfflineDriveLinks(userId: UserId, fromIndex: Int, count: Int): Flow<Result<List<DriveLink>>> =
         db.driveLinkOfflineDao.getOfflineLinks(userId, count, fromIndex).map { entities ->
-            coRunCatching {
+            coRunCatchingException {
                 entities.toDriveLinks()
             }
         }

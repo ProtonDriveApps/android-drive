@@ -19,7 +19,7 @@ package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.usecase.GetSignatureAddress
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.DecryptNestedPrivateKey
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.entity.ShareKey
@@ -40,7 +40,7 @@ class BuildShareKey @Inject constructor(
     private val getSignatureAddress: GetSignatureAddress,
     private val getPublicAddressKeys: GetPublicAddressKeys,
 ) {
-    suspend operator fun invoke(share: Share): Result<Key.Node> = coRunCatching {
+    suspend operator fun invoke(share: Share): Result<Key.Node> = coRunCatchingException {
         val userId = share.id.userId
         val addressId = requireNotNull(share.addressId) {
             "share address id is required to build share key"
@@ -58,7 +58,7 @@ class BuildShareKey @Inject constructor(
         )
     }
 
-    suspend operator fun invoke(shareId: ShareId) = coRunCatching {
+    suspend operator fun invoke(shareId: ShareId) = coRunCatchingException {
         invoke(
             getShare(shareId).toResult().getOrThrow(),
         ).getOrThrow()

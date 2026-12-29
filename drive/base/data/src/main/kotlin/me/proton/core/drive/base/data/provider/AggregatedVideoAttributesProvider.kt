@@ -23,7 +23,7 @@ import kotlinx.coroutines.Job
 import me.proton.core.drive.base.domain.entity.FileAttributes
 import me.proton.core.drive.base.domain.entity.VideoAttributes
 import me.proton.core.drive.base.domain.provider.FileAttributesProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 
@@ -36,7 +36,7 @@ class AggregatedVideoAttributesProvider @Inject constructor(
     override suspend fun getFileAttributes(
         uriString: String,
         mimeType: String,
-    ): FileAttributes? = coRunCatching(coroutineContext) {
+    ): FileAttributes? = coRunCatchingException(coroutineContext) {
         val exifAttributes = exifVideoAttributesProvider.getFileAttributes(uriString, mimeType)
         val mediaRetrieverAttributes = mediaRetrieverVideoAttributesProvider.getFileAttributes(uriString, mimeType)
         takeIf { exifAttributes != null || mediaRetrieverAttributes != null }?.let {

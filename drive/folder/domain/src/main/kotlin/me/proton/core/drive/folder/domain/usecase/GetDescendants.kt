@@ -22,7 +22,6 @@ import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderContext
 import me.proton.core.drive.link.domain.entity.FolderId
@@ -82,7 +81,7 @@ class GetDescendants @Inject constructor(
         folderContext: FolderContext,
         refresh: Boolean? = null,
         includeProtonCloudFiles: Boolean = true,
-    ): Result<List<NodeContext>> = coRunCatching {
+    ): Result<List<NodeContext>> = coRunCatchingException {
         val volumeId = folderContext.nodeUid.volumeId
         invoke(folderContext.folderLink(), refresh)
             .getOrThrow()

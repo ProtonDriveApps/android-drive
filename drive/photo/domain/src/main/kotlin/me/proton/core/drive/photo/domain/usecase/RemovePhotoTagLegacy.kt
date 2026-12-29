@@ -19,7 +19,7 @@
 package me.proton.core.drive.photo.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.PhotoTag
@@ -33,7 +33,7 @@ class RemovePhotoTagLegacy @Inject constructor(
     private val getShare: GetShare,
     private val updateEventAction: UpdateEventAction,
 ) {
-    suspend operator fun invoke(fileId: FileId, tags: Set<PhotoTag>) = coRunCatching {
+    suspend operator fun invoke(fileId: FileId, tags: Set<PhotoTag>) = coRunCatchingException {
         val share = getShare(fileId.shareId).toResult().getOrThrow()
         updateEventAction(fileId.userId, share.volumeId) {
             repository.deleteTags(share.volumeId, fileId, tags)

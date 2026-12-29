@@ -22,8 +22,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
+import me.proton.core.drive.base.domain.repository.BaseRepository
 import me.proton.core.drive.device.data.db.DeviceDatabase
 import me.proton.core.drive.device.data.extension.toDevice
 import me.proton.core.drive.device.data.extension.toDeviceEntity
@@ -41,6 +43,7 @@ class DeviceRepositoryImpl @Inject constructor(
     private val db: DeviceDatabase,
     private val getShare: GetShare,
     private val getLink: GetLink,
+    private val baseRepository: BaseRepository,
 ) : DeviceRepository {
 
     override fun getDevicesFlow(
@@ -69,6 +72,7 @@ class DeviceRepositoryImpl @Inject constructor(
         db.inTransaction {
             db.deviceDao.deleteAll(userId)
             db.deviceDao.insertOrIgnore(*deviceEntities.toTypedArray())
+            baseRepository.setLastFetch(userId, getDevicesUrl(), TimestampMs())
         }
         return deviceEntities.map { deviceEntity -> deviceEntity.toDevice() }
     }
@@ -77,6 +81,12 @@ class DeviceRepositoryImpl @Inject constructor(
         db.deviceDao.getFlow(userId, deviceId.id).map { deviceEntity ->
             deviceEntity?.toDevice()
         }
+
+    override suspend fun getDeviceByRootLinkId(rootLinkId: FolderId): Device? =
+        db.deviceDao.getByRootLink(rootLinkId.shareId.userId, rootLinkId.shareId.id, rootLinkId.id)?.toDevice()
+
+    override suspend fun updateName(userId: UserId, deviceId: DeviceId, name: String) =
+        db.deviceDao.updateName(userId, deviceId.id, name)
 
     private suspend fun fetchShareAndFolder(folderId: FolderId) {
         getShare(folderId.shareId).toResult().getOrThrow()

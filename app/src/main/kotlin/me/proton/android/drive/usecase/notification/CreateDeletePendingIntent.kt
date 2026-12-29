@@ -36,13 +36,18 @@ class CreateDeletePendingIntent @Inject constructor(
     operator fun invoke(notificationId: NotificationId, notificationEvent: Event): PendingIntent? =
         PendingIntent.getBroadcast(
             appContext,
-            notificationEvent.deleteRequestCode,
+            notificationEvent.deleteRequestCode(notificationId),
             Intent(appContext, NotificationBroadcastReceiver::class.java).apply {
                 action = ACTION_DELETE
                 putExtra(EXTRA_NOTIFICATION_ID, notificationId.serialize())
             },
             PendingIntent.FLAG_IMMUTABLE
         )
+
+    private fun Event.deleteRequestCode(notificationId: NotificationId): Int = when (this) {
+        is Event.PendingUpload -> notificationId.serialize().hashCode()
+        else -> deleteRequestCode
+    }
 
     private val Event.deleteRequestCode: Int get() = when (this) {
         is Event.StorageFull -> REQUEST_CODE_STORAGE_FULL

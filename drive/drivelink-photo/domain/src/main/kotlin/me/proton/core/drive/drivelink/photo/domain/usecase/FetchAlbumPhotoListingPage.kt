@@ -19,7 +19,7 @@
 package me.proton.core.drive.drivelink.photo.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.photo.domain.entity.AlbumPhotoListingsPage
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.photo.domain.entity.PhotoListing
@@ -38,7 +38,7 @@ class FetchAlbumPhotoListingPage @Inject constructor(
         pageKey: String?,
         sortingBy: PhotoListing.Album.SortBy,
         sortingDirection: Direction,
-    ): Result<AlbumPhotoListingsPage> = coRunCatching {
+    ): Result<AlbumPhotoListingsPage> = coRunCatchingException {
         val (albumPhotoListings, saveAction) = albumRepository.fetchAlbumPhotoListings(
             userId = userId,
             volumeId = volumeId,

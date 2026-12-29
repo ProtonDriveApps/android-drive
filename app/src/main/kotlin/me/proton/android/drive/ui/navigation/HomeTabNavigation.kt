@@ -25,11 +25,27 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 
+/**
+ * Selects the home tab at [route], keeping the start tab at the bottom of the back stack and saving
+ * the state of the tab being left.
+ *
+ * The start tab is popped back to, never restored. A notification's deep link builds the start tab
+ * with the linked tab on top without going through this function, and popping the linked tab then
+ * saves its state for the start tab too, so restoring the start tab would open the linked tab
+ * again. Popping up to the start tab while it is on top also leaves an empty saved state for it,
+ * so restoring it would do nothing. If the start tab is not on the back stack, it is navigated to.
+ */
 fun NavController.navigateToHomeTab(route: String) {
+    val startDestinationId = graph.findStartDestination().id
+    val isStartTab = graph.findNode(route)?.id == startDestinationId
+    if (isStartTab) {
+        popBackStack(startDestinationId, inclusive = false, saveState = true)
+        if (currentDestination?.id == startDestinationId) return
+    }
     navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        popUpTo(startDestinationId) { saveState = true }
         launchSingleTop = true
-        restoreState = true
+        restoreState = !isStartTab
     }
 }
 

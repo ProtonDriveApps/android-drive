@@ -39,6 +39,7 @@ data class SettingsViewState(
     @StringRes val photosBackupSubtitleResId: Int,
     @StringRes val defaultHomeTabResId: Int,
     val isLogSettingVisible: Boolean = false,
+    val pendingUploadsCount: Int = 0,
     val localCacheSize: LocalCacheSize,
     /** Whether Markdown previews load remote images automatically; `null` hides the setting. */
     val loadRemoteImagesAutomatically: Boolean? = null,

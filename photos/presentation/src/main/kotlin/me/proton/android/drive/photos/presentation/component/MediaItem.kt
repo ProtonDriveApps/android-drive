@@ -53,11 +53,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.ImageLoader
-import coil.compose.LocalImageLoader
 import coil.request.Disposable
-import com.google.accompanist.placeholder.PlaceholderHighlight
-import com.google.accompanist.placeholder.placeholder
-import com.google.accompanist.placeholder.shimmer
 import me.proton.android.drive.photos.presentation.BuildConfig
 import me.proton.android.drive.photos.presentation.extension.thumbnailPainter
 import me.proton.core.compose.theme.ProtonDimens
@@ -73,6 +69,9 @@ import me.proton.core.drive.base.domain.entity.Permissions
 import me.proton.core.drive.base.domain.entity.TimestampS
 import me.proton.core.drive.base.domain.entity.toFileTypeCategory
 import me.proton.core.drive.base.presentation.component.CircleSelection
+import me.proton.core.drive.base.presentation.placeholder.PlaceholderHighlight
+import me.proton.core.drive.base.presentation.placeholder.placeholder
+import me.proton.core.drive.base.presentation.placeholder.shimmer
 import me.proton.core.drive.base.presentation.theme.DriveTheme
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.extension.isSharedByLinkOrWithUsers
@@ -91,6 +90,7 @@ import me.proton.core.drive.link.domain.entity.SharingDetails
 import me.proton.core.drive.linkdownload.domain.entity.DownloadState
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.shareurl.base.domain.entity.ShareUrlId
+import me.proton.core.drive.thumbnail.presentation.coil.LocalDriveImageLoader
 import me.proton.core.drive.thumbnail.presentation.entity.ThumbnailVO
 import me.proton.core.drive.thumbnail.presentation.extension.painter
 import me.proton.core.drive.thumbnail.presentation.extension.preCache
@@ -194,7 +194,6 @@ private fun MediaItem(
             .aspectRatio(0.75F)
             .driveLinkSemantics(link, LayoutType.Grid)
             .combinedClickable(
-                enabled = onClick != null,
                 onClick = { onClick(link) },
                 onLongClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -205,7 +204,7 @@ private fun MediaItem(
             .testTag(ProtonMediaItemTestTags.mediaItemPreviewBox)
     ) {
         val localContext = LocalContext.current
-        val imageLoader = LocalImageLoader.current
+        val imageLoader = LocalDriveImageLoader.current
         LaunchedEffect(localContext) {
             link.preCachePhotoThumbnail(localContext, imageLoader)
         }

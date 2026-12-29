@@ -29,8 +29,12 @@ driveModule(
     compose = true,
     i18n = true,
     showkase = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:base:presentation"))
     api(project(":drive:user:domain"))
     api(libs.core.key) // Needed for the User object from Core
+
+    testImplementation(libs.androidx.compose.ui.test.junit)
+    testImplementation(libs.androidx.compose.uiTestManifest)
 }

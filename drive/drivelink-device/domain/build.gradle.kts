@@ -33,5 +33,6 @@ driveModule(
     api(project(":drive:drivelink-rename:domain"))
     api(project(":drive:event-manager:base:domain"))
 
+    testImplementation(project(":drive:db"))
     testImplementation(project(":drive:device:data"))
 }

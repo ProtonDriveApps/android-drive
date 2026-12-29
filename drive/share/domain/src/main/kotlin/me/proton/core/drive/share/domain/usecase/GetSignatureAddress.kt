@@ -21,7 +21,7 @@ package me.proton.core.drive.share.domain.usecase
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag.KEY
 import me.proton.core.drive.base.domain.usecase.GetSignatureAddress
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.domain.entity.ShareId
 import javax.inject.Inject
 
@@ -31,7 +31,7 @@ class GetSignatureAddress @Inject constructor(
 ) {
     suspend operator fun invoke(
         shareId: ShareId,
-    ): Result<String> = coRunCatching {
+    ): Result<String> = coRunCatchingException {
         getAddressId(shareId)
             .getOrNull(KEY, "No address id found for $shareId, fallback to primary address")
             ?.let { addressId ->

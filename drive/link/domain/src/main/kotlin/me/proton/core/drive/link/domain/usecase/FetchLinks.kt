@@ -19,7 +19,7 @@
 package me.proton.core.drive.link.domain.usecase
 
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.Link
 import me.proton.core.drive.link.domain.repository.LinkRepository
 import me.proton.core.drive.share.domain.entity.ShareId
@@ -34,7 +34,7 @@ class FetchLinks @Inject constructor(
         shareId: ShareId,
         linkIds: Set<String>,
         storeInCache: Boolean = false,
-    ): Result<Pair<List<Link>, List<Link>>> = coRunCatching {
+    ): Result<Pair<List<Link>, List<Link>>> = coRunCatchingException {
         val parents = mutableListOf<Link>()
         val links = mutableListOf<Link>()
         linkIds.chunked(configurationProvider.apiPageSize).forEach { chunkedLinkIds ->

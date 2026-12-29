@@ -18,7 +18,7 @@
 package me.proton.core.drive.notification.domain.usecase
 
 import me.proton.core.drive.announce.event.domain.entity.Event
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.notification.domain.entity.NotificationId
 import me.proton.core.drive.notification.domain.repository.NotificationRepository
 import javax.inject.Inject
@@ -30,7 +30,7 @@ class SaveAndPublishNotification @Inject constructor(
     suspend operator fun invoke(
         notificationId: NotificationId,
         events: List<Event>,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         when (notificationId) {
             is NotificationId.User -> {
                 notificationRepository.insertNotificationEvents(notificationId, events)

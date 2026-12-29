@@ -22,7 +22,7 @@ import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.usecase.GetPermanentTempFolder
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.upload.domain.resolver.UriResolver
 import java.io.File
 import java.util.UUID
@@ -39,7 +39,7 @@ class CopyUriToPermanentTempFolder @Inject constructor(
         uriString: String,
         path: String = "",
         coroutineContext: CoroutineContext = Dispatchers.IO,
-    ): Result<Uri> = coRunCatching(coroutineContext) {
+    ): Result<Uri> = coRunCatchingException(coroutineContext) {
         val name = uriResolver.getName(uriString) ?: UUID.randomUUID().toString()
         val lastModified = uriResolver.getLastModified(uriString)
         val destination = File(getPermanentTempFolder(userId, path), name)

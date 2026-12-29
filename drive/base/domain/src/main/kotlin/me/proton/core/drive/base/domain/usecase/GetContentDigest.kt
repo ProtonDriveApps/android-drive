@@ -20,7 +20,7 @@ package me.proton.core.drive.base.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.getHexMessageDigest
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import java.io.File
 import java.io.InputStream
 import javax.inject.Inject
@@ -31,7 +31,7 @@ class GetContentDigest @Inject constructor(
 
     suspend operator fun invoke(
         file: File,
-    ): Result<String> = coRunCatching {
+    ): Result<String> = coRunCatchingException {
         file.inputStream().use { inputStream ->
             invoke(inputStream).getOrThrow()
         }
@@ -39,7 +39,7 @@ class GetContentDigest @Inject constructor(
 
     suspend operator fun invoke(
         inputStream: InputStream
-    ): Result<String> = coRunCatching {
+    ): Result<String> = coRunCatchingException {
         requireNotNull(
             inputStream.getHexMessageDigest(configurationProvider.contentDigestAlgorithm)
         ) { "No digest found" }

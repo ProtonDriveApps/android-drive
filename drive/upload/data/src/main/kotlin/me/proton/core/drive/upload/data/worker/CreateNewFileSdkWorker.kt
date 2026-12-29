@@ -57,7 +57,7 @@ import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_USER_ID
 import me.proton.core.drive.upload.domain.exception.ContentSizeChangedException
 import me.proton.core.drive.base.domain.exception.SdkQueueTimeoutException
 import me.proton.core.drive.upload.domain.manager.UploadErrorManager
-import me.proton.core.drive.upload.domain.usecase.CreateNewFileSdk
+import me.proton.core.drive.upload.domain.usecase.CreateNewFile
 import java.io.FileNotFoundException
 import java.util.concurrent.TimeUnit
 import me.proton.core.drive.worker.domain.entity.Constraint
@@ -72,7 +72,7 @@ class CreateNewFileSdkWorker @AssistedInject constructor(
     broadcastMessages: BroadcastMessages,
     getUploadFileLink: GetUploadFileLink,
     uploadErrorManager: UploadErrorManager,
-    private val createNewFileSdk: CreateNewFileSdk,
+    private val createNewFile: CreateNewFile,
     private val isFeatureFlagEnabled: IsFeatureFlagEnabled,
     configurationProvider: ConfigurationProvider,
     updateName: UpdateName,
@@ -97,7 +97,7 @@ class CreateNewFileSdkWorker @AssistedInject constructor(
     override suspend fun doLimitedRetryUploadWork(uploadFileLink: UploadFileLink): Result {
         uploadFileLink.logWorkState("Creating upload file via SDK (size = ${uploadFileLink.size})")
         awaitAllowedNetwork(networkTypeProviders, uploadFileLink)
-        return createNewFileSdk(
+        return createNewFile(
             uploadFileLink = uploadFileLink,
             uriString = uriString,
         ).fold(

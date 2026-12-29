@@ -46,7 +46,7 @@ class CreateContentPendingIntent @Inject constructor(
                     putExtra(EXTRA_NOTIFICATION_ID, notificationId.serialize())
                 }
             )
-            getPendingIntent(0, PendingIntent.FLAG_IMMUTABLE)
+            getPendingIntent(notificationId.requestCode, PendingIntent.FLAG_IMMUTABLE)
         }
 
     operator fun invoke(notificationId: NotificationId): PendingIntent? =
@@ -56,6 +56,8 @@ class CreateContentPendingIntent @Inject constructor(
                     putExtra(EXTRA_NOTIFICATION_ID, notificationId.serialize())
                 }
             )
-            getPendingIntent(0, PendingIntent.FLAG_IMMUTABLE)
+            getPendingIntent(notificationId.requestCode, PendingIntent.FLAG_IMMUTABLE)
         }
+
+    private val NotificationId.requestCode: Int get() = serialize().hashCode()
 }

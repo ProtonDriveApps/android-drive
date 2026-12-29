@@ -31,7 +31,6 @@ driveModule(
     api(project(":drive:link:domain"))
 
     implementation(libs.core.network.domain)
-    implementation(project(":drive:feature-flag:domain"))
     implementation(project(":drive:share:domain"))
     implementation(project(":drive:volume:domain"))
 }

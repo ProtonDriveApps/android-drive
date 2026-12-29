@@ -22,7 +22,7 @@ import me.proton.android.drive.photos.domain.usecase.DisablePhotosBackupIfVolume
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
@@ -31,7 +31,7 @@ class HandleOnEventEndpointNotExists @Inject constructor(
     private val disablePhotosBackupIfVolumeInactive: DisablePhotosBackupIfVolumeInactive,
 ) {
 
-    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatchingException {
         CoreLogger.i(LogTag.EVENTS, "onEventEndpointNotExists: volume ${volumeId.id.logId()}")
         disablePhotosBackupIfVolumeInactive(userId, volumeId).getOrThrow()
     }

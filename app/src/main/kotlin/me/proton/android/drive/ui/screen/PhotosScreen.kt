@@ -35,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.flowWithLifecycle
 import androidx.paging.PagingData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -51,7 +52,6 @@ import me.proton.android.drive.ui.effect.HandleHomeEffect
 import me.proton.android.drive.ui.effect.PhotosEffect
 import me.proton.android.drive.ui.viewmodel.PhotosViewModel
 import me.proton.android.drive.ui.viewstate.HomeScaffoldState
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.drive.base.domain.entity.FastScrollAnchor
 import me.proton.core.drive.base.presentation.component.TopAppBar
 import me.proton.core.drive.base.presentation.component.TopBarActions
@@ -98,8 +98,8 @@ fun PhotosScreen(
             lifecycle = lifecycle,
         )
     }
-    val photos = rememberFlowWithLifecycle(flow = viewModel.photoItems)
-    val listEffect = rememberFlowWithLifecycle(flow = viewModel.listEffect)
+    val photos = remember(viewModel.photoItems, lifecycle) { viewModel.photoItems.flowWithLifecycle(lifecycle) }
+    val listEffect = remember(viewModel.listEffect, lifecycle) { viewModel.listEffect.flowWithLifecycle(lifecycle) }
 
     LaunchedEffect(viewModel, LocalContext.current) {
         viewModel.photosEffect.onEach { effect ->

@@ -23,12 +23,12 @@ import android.os.StatFs
 import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.base.domain.entity.StorageInfo
 import me.proton.core.drive.base.domain.usecase.GetInternalStorageInfo
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class GetInternalStorageInfoImpl @Inject constructor() : GetInternalStorageInfo {
 
-    override fun invoke(): Result<StorageInfo> = coRunCatching {
+    override fun invoke(): Result<StorageInfo> = coRunCatchingException {
         val stat = StatFs(Environment.getDataDirectory().path)
         StorageInfo(
             total = Bytes(stat.blockCountLong * stat.blockSizeLong),

@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.map
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.extension.requireIsInstance
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.data.db.DriveFeatureFlagDatabase
 import me.proton.core.drive.feature.flag.data.db.entity.DriveFeatureFlagRefreshEntity
 import me.proton.core.drive.feature.flag.data.extension.toFeatureFlag
@@ -31,11 +31,13 @@ import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId
 import me.proton.core.drive.feature.flag.domain.repository.FeatureFlagRepository
 import me.proton.core.featureflag.domain.entity.FeatureId
+import me.proton.core.featureflag.domain.repository.FeatureFlagLocalDataSource
 import javax.inject.Inject
 import me.proton.core.featureflag.domain.repository.FeatureFlagRepository as CoreFeatureFlagRepository
 
 class FeatureFlagRepositoryImpl @Inject constructor(
     private val coreFeatureFlagRepository: CoreFeatureFlagRepository,
+    private val featureFlagLocalDataSource: FeatureFlagLocalDataSource,
     private val db: DriveFeatureFlagDatabase
 ) : FeatureFlagRepository {
 
@@ -53,6 +55,14 @@ class FeatureFlagRepositoryImpl @Inject constructor(
             it?.toFeatureFlag(featureFlagId.userId)
         }
 
+    override fun getLocalFeatureFlagFlow(featureFlagId: FeatureFlagId): Flow<FeatureFlag?> {
+        val featureId = FeatureId(featureFlagId.id)
+        return featureFlagLocalDataSource.observe(featureFlagId.userId, setOf(featureId)).map { featureFlags ->
+            featureFlags.associateBy { featureFlag -> featureFlag.featureId }[featureId]
+                ?.toFeatureFlag(featureFlagId.userId)
+        }
+    }
+
     override suspend fun refresh(
         featureFlagId: FeatureFlagId,
         refreshId: FeatureFlagRepository.RefreshId,
@@ -64,7 +74,7 @@ class FeatureFlagRepositoryImpl @Inject constructor(
     override suspend fun refresh(
         userId: UserId,
         refreshId: FeatureFlagRepository.RefreshId,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         coreFeatureFlagRepository.getAll(userId)
         db.driveFeatureFlagRefreshDao.insertOrUpdate(
             DriveFeatureFlagRefreshEntity(
@@ -86,7 +96,7 @@ class FeatureFlagRepositoryImpl @Inject constructor(
     private suspend fun refreshLegacy(
         featureFlagId: FeatureFlagId.Legacy,
         refreshId: FeatureFlagRepository.RefreshId,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         requireIsInstance<FeatureFlagRepository.RefreshId.Legacy>(refreshId) {
             "$featureFlagId of type FeatureFlagId.Legacy requires $refreshId of type FeatureFlagRepository.RefreshId.Legacy"
         }
@@ -107,7 +117,7 @@ class FeatureFlagRepositoryImpl @Inject constructor(
     }
 
     override suspend fun update(featureFlagId: FeatureFlagId.Legacy, value: Boolean): Result<Unit> =
-        coRunCatching {
+        coRunCatchingException {
             coreFeatureFlagRepository.get(
                 userId = featureFlagId.userId,
                 featureId = FeatureId(id = featureFlagId.id),

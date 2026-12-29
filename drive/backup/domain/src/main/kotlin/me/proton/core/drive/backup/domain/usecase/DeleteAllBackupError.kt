@@ -20,17 +20,17 @@ package me.proton.core.drive.backup.domain.usecase
 
 import me.proton.core.drive.backup.domain.entity.BackupErrorType
 import me.proton.core.drive.backup.domain.repository.BackupErrorRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import javax.inject.Inject
 
 class DeleteAllBackupError @Inject constructor(
     private val repository: BackupErrorRepository,
 ) {
-    suspend operator fun invoke(folderId: FolderId) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId) = coRunCatchingException {
         repository.deleteAll(folderId)
     }
-    suspend operator fun invoke(folderId: FolderId, type: BackupErrorType) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId, type: BackupErrorType) = coRunCatchingException {
         repository.deleteAllByType(folderId, type)
     }
 }

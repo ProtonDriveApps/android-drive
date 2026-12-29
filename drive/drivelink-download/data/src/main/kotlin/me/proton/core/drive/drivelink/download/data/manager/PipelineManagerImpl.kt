@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.proton.core.drive.base.data.extension.log
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.download.domain.entity.Pipeline
 import me.proton.core.drive.drivelink.download.domain.manager.PipelineManager
 import me.proton.core.util.kotlin.CoreLogger
@@ -49,7 +49,7 @@ class PipelineManagerImpl<T : PipelineManager.Task>(
     override suspend fun start(
         taskProvider: PipelineManager.TaskProvider<T>,
         coroutineContext: CoroutineContext,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         mutex.withLock {
             require(this.scope == null) {
                 "Call start only once or call stop before calling start"
@@ -68,7 +68,7 @@ class PipelineManagerImpl<T : PipelineManager.Task>(
             .getOrThrow()
     }
 
-    override suspend fun stop() = coRunCatching {
+    override suspend fun stop() = coRunCatchingException {
         CoreLogger.d(
             tag = logTag,
             message = "PipelineManager stop",
@@ -82,7 +82,7 @@ class PipelineManagerImpl<T : PipelineManager.Task>(
         Unit
     }
 
-    override suspend fun startPipelines() = coRunCatching {
+    override suspend fun startPipelines() = coRunCatchingException {
         mutex.withLock {
             val scope = requireNotNull(this.scope) { "Cannot start pipelines without a scope" }
             val taskProvider = requireNotNull(this.taskProvider) {

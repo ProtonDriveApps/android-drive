@@ -21,7 +21,7 @@ package me.proton.core.drive.photo.domain.usecase
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.function.pagedList
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.AlbumContext
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.NodeContext
@@ -40,7 +40,7 @@ class GetAllAlbumDirectChildren @Inject constructor(
     suspend operator fun invoke(
         albumContext: AlbumContext,
         refresh: Boolean = false,
-    ): Result<List<NodeContext>> = coRunCatching {
+    ): Result<List<NodeContext>> = coRunCatchingException {
         getAllAlbumChildren(
             albumContext = albumContext,
             refresh = refresh,
@@ -51,7 +51,7 @@ class GetAllAlbumDirectChildren @Inject constructor(
     suspend operator fun invoke(
         albumId: AlbumId,
         refresh: Boolean = false,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         getAllAlbumChildren(
             volumeId = getShare(albumId.shareId).toResult().getOrThrow().volumeId,
             albumId = albumId,
@@ -64,7 +64,7 @@ class GetAllAlbumDirectChildren @Inject constructor(
         volumeId: VolumeId,
         albumId: AlbumId,
         refresh: Boolean = false,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         getAllAlbumChildren(
             volumeId = volumeId,
             albumId = albumId,
@@ -78,7 +78,7 @@ class GetAllAlbumDirectChildren @Inject constructor(
         albumId: AlbumId,
         includeTrashedChildren: Boolean,
         sortingBy: PhotoListing.Album.SortBy = PhotoListing.Album.SortBy.CAPTURED,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         val albumPhotoListings: MutableList<PhotoListing.Album> = mutableListOf()
         var anchorId: String? = null
         var hasMore = true

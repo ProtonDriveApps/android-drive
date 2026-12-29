@@ -18,6 +18,7 @@
 package me.proton.core.drive.linkupload.data.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.data.db.DatabaseLimits.MAX_VARIABLE_NUMBER
@@ -25,7 +26,6 @@ import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.base.domain.entity.CameraExifTags
 import me.proton.core.drive.base.domain.entity.Location
 import me.proton.core.drive.base.domain.entity.MediaResolution
-import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.entity.TimestampS
 import me.proton.core.drive.base.domain.extension.bytes
 import me.proton.core.drive.base.domain.extension.iterator
@@ -76,8 +76,11 @@ class LinkUploadRepositoryImpl @Inject constructor(
     override suspend fun getUploadFileLink(userId: UserId, nodeUid: NodeUid): UploadFileLink? =
         db.linkUploadDao.get(userId, nodeUid.volumeId.id, nodeUid.linkId)?.toUploadFileLink()
 
-    override suspend fun updateUploadFileLinkLinkId(uploadFileLinkId: Long, linkId: String) =
-        db.linkUploadDao.updateLinkId(uploadFileLinkId, linkId)
+    override suspend fun updateUploadFileLinkLinkId(
+        uploadFileLinkId: Long,
+        linkId: String,
+        revisionId: String,
+    ) = db.linkUploadDao.updateLinkId(uploadFileLinkId, linkId, revisionId)
 
     override suspend fun getUploadFileLink(uploadFileLinkId: Long): UploadFileLink? =
         db.linkUploadDao.get(uploadFileLinkId)?.toUploadFileLink()
@@ -230,26 +233,8 @@ class LinkUploadRepositoryImpl @Inject constructor(
     override suspend fun updateUploadFileLinkName(uploadFileLinkId: Long, name: String) =
         db.linkUploadDao.updateName(uploadFileLinkId, name)
 
-    override suspend fun updateUploadFileLinkUri(
-        uploadFileLinkId: Long,
-        uriString: String,
-        permissionUri: String?,
-    ) =
-        db.linkUploadDao.updateUri(uploadFileLinkId, uriString, permissionUri)
-
-    override suspend fun updateUploadFileLinkUri(
-        uploadFileLinkId: Long,
-        uriString: String,
-        permissionUri: String?,
-        shouldDeleteSourceUri: Boolean,
-    ) =
-        db.linkUploadDao.updateUri(uploadFileLinkId, uriString, permissionUri, shouldDeleteSourceUri)
-
     override suspend fun updateUploadFileLinkSize(uploadFileLinkId: Long, size: Bytes) =
         db.linkUploadDao.updateSize(uploadFileLinkId, size.value)
-
-    override suspend fun updateUploadFileLinkLastModified(uploadFileLinkId: Long, lastModified: TimestampMs?) =
-        db.linkUploadDao.updateLastModified(uploadFileLinkId, lastModified?.value)
 
     override suspend fun updateUploadFileLinkMediaResolution(uploadFileLinkId: Long, mediaResolution: MediaResolution) =
         db.linkUploadDao.updateMediaResolution(
@@ -300,6 +285,10 @@ class LinkUploadRepositoryImpl @Inject constructor(
     override suspend fun removeUploadFileLink(uploadFileLinkId: Long) =
         db.linkUploadDao.delete(uploadFileLinkId)
 
+    override suspend fun removeUploadFileLinks(uploadFileLinkIds: List<Long>) = db.inTransaction {
+        uploadFileLinkIds.chunked(MAX_VARIABLE_NUMBER).forEach { ids -> db.linkUploadDao.deleteAll(ids) }
+    }
+
     override suspend fun removeAllUploadFileLinks(userId: UserId, uploadState: UploadState) =
         db.linkUploadDao.deleteAll(userId, uploadState)
 
@@ -324,6 +313,9 @@ class LinkUploadRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun removeAllUploadFileLinksWithoutUri(userId: UserId): Int =
+        db.linkUploadDao.deleteAllWithoutUri(userId)
+
     override suspend fun insertUploadBulk(uploadBulk: UploadBulk): UploadBulk = db.inTransaction {
         val uploadBulkId = db.uploadBulkDao.insert(uploadBulk.toUploadBulkEntity())
         db.uploadBulkDao.insert(
@@ -346,5 +338,29 @@ class LinkUploadRepositoryImpl @Inject constructor(
 
     override suspend fun removeUploadBulkUriStrings(uploadBulkId: Long, uriStrings: List<String>) =
         db.uploadBulkDao.delete(uploadBulkId, uriStrings)
+
+    override suspend fun removeUploadBulkUriStrings(userId: UserId, uriStrings: List<String>) = db.inTransaction {
+        uriStrings.chunked(MAX_VARIABLE_NUMBER).forEach { chunk ->
+            val uploadBulkIds = db.uploadBulkDao.getIds(userId, chunk)
+            db.uploadBulkDao.delete(userId, chunk)
+            db.uploadBulkDao.deleteEmpty(uploadBulkIds)
+        }
+    }
+
+    override suspend fun removeUploadBulks(userId: UserId): List<UploadBulk> = db.inTransaction {
+        db.uploadBulkDao.getAll(userId)
+            .map { uploadBulkWithUri -> uploadBulkWithUri.toUploadBulk() }
+            .also { db.uploadBulkDao.deleteAll(userId) }
+    }
+
+    override suspend fun removeUploadBulks(userId: UserId, folderId: FolderId): List<UploadBulk> = db.inTransaction {
+        db.uploadBulkDao.getAll(userId, folderId.id)
+            .map { uploadBulkWithUri -> uploadBulkWithUri.toUploadBulk() }
+            .also { db.uploadBulkDao.deleteAll(userId, folderId.id) }
+    }
+
+    override fun getUploadBulkUriStrings(userId: UserId): Flow<List<String>> =
+        db.uploadBulkDao.getUriStringsFlow(userId)
+            .distinctUntilChanged()
 }
 

@@ -23,7 +23,7 @@ import me.proton.core.drive.backup.domain.entity.BackupFolder
 import me.proton.core.drive.backup.domain.manager.BackupManager
 import me.proton.core.drive.base.domain.entity.TimestampS
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
@@ -49,11 +49,11 @@ class SyncStaleFolders(
         } ?: false
     }
 
-    suspend operator fun invoke(folderId: FolderId, uploadPriority: Long) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId, uploadPriority: Long) = coRunCatchingException {
         getAllFolders(folderId).sync(uploadPriority)
     }
 
-    suspend operator fun invoke(userId: UserId, uploadPriority: Long) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, uploadPriority: Long) = coRunCatchingException {
         getAllFolders(userId).sync(uploadPriority)
     }
 

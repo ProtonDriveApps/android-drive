@@ -37,6 +37,8 @@ class TestUriResolver @Inject constructor() : UriResolver {
     /** Every stream [inputStream] returned, in order. */
     val inputStreams: MutableList<TestInputStream> = Collections.synchronizedList(mutableListOf())
 
+    val lastModifiedTimes: MutableMap<String, TimestampMs?> = Collections.synchronizedMap(mutableMapOf())
+
     override suspend fun <T> useInputStream(
         uriString: String,
         block: suspend (InputStream) -> T,
@@ -56,7 +58,8 @@ class TestUriResolver @Inject constructor() : UriResolver {
 
     override suspend fun getMimeType(uriString: String): String = "application/octet-stream"
 
-    override suspend fun getLastModified(uriString: String): TimestampMs = TimestampMs()
+    override suspend fun getLastModified(uriString: String): TimestampMs? =
+        if (uriString in lastModifiedTimes) lastModifiedTimes[uriString] else TimestampMs()
 
     override suspend fun getParentName(
         uriString: String,

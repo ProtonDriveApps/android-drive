@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.photo.domain.repository.PhotoRepository
 import javax.inject.Inject
@@ -26,7 +26,7 @@ import javax.inject.Inject
 class DeletePhotoListings @Inject constructor(
     private val photoRepository: PhotoRepository,
 ) {
-    suspend operator fun invoke(linkIds: List<LinkId>): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(linkIds: List<LinkId>): Result<Unit> = coRunCatchingException {
         photoRepository.delete(linkIds)
     }
 }

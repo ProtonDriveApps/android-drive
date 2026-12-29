@@ -45,7 +45,10 @@ class DriveRule(testInstance: Any) : ExternalResource() {
 
     lateinit var db: TestDatabase
 
-    /** The [CoreLogger] of the test; its [PrintStreamLogger.loggedThrowables] shows what was logged. */
+    /**
+     * The [CoreLogger] of the test: [PrintStreamLogger.loggedThrowables] records calls with a throwable,
+     * [PrintStreamLogger.loggedMessages] calls without one.
+     */
     val logger = PrintStreamLogger()
     val server = MockWebServer()
 
@@ -63,6 +66,7 @@ class DriveRule(testInstance: Any) : ExternalResource() {
         server.start()
         server.dispatcher = DriveDispatcher()
         TestConfigurationProvider.testBaseUrl = server.url("/").toString()
+        TestBuildConfigFieldsProvider.sdkVersionName = TestBuildConfigFieldsProvider.DEFAULT_SDK_VERSION_NAME
 
         hiltRule.inject()
         with(EntryPointAccessors.fromApplication<DriveRuleEntryPoint>(context)) {

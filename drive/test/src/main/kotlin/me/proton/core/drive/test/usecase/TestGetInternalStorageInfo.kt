@@ -21,7 +21,7 @@ package me.proton.core.drive.test.usecase
 import me.proton.core.drive.base.domain.entity.StorageInfo
 import me.proton.core.drive.base.domain.extension.bytes
 import me.proton.core.drive.base.domain.usecase.GetInternalStorageInfo
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,7 +29,9 @@ import javax.inject.Singleton
 class TestGetInternalStorageInfo @Inject constructor() : GetInternalStorageInfo {
 
     var storageInfo: StorageInfo = StorageInfo(0.bytes, 0.bytes)
-    override fun invoke(): Result<StorageInfo> = coRunCatching {
+    var error: Throwable? = null
+    override fun invoke(): Result<StorageInfo> = coRunCatchingException {
+        error?.let { error -> throw error }
         storageInfo
     }
 }

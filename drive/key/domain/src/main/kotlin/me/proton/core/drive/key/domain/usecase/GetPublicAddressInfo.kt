@@ -27,7 +27,7 @@ import me.proton.core.drive.base.domain.extension.isOlderThen
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.repository.BaseRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.key.domain.extension.hasKeys
 import me.proton.core.drive.key.domain.repository.StalePublicAddressKeyRepository
 import me.proton.core.key.domain.entity.key.PublicAddressInfo
@@ -49,7 +49,7 @@ class GetPublicAddressInfo @Inject constructor(
         email: String,
         source: Source,
         unverified: Boolean = false
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         publicAddressRepository.getPublicAddressInfo(
             sessionUserId = userId,
             email = email,
@@ -73,7 +73,7 @@ class GetPublicAddressInfo @Inject constructor(
         email: String,
         unverified: Boolean = false,
         isStale: Boolean = false,
-    ): Result<PublicAddressInfo?> = coRunCatching {
+    ): Result<PublicAddressInfo?> = coRunCatchingException {
         val url = "$publicAddressInfoUrl?email=$email"
         if ((hasStalePublicAddressKeys(userId, email).getOrThrow() || isStale) && isAllowedToFetch(userId, url)) {
             invoke(userId, email, Source.RemoteNoCache, unverified).getOrThrow().also {

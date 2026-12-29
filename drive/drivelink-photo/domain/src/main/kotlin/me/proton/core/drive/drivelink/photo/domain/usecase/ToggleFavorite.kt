@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.drivelink.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKUpdatePhotos
 import me.proton.core.drive.feature.flag.domain.extension.on
@@ -34,7 +34,7 @@ class ToggleFavorite @Inject constructor(
 ) {
     suspend operator fun invoke(
         driveLink: DriveLink.File,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         if (getFeatureFlag(driveAndroidSDKUpdatePhotos(driveLink.userId)).on) {
             val nodeUid = driveLink.id.nodeUid(driveLink.volumeId)
             val resultPair = toggleFavoriteSdk(driveLink)

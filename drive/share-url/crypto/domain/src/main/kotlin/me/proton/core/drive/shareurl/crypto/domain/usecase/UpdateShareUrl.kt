@@ -20,7 +20,7 @@ package me.proton.core.drive.shareurl.crypto.domain.usecase
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.formatter.DateTimeFormatter
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.share.CreateShareUrlCustomPasswordInfo
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.share.domain.usecase.GetShare
@@ -50,7 +50,7 @@ class UpdateShareUrl @Inject constructor(
         customPassword: String?,
         expirationDateIso8601: String?,
         updateExpirationDate: Boolean,
-    ): Result<ShareUrl> = coRunCatching {
+    ): Result<ShareUrl> = coRunCatchingException {
         val shareUrlCustomPasswordInfo = customPassword?.let {
             shareUrlCustomPasswordInfo(volumeId, shareUrlId, customPassword)
         }
@@ -74,7 +74,7 @@ class UpdateShareUrl @Inject constructor(
         shareUrlId: ShareUrlId,
         shareUrlCustomPasswordInfo: ShareUrlCustomPasswordInfo?,
         shareUrlExpirationDurationInfo : ShareUrlExpirationDurationInfo?,
-    ): Result<ShareUrl> = coRunCatching {
+    ): Result<ShareUrl> = coRunCatchingException {
         updateEventAction(shareUrlId.userId, volumeId) {
             shareUrlRepository.updateShareUrl(
                 volumeId = volumeId,

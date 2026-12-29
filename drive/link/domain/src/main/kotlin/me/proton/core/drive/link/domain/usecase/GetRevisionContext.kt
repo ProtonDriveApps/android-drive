@@ -18,7 +18,7 @@
 package me.proton.core.drive.link.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.entity.RevisionContext
 import me.proton.core.drive.link.domain.extension.revisionUid
@@ -36,7 +36,7 @@ class GetRevisionContext @Inject constructor(
     suspend operator fun invoke(
         linkId: LinkId,
         revisionId: String,
-    ): Result<RevisionContext> = coRunCatching {
+    ): Result<RevisionContext> = coRunCatchingException {
         val share = getShare(linkId.shareId).toResult().getOrThrow()
         RevisionContext(
             userId = linkId.userId,

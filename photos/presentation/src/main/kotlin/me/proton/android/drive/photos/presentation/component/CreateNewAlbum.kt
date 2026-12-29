@@ -35,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,8 +64,8 @@ import me.proton.android.drive.photos.presentation.viewevent.CreateNewAlbumViewE
 import me.proton.android.drive.photos.presentation.viewstate.CreateNewAlbumViewState
 import me.proton.core.compose.theme.ProtonDimens
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.textNorm
 import me.proton.core.drive.base.presentation.component.ProtonIconTextButton
+import me.proton.core.drive.base.presentation.component.protonTextFieldColors
 import me.proton.core.drive.base.presentation.extension.aroundVisibleItems
 import me.proton.core.drive.base.presentation.extension.rememberVisibleItems
 import me.proton.core.drive.base.presentation.theme.DriveTheme
@@ -345,27 +344,6 @@ fun RemoveIcon(
         )
     }
 }
-
-@Composable
-fun TextFieldDefaults.protonTextFieldColors(): TextFieldColors =
-    colors(
-        focusedTextColor = ProtonTheme.colors.textNorm,
-        unfocusedTextColor = ProtonTheme.colors.textNorm,
-        disabledTextColor = ProtonTheme.colors.textNorm(enabled = false),
-        focusedContainerColor = Color.Transparent,
-        unfocusedContainerColor = Color.Transparent,
-        disabledContainerColor = Color.Transparent,
-        errorContainerColor = Color.Transparent,
-        focusedLabelColor = Color.Transparent,
-        unfocusedLabelColor = Color.Transparent,
-        disabledLabelColor = Color.Transparent,
-        focusedIndicatorColor = Color.Transparent,
-        unfocusedIndicatorColor = Color.Transparent,
-        disabledIndicatorColor = Color.Transparent,
-        focusedPlaceholderColor = ProtonTheme.colors.textHint,
-        unfocusedPlaceholderColor = ProtonTheme.colors.textHint,
-        errorLabelColor = ProtonTheme.colors.notificationError,
-    )
 
 private const val MaxLines = 4
 

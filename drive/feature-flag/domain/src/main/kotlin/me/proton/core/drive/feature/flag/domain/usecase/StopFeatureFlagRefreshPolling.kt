@@ -19,14 +19,14 @@
 package me.proton.core.drive.feature.flag.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.manager.FeatureFlagWorkManager
 import javax.inject.Inject
 
 class StopFeatureFlagRefreshPolling @Inject constructor(
     private val featureFlagWorkManager: FeatureFlagWorkManager,
 ) {
-    suspend operator fun invoke(userId: UserId): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(userId: UserId): Result<Unit> = coRunCatchingException {
         featureFlagWorkManager.stop(userId)
     }
 }

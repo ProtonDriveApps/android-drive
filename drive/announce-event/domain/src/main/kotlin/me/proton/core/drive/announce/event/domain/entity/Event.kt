@@ -71,6 +71,22 @@ sealed class Event {
     }
 
     @Serializable
+    data class PendingUpload(
+        val pendingUploadId: String,
+        val state: State,
+    ) : Event() {
+        override val id: String =
+            "$EVENT_ID_PREFIX${this.javaClass.simpleName.uppercase()}_$pendingUploadId"
+        override val occurredAt: TimestampMs = TimestampMs()
+
+        enum class State {
+            FAILED,
+            CANCELLED,
+            RESOLVED,
+        }
+    }
+
+    @Serializable
     data class UploadSpeed(
         val bytes: Bytes,
         val elapsedTime: TimestampMs,

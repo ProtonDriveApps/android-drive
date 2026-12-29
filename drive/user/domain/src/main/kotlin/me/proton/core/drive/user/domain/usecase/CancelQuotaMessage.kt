@@ -20,7 +20,7 @@ package me.proton.core.drive.user.domain.usecase
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.bytes
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.user.domain.entity.QuotaLevel
 import me.proton.core.drive.user.domain.repository.QuotaRepository
 import javax.inject.Inject
@@ -29,7 +29,7 @@ class CancelQuotaMessage @Inject constructor(
     private val getUserMaxSpace: GetUserMaxSpace,
     private val repository: QuotaRepository,
 ) {
-    suspend operator fun invoke(userId: UserId, level: QuotaLevel) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, level: QuotaLevel) = coRunCatchingException {
         repository.insertOrUpdate(userId, level, getUserMaxSpace(userId).getOrThrow().bytes)
     }
 }

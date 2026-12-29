@@ -68,6 +68,12 @@ abstract class DeviceDao : BaseDao<DeviceEntity>() {
     )
     abstract suspend fun delete(userId: UserId, deviceId: String)
 
+    @Query("SELECT * FROM DeviceEntity WHERE user_id = :userId AND share_id = :shareId AND link_id = :linkId")
+    abstract suspend fun getByRootLink(userId: UserId, shareId: String, linkId: String): DeviceEntity?
+
+    @Query("UPDATE DeviceEntity SET name = :name WHERE user_id = :userId AND id = :deviceId")
+    abstract suspend fun updateName(userId: UserId, deviceId: String, name: String)
+
     @Query("DELETE FROM DeviceEntity WHERE user_id = :userId")
     abstract suspend fun deleteAll(userId: UserId)
 

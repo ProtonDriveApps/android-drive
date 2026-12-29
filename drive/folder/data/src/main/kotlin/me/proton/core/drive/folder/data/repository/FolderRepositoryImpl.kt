@@ -24,7 +24,7 @@ import me.proton.core.domain.arch.DataResult
 import me.proton.core.drive.base.domain.entity.SaveAction
 import me.proton.core.drive.base.domain.extension.asSuccess
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.folder.data.api.FolderApiDataSource
 import me.proton.core.drive.folder.data.db.FolderDatabase
 import me.proton.core.drive.folder.data.db.FolderMetadataEntity
@@ -54,7 +54,7 @@ class FolderRepositoryImpl @Inject constructor(
         folderId: FolderId,
         fromIndex: Int,
         count: Int,
-    ): Result<List<Link>> = coRunCatching {
+    ): Result<List<Link>> = coRunCatchingException {
         folderDao.getFolderChildren(
             folderId.userId,
             folderId.shareId.id,
@@ -66,7 +66,7 @@ class FolderRepositoryImpl @Inject constructor(
 
     override suspend fun fetchAllFolderChildren(
         folderId: FolderId,
-    ): Result<List<Link>> = coRunCatching {
+    ): Result<List<Link>> = coRunCatchingException {
         var pageIndex = 0
         val fetchedChildren = mutableListOf<Link>()
         do {
@@ -87,7 +87,7 @@ class FolderRepositoryImpl @Inject constructor(
         pageIndex: Int,
         pageSize: Int,
         sorting: Sorting,
-    ): Result<Pair<List<Link>, SaveAction>> = coRunCatching {
+    ): Result<Pair<List<Link>, SaveAction>> = coRunCatchingException {
         with(
             api.getFolderChildren(folderId, pageIndex, pageSize, sorting)
                 .map { linkDto -> linkDto.toLinkWithProperties(folderId.shareId) }
@@ -109,7 +109,7 @@ class FolderRepositoryImpl @Inject constructor(
     override suspend fun deleteFolderChildren(
         folderId: FolderId,
         linkIds: List<LinkId>,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         api.deleteFolderChildren(folderId, linkIds)
     }
 

@@ -28,4 +28,6 @@ interface DocumentsProviderRepository {
     fun getFileUri(documentId: DocumentId): Uri
 
     fun notifyDocumentChanged(documentId: DocumentId)
+
+    fun notifyRootsChanged()
 }

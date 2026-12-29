@@ -44,7 +44,7 @@ import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.NetworkTypeProviderType
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.extension.parentLinkId
@@ -223,7 +223,7 @@ abstract class UploadCoroutineWorker(
         val workerName = this@UploadCoroutineWorker.javaClass.simpleName
         CoreLogger.d(
             logTag(),
-            "$workerName($runAttemptCount) $message: $uriString [$workerId]"
+            "$workerName($runAttemptCount) $message [$workerId]"
         )
     }
 
@@ -231,7 +231,7 @@ abstract class UploadCoroutineWorker(
         isCancelled = true
     }
 
-    protected fun UploadFileLink.deleteSourceFile(fileProvider: FileProvider) = coRunCatching {
+    protected fun UploadFileLink.deleteSourceFile(fileProvider: FileProvider) = coRunCatchingException {
         if (shouldDeleteSourceUri) {
             uriString?.let {
                 val sourceFile = fileProvider.getFile(it)

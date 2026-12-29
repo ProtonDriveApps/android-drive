@@ -78,7 +78,6 @@
     <item quantity="few">%1$d articole</item>
     <item quantity="other">%1$d de articole</item>
   </plurals>
-  <string name="files_upload_verification_failed">Încărcare eșuată: verificarea datelor a eșuat.</string>
   <!--
         Variable %1$d is a quantity of folders that were created
         Example:

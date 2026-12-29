@@ -21,7 +21,7 @@ package me.proton.core.drive.key.domain.usecase
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.key.domain.repository.StalePublicAddressKeyRepository
 import me.proton.core.key.domain.entity.key.PublicKey
 import javax.inject.Inject
@@ -30,15 +30,15 @@ class MarkPublicAddressKeyAsStale @Inject constructor(
     private val stalePublicAddressKeyRepository: StalePublicAddressKeyRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId, publicKey: PublicKey) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, publicKey: PublicKey) = coRunCatchingException {
         stalePublicAddressKeyRepository.getEmails(userId, publicKey.key)
             .forEach { email ->
-                coRunCatching { stalePublicAddressKeyRepository.markAsStale(userId, email, publicKey.key) }
+                coRunCatchingException { stalePublicAddressKeyRepository.markAsStale(userId, email, publicKey.key) }
                     .getOrNull(LogTag.KEY, "Marking key as stale failed")
             }
     }
 
-    suspend operator fun invoke(userId: UserId, publicKeys: List<PublicKey>) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, publicKeys: List<PublicKey>) = coRunCatchingException {
         publicKeys.forEach { publicKey ->
             invoke(userId, publicKey).getOrThrow()
         }

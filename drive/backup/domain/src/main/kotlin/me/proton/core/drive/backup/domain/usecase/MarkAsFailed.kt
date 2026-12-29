@@ -21,7 +21,7 @@ package me.proton.core.drive.backup.domain.usecase
 import me.proton.core.drive.backup.domain.repository.BackupFileRepository
 import me.proton.core.drive.base.domain.log.ItemLifecycle
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
@@ -30,7 +30,7 @@ class MarkAsFailed @Inject constructor(
     private val repository: BackupFileRepository,
     private val itemLifecycle: ItemLifecycle,
 ) {
-    suspend operator fun invoke(folderId: FolderId, uriString: String) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId, uriString: String) = coRunCatchingException {
         CoreLogger.i(BACKUP, "Mark as failed: $uriString")
         repository.markAsFailed(folderId, uriString)
         itemLifecycle.finished(

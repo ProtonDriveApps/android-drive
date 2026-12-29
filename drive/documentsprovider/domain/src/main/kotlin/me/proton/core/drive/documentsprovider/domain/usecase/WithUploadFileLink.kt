@@ -21,7 +21,7 @@ package me.proton.core.drive.documentsprovider.domain.usecase
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.documentsprovider.domain.entity.DocumentId
 import me.proton.core.drive.drivelink.domain.extension.nodeUid
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
@@ -39,7 +39,7 @@ class WithUploadFileLink @Inject constructor(
     suspend inline operator fun <T> invoke(
         documentId: DocumentId,
         crossinline block: suspend (UserId, UploadFileLink) -> T,
-    ): T? = coRunCatching {
+    ): T? = coRunCatchingException {
         CoreLogger.d(LogTag.DOCUMENTS_PROVIDER, "Trying to retrieve UploadFileLink: $documentId")
         documentId.uploadId?.let { uploadId ->
             block(documentId.userId, getUploadFileLink(uploadId.toLong()).toResult().getOrThrow())

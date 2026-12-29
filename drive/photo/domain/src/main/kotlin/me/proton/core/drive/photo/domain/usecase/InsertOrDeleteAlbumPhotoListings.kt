@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.Link
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.photo.domain.entity.PhotoListing
@@ -31,7 +31,7 @@ class InsertOrDeleteAlbumPhotoListings @Inject constructor(
     private val deleteAlbumPhotoListings: DeleteAlbumPhotoListings,
 ){
 
-    suspend operator fun invoke(volumeId: VolumeId, links: List<Link.File>): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(volumeId: VolumeId, links: List<Link.File>): Result<Unit> = coRunCatchingException {
         links
             .filterMainPhotos()
             .map { link -> link.toPhotoListing(volumeId, links) }

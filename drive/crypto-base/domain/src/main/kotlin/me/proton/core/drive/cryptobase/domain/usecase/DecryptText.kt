@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.cryptobase.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.entity.UnlockedKey
 import me.proton.core.drive.cryptobase.domain.extension.withUnlockedKey
@@ -41,7 +41,7 @@ class DecryptText @Inject constructor(
         unlockedKey: UnlockedKey,
         text: String,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ) = coRunCatching(coroutineContext) {
+    ) = coRunCatchingException(coroutineContext) {
         withUnlockedKey(unlockedKey) { key ->
             key.decryptText(text)
         }

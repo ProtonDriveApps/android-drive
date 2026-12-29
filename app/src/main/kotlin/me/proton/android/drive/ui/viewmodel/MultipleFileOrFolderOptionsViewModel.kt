@@ -42,12 +42,14 @@ import me.proton.core.drive.base.domain.coroutines.ApplicationScope
 import me.proton.core.drive.base.domain.log.LogTag.VIEW_MODEL
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.extension.require
 import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
 import me.proton.core.drive.documentsprovider.domain.usecase.ExportToDownload
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.extension.lowestCommonPermissions
 import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedDriveLinks
+import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedTrashedDriveLinks
 import me.proton.core.drive.drivelink.shared.domain.usecase.CanManageSharing
 import me.proton.core.drive.files.presentation.entry.OptionEntry
 import me.proton.core.drive.link.domain.entity.AlbumId
@@ -59,15 +61,19 @@ import me.proton.core.drive.link.selection.domain.usecase.DeselectLinks
 import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
 import me.proton.core.drive.photo.domain.usecase.ScanPhotoForTags
 import me.proton.core.drive.share.domain.entity.ShareId
+import me.proton.core.drive.trash.domain.usecase.RestoreFromTrash
 import me.proton.core.drive.trash.domain.usecase.SendToTrash
 import me.proton.core.drive.volume.domain.usecase.HasPhotoVolume
 import javax.inject.Inject
+import me.proton.core.drive.i18n.R as I18N
 
 @HiltViewModel
 class MultipleFileOrFolderOptionsViewModel @Inject constructor(
     @ApplicationScope private val applicationScope: CoroutineScope,
     savedStateHandle: SavedStateHandle,
     getSelectedDriveLinks: GetSelectedDriveLinks,
+    getSelectedTrashedDriveLinks: GetSelectedTrashedDriveLinks,
+    private val restoreFromTrash: RestoreFromTrash,
     @param:ApplicationContext private val appContext: Context,
     private val sendToTrash: SendToTrash,
     private val exportToDownload: ExportToDownload,
@@ -80,7 +86,17 @@ class MultipleFileOrFolderOptionsViewModel @Inject constructor(
     private val canManageSharing: CanManageSharing,
 ) : ViewModel(), UserViewModel by UserViewModel(savedStateHandle) {
     private val selectionId = SelectionId(requireNotNull(savedStateHandle[KEY_SELECTION_ID]))
-    val selectedDriveLinks: Flow<List<DriveLink>> = getSelectedDriveLinks(selectionId)
+    private val trashed: Boolean = savedStateHandle.get<Boolean>(KEY_TRASHED) ?: false
+
+    /**
+     * The selected items the screen shows: the trashed ones for a selection made in Trash, the
+     * others otherwise. An item whose trash state changed elsewhere stays out of the options.
+     */
+    val selectedDriveLinks: Flow<List<DriveLink>> = if (trashed) {
+        getSelectedTrashedDriveLinks(selectionId)
+    } else {
+        getSelectedDriveLinks(selectionId)
+    }
     // Send -> ACTION_SEND_MULTIPLE (mime type aggregation) - we need to update sendfiledialog with multiple file download
     //   Mime type aggregation - all the same use that one, all same prefix use prefix/*  else use */*
     private val albumId: AlbumId? = savedStateHandle.get<String>(KEY_ALBUM_ID)?.let { albumId ->
@@ -96,6 +112,7 @@ class MultipleFileOrFolderOptionsViewModel @Inject constructor(
         navigateToMove: (SelectionId, parentId: FolderId?) -> Unit,
         navigateToAddToAlbumsOptions: (SelectionId) -> Unit,
         navigateToShareMultiplePhotosOptions: (SelectionId) -> Unit,
+        navigateToDeleteFromTrash: (SelectionId) -> Unit,
         dismiss: () -> Unit,
     ): Flow<List<OptionEntry<Unit>>> = combine(
         hasPhotoVolume(userId),
@@ -107,22 +124,38 @@ class MultipleFileOrFolderOptionsViewModel @Inject constructor(
             .filterPhotoTag(configurationProvider.scanPhotoFileForTags)
             .filterShare(false, albumId)
             .filterPermissions(driveLinks.lowestCommonPermissions, canManageSharing)
+            .filter { option -> option != Option.Trash || driveLinks.isAllOrNoneTrashed }
             .map { option ->
                 when (option) {
-                    is Option.Trash -> option.build(
+                    is Option.Trash -> if (driveLinks.all { driveLink -> driveLink.isTrashed }) {
+                        option.buildRestore(
+                            runAction = runAction,
+                            restoreFromTrash = {
+                                applicationScope.launch { restoreFromTrash(driveLinks) }
+                            },
+                        )
+                    } else {
+                        option.build(
+                            runAction = runAction,
+                            moveToTrash = {
+                                applicationScope.launch {
+                                    sendToTrash(userId, driveLinks).onFailure { error ->
+                                        error.log(
+                                            VIEW_MODEL,
+                                            "Failed to send to trash for ${driveLinks.map { it.id.id }}"
+                                        )
+                                    }
+                                    deselectLinks(selectionId).onFailure { error ->
+                                        error.log(VIEW_MODEL, "Failed to deselect links")
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    is Option.DeletePermanently -> option.build(
                         runAction = runAction,
-                        moveToTrash = {
-                            applicationScope.launch {
-                                sendToTrash(userId, driveLinks).onFailure { error ->
-                                    error.log(
-                                        VIEW_MODEL,
-                                        "Failed to send to trash for ${driveLinks.map { it.id.id }}"
-                                    )
-                                }
-                                deselectLinks(selectionId).onFailure { error ->
-                                    error.log(VIEW_MODEL, "Failed to deselect links")
-                                }
-                            }
+                        navigateToDeleteAll = {
+                            navigateToDeleteFromTrash(selectionId)
                         },
                     )
                     is Option.Move -> option.build(
@@ -193,6 +226,29 @@ class MultipleFileOrFolderOptionsViewModel @Inject constructor(
             }
     }
 
+    private val List<DriveLink>.isAllOrNoneTrashed: Boolean get() =
+        all { driveLink -> driveLink.isTrashed } || none { driveLink -> driveLink.isTrashed }
+
+    private suspend fun restoreFromTrash(driveLinks: List<DriveLink>) {
+        if (driveLinks.size > configurationProvider.trashBatchSize) {
+            broadcastMessages(
+                userId = userId,
+                message = appContext.getString(I18N.string.trash_many_items_take_a_while),
+                type = BroadcastMessage.Type.INFO,
+            )
+        }
+        driveLinks.groupBy { driveLink -> driveLink.volumeId }.forEach { (volumeId, volumeDriveLinks) ->
+            coRunCatchingException {
+                restoreFromTrash(userId, volumeId, volumeDriveLinks.map { driveLink -> driveLink.id })
+            }.onFailure { error ->
+                error.log(VIEW_MODEL, "Failed to restore ${volumeDriveLinks.size} items from trash")
+            }
+        }
+        deselectLinks(selectionId).onFailure { error ->
+            error.log(VIEW_MODEL, "Failed to deselect links")
+        }
+    }
+
     private fun canManageAllSharing(driveLinks: List<DriveLink>): Flow<Boolean> =
         if (driveLinks.isEmpty()) {
             flowOf(false)
@@ -248,6 +304,7 @@ class MultipleFileOrFolderOptionsViewModel @Inject constructor(
         const val KEY_SELECTION_ID = "selectionId"
         const val KEY_ALBUM_ID = "albumId"
         const val KEY_ALBUM_SHARE_ID = "albumShareId"
+        const val KEY_TRASHED = "trashed"
 
         private val options = setOf(
             Option.TagPhotoFile,
@@ -257,6 +314,7 @@ class MultipleFileOrFolderOptionsViewModel @Inject constructor(
             Option.Download,
             Option.Move,
             Option.Trash,
+            Option.DeletePermanently,
         )
     }
 }

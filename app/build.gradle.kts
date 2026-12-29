@@ -16,7 +16,6 @@
  * along with Proton Drive.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import com.android.build.api.dsl.ApplicationBuildType
 import com.android.build.api.dsl.ApplicationProductFlavor
 import com.android.build.gradle.internal.dsl.BaseAppModuleExtension
 import configuration.extensions.protonEnvironment
@@ -27,6 +26,7 @@ plugins {
     id("dagger.hilt.android.plugin")
     id("kotlin-parcelize")
     id("androidx.baselineprofile")
+    id("io.sentry.android.gradle")
     id("me.proton.core.gradle-plugins.environment-config") version "1.3.0"
 }
 
@@ -112,6 +112,7 @@ driveModule(
     testImplementation(project(":drive:db-test"))
     testImplementation(project(":drive:test"))
     testImplementation(testFixtures(project(":app-ui-settings")))
+    testImplementation(testFixtures(project(":drive:audio-recording:domain")))
     testImplementation(testFixtures(project(":drive:feature-flag:domain")))
     testImplementation(testFixtures(project(":drive:files:presentation")))
     testImplementation(libs.androidx.compose.ui.test.junit)
@@ -139,7 +140,7 @@ val privateProperties = Properties().apply {
         load(rootDir.resolve("private.properties").inputStream())
     } catch (exception: java.io.FileNotFoundException) {
         // Provide empty properties to allow the app to be built without secrets
-        logger.warn("private.properties file not found", exception)
+        logger.warn("private.properties not loaded, building without it: ${exception.message}")
         Properties()
     }
 }
@@ -151,6 +152,9 @@ check(libs.versions.drive.sdk.get().endsWith("-rust")) {
 
 android {
     namespace = "me.proton.android.drive"
+
+    // CI sets minified to run the instrumented tests against R8 with the release rules.
+    testBuildType = providers.gradleProperty("me.proton.drive.testBuildType").getOrElse("debug")
 
     testOptions {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
@@ -171,7 +175,7 @@ android {
         getByName("androidTest").java.directories += "src/uiTest/java"
     }
 
-    // A fixed local value keeps commits and checkouts from invalidating app tasks.
+    // A resource, not BuildConfig or versionName, so a new commit doesn't recompile the app; fixed locally so checkouts keep app tasks up to date.
     val gitHash = if (providers.environmentVariable("CI").isPresent) {
         commandOutput("git rev-parse --short HEAD").get()
     } else {
@@ -188,12 +192,7 @@ android {
             buildConfigField("String", "proxyToken", "\"$proxyToken\"")
         }
         ndk {
-            abiFilters += listOf(
-                // x86 will never be supported by drive SDK
-                "x86_64",
-                "armeabi-v7a",
-                "arm64-v8a",
-            )
+            abiFilters += appAbiFilters
         }
         androidLocales(Config.resourceConfigurations)
 
@@ -204,8 +203,9 @@ android {
         buildConfigField("String", "FLAVOR_PRODUCTION", "\"prod\"")
         buildConfigField("String", "SENTRY_DSN", "\"${System.getenv("DRIVE_SENTRY_DSN").orEmpty()}\"")
         buildConfigField("String", "ACCOUNT_SENTRY_DSN", "\"${System.getenv("ACCOUNT_SENTRY_DSN").orEmpty()}\"")
-        buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
+        resValue("string", "git_hash", gitHash)
         buildConfigField("String", "SDK_VERSION_NAME", "\"${libs.versions.drive.sdk.get()}\"")
+        buildConfigField("boolean", "DEBUG_TOOLS", "false")
 
         setAssetLinksResValue("proton.me")
 
@@ -222,7 +222,7 @@ android {
         create("dev") {
             versionCode = 1
             applicationIdSuffix = ".dev"
-            versionNameSuffix = "-dev ($gitHash)"
+            versionNameSuffix = "-dev"
             isDefault = true
 
             val testEnvironment = System.getenv("TEST_ENV_DOMAIN")
@@ -247,13 +247,14 @@ android {
 
             // If running on gitlab CI
             if (!System.getenv("CI_SERVER_NAME").isNullOrEmpty()) {
-                generateEnvFile(buildTypes.getByName("debug"))
+                generateEnvFile(testBuildType)
             }
             androidLocales(Config.supportedResourceConfigurations)
 
             setAssetLinksResValue(environment)
         }
         create("alpha") {
+            buildConfigField("boolean", "DEBUG_TOOLS", "true")
             androidLocales(Config.incubatingResourceConfigurations)
         }
         create("beta")
@@ -266,6 +267,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "DEBUG_TOOLS", "true")
+        }
         release {
             signingConfig = signingConfigs.getByName("debug")
         }
@@ -279,6 +283,13 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
+    packaging {
+        jniLibs {
+            // JNA ships these ABIs, which abiFilters drops and no current NDK can strip.
+            excludes += listOf("lib/armeabi/**", "lib/mips/**", "lib/mips64/**")
+        }
+    }
+
     lint {
         abortOnError = true
         checkDependencies = providers.gradleProperty("me.proton.drive.lint.checkDependencies").orNull.toBoolean()
@@ -287,6 +298,50 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+}
+
+// The plugin only bakes the ProGuard UUID into minified builds; CI uploads the mappings in a separate job.
+sentry {
+    autoInstallation.enabled.set(false)
+    autoUploadProguardMapping.set(false)
+    uploadNativeSymbols.set(false)
+    includeNativeSources.set(false)
+    includeSourceContext.set(false)
+    includeDependenciesReport.set(false)
+    tracingInstrumentation.enabled.set(false)
+    telemetry.set(false)
+    ignoredBuildTypes.set(setOf("debug", "nonMinifiedRelease", "benchmarkRelease", "minified"))
+}
+
+androidComponents {
+    // Created after the baseline profile plugin's finalizeDsl, so it derives no benchmark or nonMinified build type from it.
+    finalizeDsl { android ->
+        // Release code and rules with the debug tools and library variants the instrumented tests rely on.
+        android.buildTypes.create("minified") {
+            initWith(android.buildTypes.getByName("release"))
+            matchingFallbacks += "debug"
+            proguardFile("proguard-minified-rules.pro")
+            testProguardFiles("proguard-test-rules.pro")
+            buildConfigField("boolean", "DEBUG_TOOLS", "true")
+            buildConfigField("String", "SENTRY_DSN", "\"\"")
+            buildConfigField("String", "ACCOUNT_SENTRY_DSN", "\"\"")
+        }
+        android.sourceSets.getByName("minified").kotlin.directories += "src/release/kotlin"
+        dependencies {
+            "minifiedImplementation"(libs.core.config.dagger.contentResolver)
+            "minifiedImplementation"(libs.androidx.compose.uiTestManifest)
+        }
+    }
+    beforeVariants(selector().withBuildType("minified")) { variant ->
+        variant.enable = variant.flavorName == "dev"
+    }
+}
+
+keepCodeCalledByTests("minified")
+
+// The plugin hashes the final mapping, which merge<Variant>ComposeMapping writes (getsentry/sentry-android-gradle-plugin#1129).
+tasks.matching { it.name.startsWith("generateSentryProguardUuid") }.configureEach {
+    mustRunAfter("merge${name.removePrefix("generateSentryProguardUuid")}ComposeMapping")
 }
 
 // Read per output, not at configuration time, so a commit keeps the configuration cache.
@@ -346,8 +401,8 @@ afterEvaluate {
     }
 }
 
-fun ApplicationProductFlavor.generateEnvFile(buildType: ApplicationBuildType) {
-    val apkNameBase = "${archivesBaseName}-${name}-${buildType.name}"
+fun ApplicationProductFlavor.generateEnvFile(buildType: String) {
+    val apkNameBase = "${archivesBaseName}-${name}-${buildType}"
     val commitRefName = System.getenv("CI_COMMIT_REF_NAME")
     val commitShortSha = System.getenv("CI_COMMIT_SHORT_SHA")
 
@@ -358,8 +413,8 @@ fun ApplicationProductFlavor.generateEnvFile(buildType: ApplicationBuildType) {
     val apkName = "${apkNameBase}.apk"
     val testApkName = "${apkNameBase}-androidTest.apk"
 
-    val localApkPath = "$localPath/${name}/${buildType.name}/$apkName"
-    val localTestApkPath = "$localPath/androidTest/${name}/${buildType.name}/$testApkName"
+    val localApkPath = "$localPath/${name}/$buildType/$apkName"
+    val localTestApkPath = "$localPath/androidTest/${name}/$buildType/$testApkName"
     val remoteApkPath = "$gcloudBucket/$resultsDir/$apkName"
     val remoteTestApkPath = "$gcloudBucket/$resultsDir/$testApkName"
 

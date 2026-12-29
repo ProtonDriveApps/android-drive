@@ -27,7 +27,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
 import me.proton.core.drive.base.domain.usecase.CopyToClipboard
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
 import javax.inject.Inject
 import me.proton.core.drive.i18n.R as I18N
@@ -37,7 +37,7 @@ class CopyToClipboardImpl @Inject constructor(
     private val broadcastMessages: BroadcastMessages,
     @ApplicationContext private val appContext: Context,
 ) : CopyToClipboard {
-    override fun invoke(text: String): Result<Unit> = coRunCatching {
+    override fun invoke(text: String): Result<Unit> = coRunCatchingException {
         clipboardManager.setPrimaryClip(ClipData.newPlainText("", text))
     }
 
@@ -46,7 +46,7 @@ class CopyToClipboardImpl @Inject constructor(
         label: String,
         text: String,
         isSensitive: Boolean,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         val clipData = ClipData.newPlainText(label, text)
         if (isSensitive) {
             clipData.description.extras = PersistableBundle().apply {

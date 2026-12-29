@@ -34,7 +34,7 @@ import me.proton.core.drive.base.domain.entity.FileTypeCategory
 import me.proton.core.drive.base.domain.entity.ImageAttributes
 import me.proton.core.drive.base.domain.entity.toFileTypeCategory
 import me.proton.core.drive.base.domain.provider.FileAttributesProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 
@@ -46,7 +46,7 @@ class ExifImageAttributesProvider @Inject constructor(
     override suspend fun getFileAttributes(
         uriString: String,
         mimeType: String,
-    ): ImageAttributes? = coRunCatching(coroutineContext) {
+    ): ImageAttributes? = coRunCatchingException(coroutineContext) {
         takeIf { mimeType.toFileTypeCategory() == FileTypeCategory.Image }?.let {
             appContext.contentResolver.openInputStream(Uri.parse(uriString)).use { inputStream ->
                 inputStream?.let {

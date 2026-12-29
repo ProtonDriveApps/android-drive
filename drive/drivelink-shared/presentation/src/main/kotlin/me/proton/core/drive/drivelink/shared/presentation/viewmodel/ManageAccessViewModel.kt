@@ -90,7 +90,6 @@ import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag.State.ENABLED
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag.State.NOT_FOUND
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidAlbumsPublicShare
-import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.drivePublicShareEditMode
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.drivePublicShareEditModeDisabled
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveSharingDisabled
 import me.proton.core.drive.feature.flag.domain.extension.off
@@ -236,19 +235,11 @@ class ManageAccessViewModel @Inject constructor(
         }
     }
 
-    private val drivePublicShareEditModeFeatureFlag = getFeatureFlagFlow(drivePublicShareEditMode(userId))
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = FeatureFlag(driveSharingDisabled(userId), NOT_FOUND)
-        )
-
-    private val drivePublicShareEditModeKillSwitch = getFeatureFlagFlow(drivePublicShareEditModeDisabled(userId))
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = FeatureFlag(driveSharingDisabled(userId), NOT_FOUND)
-        )
+    // Null until the kill switch is known, so the link cannot be edited while it loads.
+    private val drivePublicShareEditModeKillSwitch: StateFlow<FeatureFlag?> = getFeatureFlagFlow(
+        featureFlagId = drivePublicShareEditModeDisabled(userId),
+        emitNotFoundInitially = false
+    ).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val killSwitch = getFeatureFlagFlow(driveSharingDisabled(userId))
         .stateIn(
@@ -310,7 +301,6 @@ class ManageAccessViewModel @Inject constructor(
         sharedLoadingViewState,
         shareUsers,
         killSwitch,
-        drivePublicShareEditModeFeatureFlag,
         drivePublicShareEditModeKillSwitch,
         driveAndroidAlbumsPublicShareFeatureFlag,
         canManageSharingFlow.filterNotNull(),
@@ -320,8 +310,7 @@ class ManageAccessViewModel @Inject constructor(
         userAddresses,
         volumeType,
     ) { driveLink, sharedDriveLink, sharedLoadingViewState, shareUsers,
-        killSwitch, drivePublicShareEditModeFeatureFlag,
-        drivePublicShareEditModeKillSwitch, driveAndroidAlbumsPublicShareFeatureFlag,
+        killSwitch, drivePublicShareEditModeKillSwitch, driveAndroidAlbumsPublicShareFeatureFlag,
         canManageSharing, share, showNewEditorPermissions, user, userAddresses, volumeType ->
         val publicUrl = sharedDriveLink?.publicUrl?.value
         val isOwner = driveLink.sharePermissions.orOwner.isOwner
@@ -343,7 +332,7 @@ class ManageAccessViewModel @Inject constructor(
             linkName = driveLink.name,
             isLinkNameEncrypted = driveLink.isNameEncrypted,
             canEditMembers = canManageSharing && killSwitch.state != ENABLED,
-            canEditLink = drivePublicShareEditModeKillSwitch.off && drivePublicShareEditModeFeatureFlag.on,
+            canEditLink = drivePublicShareEditModeKillSwitch?.off == true,
             showStopSharing = (publicUrl != null || shareUsers.isNotEmpty()) && isOwner,
             loadingViewState = sharedLoadingViewState,
             shareUsers = buildShareUserViewStates(driveLink, shareUsers, user, share, userAddresses),

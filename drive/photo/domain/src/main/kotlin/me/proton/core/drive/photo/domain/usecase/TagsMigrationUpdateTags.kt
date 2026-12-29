@@ -23,7 +23,7 @@ import me.proton.core.drive.base.domain.extension.hasThrowableOrCauseProtonError
 import me.proton.core.drive.base.domain.log.LogTag.PHOTO
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.usecase.ReportError
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile.State.IDLE
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile.State.UPDATED
@@ -38,7 +38,7 @@ class TagsMigrationUpdateTags @Inject constructor(
     private val removeTagsMigrationFile: RemoveTagsMigrationFile,
     private val reportError: ReportError
 ) {
-    suspend operator fun invoke(volumeId: VolumeId, fileId: FileId) = coRunCatching {
+    suspend operator fun invoke(volumeId: VolumeId, fileId: FileId) = coRunCatchingException {
         val tags = getTagsMigrationFileTags(volumeId, fileId).getOrThrow()
         if (tags.isEmpty()) {
             CoreLogger.d(PHOTO, "No tag found for photo ${fileId.id.logId()}")

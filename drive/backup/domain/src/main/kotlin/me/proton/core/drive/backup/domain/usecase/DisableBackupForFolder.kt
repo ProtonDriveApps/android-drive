@@ -22,7 +22,7 @@ import me.proton.core.drive.backup.domain.entity.BackupFolder
 import me.proton.core.drive.backup.domain.manager.BackupManager
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.toBase36
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 
@@ -32,7 +32,7 @@ class DisableBackupForFolder @Inject constructor(
     private val backupManager: BackupManager,
 ) {
 
-    suspend operator fun invoke(backupFolder: BackupFolder) = coRunCatching {
+    suspend operator fun invoke(backupFolder: BackupFolder) = coRunCatchingException {
         val folderId = backupFolder.folderId
         val bucketId = backupFolder.bucketId
         backupManager.cancelSync(backupFolder)

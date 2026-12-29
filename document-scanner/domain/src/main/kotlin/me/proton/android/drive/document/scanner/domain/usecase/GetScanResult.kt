@@ -21,7 +21,7 @@ package me.proton.android.drive.document.scanner.domain.usecase
 import me.proton.android.drive.document.scanner.domain.entity.ScanResult
 import me.proton.android.drive.document.scanner.domain.repository.ScanResultRepository
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class GetScanResult @Inject constructor(
@@ -31,7 +31,7 @@ class GetScanResult @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         id: Long
-    ): Result<ScanResult> = coRunCatching {
+    ): Result<ScanResult> = coRunCatchingException {
         scanResultRepository.getScanResult(userId, id)
     }
 }

@@ -32,7 +32,11 @@ class ShouldCancelNotification @Inject constructor(
     suspend operator fun invoke(
         notificationId: NotificationId,
         events: List<Event>,
-    ): Boolean = events.any { event -> invoke(notificationId, event) }
+    ): Boolean {
+        val resolvedPendingUpload = events.firstOrNull { event -> event.isResolvedPendingUpload }
+        return (events.filterNot { event -> event.isResolvedPendingUpload } + listOfNotNull(resolvedPendingUpload))
+            .any { event -> invoke(notificationId, event) }
+    }
 
     suspend operator fun invoke(
         notificationId: NotificationId,
@@ -58,8 +62,18 @@ class ShouldCancelNotification @Inject constructor(
         is Event.Backup ->
             event.state == BackupState.COMPLETE && event.total == 0
 
+        is Event.PendingUpload ->
+            event.state == Event.PendingUpload.State.RESOLVED && notificationRepository.getAllNotificationEvents(
+                notificationId = requireIsInstance(notificationId),
+            )
+                .filterIsInstance<Event.PendingUpload>()
+                .all { pendingUploadEvent -> pendingUploadEvent.state == Event.PendingUpload.State.RESOLVED }
+
         else -> false
     }
+
+    private val Event.isResolvedPendingUpload: Boolean
+        get() = this is Event.PendingUpload && state == Event.PendingUpload.State.RESOLVED
 
     private fun List<Event.Upload>.allFinished(): Boolean = all { uploadEvent ->
         uploadEvent.state in setOf(

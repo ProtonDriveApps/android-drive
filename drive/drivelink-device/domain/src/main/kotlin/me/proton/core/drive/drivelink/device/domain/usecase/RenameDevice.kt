@@ -21,7 +21,7 @@ package me.proton.core.drive.drivelink.device.domain.usecase
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.device.domain.entity.DeviceId
 import me.proton.core.drive.device.domain.extension.deviceUid
 import me.proton.core.drive.device.domain.usecase.GetDevice
@@ -37,7 +37,11 @@ class RenameDevice @Inject constructor(
     private val validateLinkNameSize: ValidateLinkNameSize,
 ) {
 
-    suspend operator fun invoke(userId: UserId, deviceId: DeviceId, name: String): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(
+        userId: UserId,
+        deviceId: DeviceId,
+        name: String
+    ): Result<Unit> = coRunCatchingException {
         // TODO: Remove when SDK validates name
         val validatedName = validateLinkNameSize(name).getOrThrow()
         val device = getDevice(userId, deviceId).toResult().getOrThrow()

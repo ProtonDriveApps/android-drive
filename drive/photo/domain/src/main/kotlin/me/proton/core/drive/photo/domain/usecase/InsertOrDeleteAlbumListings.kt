@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.Link
 import me.proton.core.drive.link.domain.extension.isSharedByLinkOrWithUsers
 import me.proton.core.drive.photo.domain.entity.AlbumListing
@@ -33,7 +33,7 @@ class InsertOrDeleteAlbumListings @Inject constructor(
     suspend operator fun invoke(
         volumeId: VolumeId,
         albums: List<Link.Album>
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         albums
             .map { album -> album.toAlbumListing(volumeId) to album.state }
             .insertOrUpdateAlbumListings()

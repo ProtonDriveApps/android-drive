@@ -39,7 +39,7 @@ import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.ItemLifecycle
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.entity.UploadState
 import me.proton.core.drive.linkupload.domain.usecase.GetUploadFileLink
@@ -50,13 +50,15 @@ import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_IS_CANCELLED
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_REASON
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_UPLOAD_FILE_LINK_ID
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_USER_ID
+import me.proton.core.drive.upload.domain.entity.UploadSourceResult
 import me.proton.core.drive.upload.domain.manager.UploadErrorManager
 import me.proton.core.drive.upload.domain.manager.UploadSdkManager
-import me.proton.core.drive.upload.domain.provider.FileProvider
 import me.proton.core.drive.upload.domain.usecase.ReleaseUploadUri
 import me.proton.core.drive.upload.domain.usecase.AnnounceUploadEvent
 import me.proton.core.drive.upload.domain.usecase.RemoveUploadFile
+import me.proton.core.drive.upload.domain.usecase.ReportUploadFinished
 import me.proton.core.drive.worker.domain.usecase.WorkerRuns
+import me.proton.core.util.kotlin.CoreLogger
 import me.proton.core.util.kotlin.deserializeOrNull
 import me.proton.core.util.kotlin.serialize
 import java.util.concurrent.TimeUnit
@@ -76,7 +78,7 @@ class UploadCleanupWorker @AssistedInject constructor(
     private val releaseUploadUri: ReleaseUploadUri,
     private val announceUploadEvent: AnnounceUploadEvent,
     private val uploadSdkManager: UploadSdkManager,
-    private val fileProvider: FileProvider,
+    private val reportUploadFinished: ReportUploadFinished,
     private val itemLifecycle: ItemLifecycle,
     configurationProvider: ConfigurationProvider,
     workerRuns: WorkerRuns,
@@ -97,10 +99,8 @@ class UploadCleanupWorker @AssistedInject constructor(
     override suspend fun onRetriesExhausted() = Unit
 
     override suspend fun doLimitedRetryUploadWork(uploadFileLink: UploadFileLink): Result {
-        uploadFileLink.logWorkState(
-            "UploadCleanupWorker clean ${uploadFileLink.uriString}",
-        )
-        coRunCatching {
+        uploadFileLink.logWorkState("UploadCleanupWorker clean")
+        coRunCatchingException {
             workManager.enqueueUniqueWork(
                 userId.uniqueUploadThrottleWorkName,
                 ExistingWorkPolicy.KEEP,
@@ -109,10 +109,19 @@ class UploadCleanupWorker @AssistedInject constructor(
         }.onFailure { error ->
             error.log(uploadFileLink.logTag(), "Cannot enqueue UploadThrottleWorker")
         }
-        uploadFileLink.deleteSourceFile(fileProvider).getOrNull(
-            tag = uploadFileLink.logTag(),
-            message = "Failed deleting source file",
-        )
+        uploadFileLink.uriString?.let { uriString ->
+            reportUploadFinished(
+                userId = userId,
+                uriString = uriString,
+                result = if (isCancelled) {
+                    UploadSourceResult.Cancelled(uploadFileLink)
+                } else {
+                    UploadSourceResult.Failed(reason, uploadFileLink)
+                }
+            ).onFailure { error ->
+                CoreLogger.w(uploadFileLink.logTag(), error, "Upload source handler failed")
+            }
+        }
         updateUploadState(uploadFileLink.id, UploadState.CLEANUP).getOrThrow()
         announceUploadEvent(
             uploadFileLink = uploadFileLink,

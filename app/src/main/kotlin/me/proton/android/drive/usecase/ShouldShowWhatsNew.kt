@@ -21,7 +21,7 @@ package me.proton.android.drive.usecase
 import kotlinx.coroutines.flow.first
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.TimestampS
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidWhatsNew
 import me.proton.core.drive.feature.flag.domain.extension.on
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlagFlow
@@ -36,22 +36,23 @@ class ShouldShowWhatsNew @Inject constructor(
     private val getFeatureFlagFlow: GetFeatureFlagFlow,
 ) {
 
-    suspend operator fun invoke(userId: UserId, currentHomeTab: HomeTab?): Result<WhatsNewKey?> = coRunCatching {
-        if (getFeatureFlagFlow(
-                featureFlagId = driveAndroidWhatsNew(userId),
-                emitNotFoundInitially = false,
-            ).first().on
-        ) {
-            when {
-                canShow(WhatsNewKey.UPLOAD_FOLDER) &&
+    suspend operator fun invoke(userId: UserId, currentHomeTab: HomeTab?): Result<WhatsNewKey?> =
+        coRunCatchingException {
+            if (getFeatureFlagFlow(
+                    featureFlagId = driveAndroidWhatsNew(userId),
+                    emitNotFoundInitially = false,
+                ).first().on
+            ) {
+                when {
+                    canShow(WhatsNewKey.UPLOAD_FOLDER) &&
                         isApplicable(WhatsNewKey.UPLOAD_FOLDER, currentHomeTab)
-                            -> WhatsNewKey.UPLOAD_FOLDER
-                else -> null
+                    -> WhatsNewKey.UPLOAD_FOLDER
+                    else -> null
+                }
+            } else {
+                null
             }
-        } else {
-            null
         }
-    }
 
     private suspend fun ShouldShowWhatsNew.canShow(key: WhatsNewKey) =
         TimestampS() < key.limit && wasWhatsNewShown(key).getOrThrow().not()

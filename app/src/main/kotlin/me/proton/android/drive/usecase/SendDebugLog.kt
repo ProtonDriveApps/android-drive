@@ -24,7 +24,7 @@ import android.content.ClipDescription
 import android.content.Context
 import android.content.Intent
 import me.proton.core.drive.base.domain.provider.StorageLocationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.upload.domain.resolver.UriResolver
 import javax.inject.Inject
 
@@ -33,7 +33,7 @@ class SendDebugLog @Inject constructor(
     private val getUriForFile: GetUriForFile,
     private val uriResolver: UriResolver,
 ) {
-    suspend operator fun invoke(context: Context): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(context: Context): Result<Unit> = coRunCatchingException {
         val logFolder = storageLocationProvider.getDebugLogFolder()
         val debugLogUris = logFolder.listFiles().orEmpty()
             .filter { file -> file.name.endsWith(".log") }

@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.PhotoTag
 import me.proton.core.drive.photo.domain.repository.TagsMigrationRepository
@@ -32,7 +32,7 @@ class InsertTagsMigrationFileTags @Inject constructor(
         volumeId: VolumeId,
         fileId: FileId,
         tags: Set<PhotoTag>,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         repository.insertTags(volumeId, fileId, tags)
     }
 }

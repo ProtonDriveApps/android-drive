@@ -20,13 +20,13 @@ package me.proton.android.drive.photos.domain.usecase
 
 import me.proton.android.drive.photos.domain.repository.AlbumInfoRepository
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class UpdateAlbumName @Inject constructor(
     private val repository: AlbumInfoRepository,
 ) {
-    suspend operator fun invoke(userId: UserId, albumName: String) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, albumName: String) = coRunCatchingException {
         repository.updateName(userId, albumName)
     }
 }

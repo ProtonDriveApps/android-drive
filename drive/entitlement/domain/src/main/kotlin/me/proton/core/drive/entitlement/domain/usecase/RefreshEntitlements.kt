@@ -19,14 +19,14 @@
 package me.proton.core.drive.entitlement.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.entitlement.domain.repository.EntitlementRepository
 import javax.inject.Inject
 
 class RefreshEntitlements @Inject constructor(
     private val repository: EntitlementRepository,
 ) {
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         repository.fetchAndStoreEntitlements(userId)
     }
 }

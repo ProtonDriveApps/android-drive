@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.test.sdk
 
-/** Thrown by fake members no test needs yet; an [Error], so `coRunCatching` does not turn it into a failure. */
+/** Thrown by fake members no test needs yet; an [Error], so `coRunCatchingException` does not catch it. */
 class NotFakedError(message: String) : Error(message)
 
 fun notFaked(owner: String, member: String): Nothing =

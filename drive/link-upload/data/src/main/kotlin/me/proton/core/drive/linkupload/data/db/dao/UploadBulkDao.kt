@@ -22,6 +22,8 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
+import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.linkupload.data.db.entity.UploadBulkEntity
 import me.proton.core.drive.linkupload.data.db.entity.UploadBulkUriStringEntity
 import me.proton.core.drive.linkupload.data.db.entity.UploadBulkWithUri
@@ -53,6 +55,46 @@ interface UploadBulkDao {
     )
     suspend fun hasPermissionUri(permissionUri: String): Boolean
 
+    @Query(
+        """
+            DELETE FROM UploadBulkUriStringEntity WHERE uri IN(:uriStrings) AND upload_bulk_id IN (
+                SELECT id FROM UploadBulkEntity WHERE user_id = :userId
+            )
+        """
+    )
+    suspend fun delete(userId: UserId, uriStrings: List<String>)
+
+    @Query(
+        """
+            SELECT DISTINCT upload_bulk_id FROM UploadBulkUriStringEntity
+            WHERE uri IN(:uriStrings) AND upload_bulk_id IN (SELECT id FROM UploadBulkEntity WHERE user_id = :userId)
+        """
+    )
+    suspend fun getIds(userId: UserId, uriStrings: List<String>): List<Long>
+
+    @Query(
+        """
+            DELETE FROM UploadBulkEntity WHERE id IN(:ids) AND NOT EXISTS (
+                SELECT 1 FROM UploadBulkUriStringEntity WHERE upload_bulk_id = UploadBulkEntity.id
+            )
+        """
+    )
+    suspend fun deleteEmpty(ids: List<Long>)
+
+    @Query("DELETE FROM UploadBulkEntity WHERE user_id = :userId")
+    suspend fun deleteAll(userId: UserId)
+
+    @Query("DELETE FROM UploadBulkEntity WHERE user_id = :userId AND parent_id = :parentId")
+    suspend fun deleteAll(userId: UserId, parentId: String)
+
+    @Transaction
+    @Query("SELECT * FROM UploadBulkEntity WHERE user_id = :userId")
+    suspend fun getAll(userId: UserId): List<UploadBulkWithUri>
+
+    @Transaction
+    @Query("SELECT * FROM UploadBulkEntity WHERE user_id = :userId AND parent_id = :parentId")
+    suspend fun getAll(userId: UserId, parentId: String): List<UploadBulkWithUri>
+
     @Transaction
     @Query(
         """
@@ -60,4 +102,13 @@ interface UploadBulkDao {
     """
     )
     suspend fun get(id: Long): UploadBulkWithUri?
+
+    @Query(
+        """
+            SELECT UploadBulkUriStringEntity.uri FROM UploadBulkUriStringEntity
+            INNER JOIN UploadBulkEntity ON UploadBulkEntity.id = UploadBulkUriStringEntity.upload_bulk_id
+            WHERE UploadBulkEntity.user_id = :userId
+        """
+    )
+    fun getUriStringsFlow(userId: UserId): Flow<List<String>>
 }

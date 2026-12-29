@@ -27,6 +27,7 @@ driveModule(
     hilt = true,
     workManager = true,
     i18n = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:drivelink-crypto:domain"))
     api(project(":drive:drivelink-upload:domain"))
@@ -36,5 +37,6 @@ driveModule(
     api(project(":drive:upload:data"))
     api(project(":drive:worker:data"))
     implementation(libs.androidx.documentFile)
+    testImplementation(project(":drive:test"))
 }
 

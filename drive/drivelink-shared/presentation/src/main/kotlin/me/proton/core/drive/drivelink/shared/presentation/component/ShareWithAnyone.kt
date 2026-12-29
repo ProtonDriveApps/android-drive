@@ -50,7 +50,6 @@ import me.proton.core.compose.theme.ProtonDimens.MediumSpacing
 import me.proton.core.compose.theme.ProtonDimens.SmallIconSize
 import me.proton.core.compose.theme.ProtonDimens.SmallSpacing
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.default
 import me.proton.core.compose.theme.defaultNorm
 import me.proton.core.compose.theme.defaultSmallNorm
 import me.proton.core.compose.theme.defaultStrongNorm
@@ -319,7 +318,7 @@ fun ShareWithAnyoneLoading(
         CircularProgressIndicator()
         Text(
             text = message,
-            style = ProtonTheme.typography.default,
+            style = ProtonTheme.typography.defaultNorm,
             modifier = Modifier.padding(top = ProtonDimens.MediumSpacing)
         )
     }

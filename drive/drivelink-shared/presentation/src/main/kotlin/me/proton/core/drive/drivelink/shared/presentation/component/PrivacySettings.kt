@@ -55,10 +55,10 @@ import me.proton.core.compose.theme.ProtonDimens.DefaultSpacing
 import me.proton.core.compose.theme.ProtonDimens.MediumSpacing
 import me.proton.core.compose.theme.ProtonDimens.SmallSpacing
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.default
 import me.proton.core.compose.theme.defaultHint
-import me.proton.core.compose.theme.defaultSmallStrong
-import me.proton.core.compose.theme.headlineSmall
+import me.proton.core.compose.theme.defaultNorm
+import me.proton.core.compose.theme.defaultSmallStrongNorm
+import me.proton.core.compose.theme.headlineSmallNorm
 import me.proton.core.drive.base.presentation.component.protonOutlineTextFieldColors
 import me.proton.core.drive.base.presentation.theme.DriveTheme
 import me.proton.core.drive.drivelink.shared.presentation.viewevent.PrivacySettingsViewEvent
@@ -86,14 +86,14 @@ internal fun PrivacySettings(
     ) {
         Text(
             text = title,
-            style = ProtonTheme.typography.headlineSmall,
+            style = ProtonTheme.typography.headlineSmallNorm,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(bottom = MediumSpacing),
         )
         Text(
             text = stringResource(id = I18N.string.shared_link_password_protection),
-            style = ProtonTheme.typography.defaultSmallStrong,
+            style = ProtonTheme.typography.defaultSmallStrongNorm,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(bottom = SmallSpacing),
@@ -147,7 +147,7 @@ internal fun PrivacySettings(
                     keyboardType = KeyboardType.Password
                 ),
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                textStyle = ProtonTheme.typography.default,
+                textStyle = ProtonTheme.typography.defaultNorm,
                 modifier = Modifier
                     .padding(end = TextFieldSwitchSpacing)
                     .weight(1f)
@@ -169,7 +169,7 @@ internal fun PrivacySettings(
         }
         Text(
             text = stringResource(id = I18N.string.shared_link_expiration_date),
-            style = ProtonTheme.typography.defaultSmallStrong,
+            style = ProtonTheme.typography.defaultSmallStrongNorm,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(bottom = SmallSpacing),
@@ -203,7 +203,7 @@ internal fun PrivacySettings(
                         style = ProtonTheme.typography.defaultHint,
                     )
                 },
-                textStyle = ProtonTheme.typography.default,
+                textStyle = ProtonTheme.typography.defaultNorm,
                 modifier = Modifier
                     .padding(end = TextFieldSwitchSpacing)
                     .weight(1f)

@@ -32,9 +32,11 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.transformLatest
 import me.proton.android.drive.extension.log
+import me.proton.android.drive.photos.data.usecase.StartTagsMigrationDownload
 import me.proton.core.accountmanager.domain.AccountManager
 import me.proton.core.accountmanager.presentation.observe
 import me.proton.core.accountmanager.presentation.onAccountReady
@@ -43,12 +45,10 @@ import me.proton.core.domain.arch.mapSuccessValueOrNull
 import me.proton.core.drive.base.domain.coroutines.UserSupervisorIOScopes
 import me.proton.core.drive.base.domain.log.LogTag.PHOTO
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.drivelink.download.domain.entity.NetworkType
-import me.proton.core.drive.drivelink.download.domain.usecase.DownloadActiveRevision
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.drivePhotosTagsMigrationDisabled
 import me.proton.core.drive.feature.flag.domain.extension.on
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlagFlow
+import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile
 import me.proton.core.drive.photo.domain.usecase.ContinueTagsMigrationAfterDownload
 import me.proton.core.drive.photo.domain.usecase.GetLatestTagsMigrationFile
@@ -102,8 +102,6 @@ class TagsMigrationInitializer : Initializer<Unit> {
                                     "Failed to stop migration for volume: ${volumeId.id}"
                                 )
                             }
-
-                            null -> {} // do nothing
                         }
                     }.launchIn(scope)
                     volumeIdFlow.transformLatest { volumeId ->
@@ -117,23 +115,10 @@ class TagsMigrationInitializer : Initializer<Unit> {
                             }
                         )
                     }
-                        .filterNotNull()
                         .distinctUntilChanged()
-                        .onEach { fileId ->
-                            coRunCatching {
-                                CoreLogger.d(PHOTO, "Starting download for ${fileId.id.logId()}")
-                                downloadActiveRevision(
-                                    fileId = fileId,
-                                    retryable = true,
-                                    networkType = NetworkType.UNMETERED,
-                                ).getOrThrow()
-                            }.onFailure { error ->
-                                error.log(
-                                    PHOTO,
-                                    "Failed to start download file: ${fileId.id}"
-                                )
-                            }
-                        }.launchIn(scope)
+                        // A new head or no prepared file at all (migration stopped) cancels a running retry.
+                        .mapLatest { fileId -> fileId?.let { startDownload(fileId) } }
+                        .launchIn(scope)
                     volumeIdFlow.transformLatest { volumeId ->
                         emitAll(
                             getTagsMigrationDownloadedFile(userId, volumeId)
@@ -166,6 +151,16 @@ class TagsMigrationInitializer : Initializer<Unit> {
         }
     }
 
+    private suspend fun TagsMigrationInitializerEntryPoint.startDownload(fileId: FileId) {
+        CoreLogger.d(PHOTO, "Starting download for ${fileId.id.logId()}")
+        startTagsMigrationDownload(fileId).onFailure { error ->
+            error.log(
+                PHOTO,
+                "Failed to start download file: ${fileId.id}"
+            )
+        }
+    }
+
     override fun dependencies(): List<Class<out Initializer<*>>> = listOf(
         AccountStateHandlerInitializer::class.java,
         WorkManagerInitializer::class.java,
@@ -184,6 +179,6 @@ class TagsMigrationInitializer : Initializer<Unit> {
         val startTagsMigration: StartTagsMigration
         val stopTagsMigration: StopTagsMigration
         val getFeatureFlagFlow: GetFeatureFlagFlow
-        val downloadActiveRevision: DownloadActiveRevision
+        val startTagsMigrationDownload: StartTagsMigrationDownload
     }
 }

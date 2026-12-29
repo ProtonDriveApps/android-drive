@@ -19,7 +19,7 @@
 package me.proton.core.drive.log.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.log.domain.repository.LogRepository
 import javax.inject.Inject
 
@@ -27,7 +27,7 @@ class ClearLogs @Inject constructor(
     private val logRepository: LogRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         logRepository.clearLogs(userId)
     }
 }

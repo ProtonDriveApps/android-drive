@@ -25,7 +25,7 @@ import me.proton.core.drive.base.domain.entity.Permissions
 import me.proton.core.drive.base.domain.extension.asSuccess
 import me.proton.core.drive.base.domain.extension.asSuccessOrNullAsError
 import me.proton.core.drive.base.domain.usecase.GetUserEmail
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.data.api.ShareApiDataSource
 import me.proton.core.drive.share.data.db.ShareDao
 import me.proton.core.drive.share.data.db.ShareDatabase
@@ -159,7 +159,7 @@ class ShareRepositoryImpl @Inject constructor(
         userId: UserId,
         volumeId: VolumeId,
         shareInfo: ShareInfo
-    ): Result<ShareId> = coRunCatching {
+    ): Result<ShareId> = coRunCatchingException {
         ShareId(
             userId = userId,
             id = api.createShare(userId, volumeId, shareInfo)
@@ -183,7 +183,7 @@ class ShareRepositoryImpl @Inject constructor(
         }
     }.orEmpty()
 
-    override suspend fun getVolumeType(shareId: ShareId): Result<Volume.Type> = coRunCatching {
+    override suspend fun getVolumeType(shareId: ShareId): Result<Volume.Type> = coRunCatchingException {
         volumeTypeCache[shareId] ?: run {
             val type = volumeType(shareId) ?: fetchShare(shareId).volumeType
             volumeTypeCache.putIfAbsent(shareId, type) ?: type

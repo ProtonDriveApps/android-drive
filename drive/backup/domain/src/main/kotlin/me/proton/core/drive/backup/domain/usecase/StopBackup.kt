@@ -24,7 +24,7 @@ import me.proton.core.drive.backup.domain.entity.BackupError
 import me.proton.core.drive.backup.domain.extension.toEventBackupState
 import me.proton.core.drive.backup.domain.manager.BackupManager
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.util.kotlin.CoreLogger
@@ -39,7 +39,7 @@ class StopBackup @Inject constructor(
     private val markAllEnqueuedAsReady: MarkAllEnqueuedAsReady,
 ) {
 
-    suspend operator fun invoke(folderId: FolderId, error: BackupError) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId, error: BackupError) = coRunCatchingException {
         CoreLogger.i(BACKUP, "Stopping after: $error")
         announceEvent(folderId.userId, Event.BackupStopped(folderId, error.type.toEventBackupState()))
         logBackupStats(folderId)

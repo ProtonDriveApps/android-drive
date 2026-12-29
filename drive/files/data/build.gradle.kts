@@ -28,15 +28,13 @@ driveModule(
     workManager = true,
     i18n = true,
     unitTestResources = true,
+    socialTest = true,
 ) {
     api(project(":drive:files:domain"))
     implementation(project(":drive:base:data"))
     implementation(project(":drive:drivelink-selection:domain"))
     implementation(libs.androidx.paging.runtime)
     implementation(libs.core.key)
-    
-    testImplementation(project(":drive:volume:domain"))
-    testImplementation(project(":drive:test"))
 
     androidTestImplementation(project(":drive:volume:domain"))
 }

@@ -20,7 +20,7 @@ package me.proton.core.drive.files.domain.usecase
 import kotlinx.coroutines.flow.toList
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.drive.sdk.ProtonDriveSdkException
 import me.proton.drive.sdk.entity.NodeMoveItem
@@ -36,7 +36,7 @@ class ChangeParentSdk @Inject constructor(
         userId: UserId,
         nodeUids: List<NodeUid>,
         newParentFolderUid: NodeUid,
-    ): Result<List<NodeResultPair>> = coRunCatching {
+    ): Result<List<NodeResultPair>> = coRunCatchingException {
         updateEventAction(
             userId = userId,
             nodeUid = newParentFolderUid,
@@ -47,7 +47,7 @@ class ChangeParentSdk @Inject constructor(
             val nodeMoveItems = mutableListOf<NodeMoveItem>()
             val failures = mutableListOf<NodeResultPair>()
             nodeUids.forEach { nodeUid ->
-                coRunCatching {
+                coRunCatchingException {
                     // TODO replace by getNodes
                     val node = checkNotNull(client.getNode(nodeUid)) { "Node not found for move" }
                     val parentUid =

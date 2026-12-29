@@ -74,7 +74,6 @@
     <item quantity="one">%1$d ელემენტი</item>
     <item quantity="other">%1$d ელემენტი</item>
   </plurals>
-  <string name="files_upload_verification_failed">განახლება ჩავარდა: მონაცემების გადამოწმება ჩავარდა</string>
   <!--
         Variable %1$d is a quantity of folders that were created
         Example:

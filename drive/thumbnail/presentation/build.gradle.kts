@@ -27,6 +27,7 @@ android {
 driveModule(
     hilt = true,
     compose = true,
+    unitTestResources = true,
 ) {
     api(project(":drive:base:data"))
     api(project(":drive:base:presentation"))
@@ -42,4 +43,6 @@ driveModule(
     implementation(libs.coil.video)
 
     testImplementation(project(":drive:test"))
+    testImplementation(libs.androidx.compose.ui.test.junit)
+    testImplementation(libs.androidx.compose.uiTestManifest)
 }

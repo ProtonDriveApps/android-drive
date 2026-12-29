@@ -23,7 +23,7 @@ import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import me.proton.android.drive.entity.DynamicShortcut
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class UpdateDynamicShortcuts @Inject constructor(
@@ -31,7 +31,7 @@ class UpdateDynamicShortcuts @Inject constructor(
     private val shortcutManager: ShortcutManager,
 ) {
 
-    operator fun invoke(dynamicShortcuts: List<DynamicShortcut>) = coRunCatching {
+    operator fun invoke(dynamicShortcuts: List<DynamicShortcut>) = coRunCatchingException {
         val allShortcutIds = DynamicShortcut.ID.entries.toList()
         shortcutManager.removeDynamicShortcuts(allShortcutIds.map { it.name })
         shortcutManager.addDynamicShortcuts(dynamicShortcuts)

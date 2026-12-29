@@ -19,7 +19,7 @@
 package me.proton.core.drive.backup.domain.usecase
 
 import me.proton.core.drive.backup.domain.repository.BackupFileRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import javax.inject.Inject
 
@@ -32,7 +32,7 @@ class GetFilesToBackup @Inject constructor(
         bucketId: Int,
         fromIndex: Int,
         count: Int,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         repository.getFilesToBackup(folderId, bucketId, fromIndex, count)
     }
 }

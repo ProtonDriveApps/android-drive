@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 
 fun NavHostController.runFromRoute(route: String, block: () -> Unit) = takeIf {
     currentDestination?.route == route
@@ -56,7 +56,7 @@ val NavController.backStackRoutes: Flow<String>
 
 val NavHostController.graphFlow: Flow<NavGraph?> get() = flow {
     while (true) {
-        coRunCatching { this@graphFlow.graph }
+        coRunCatchingException { this@graphFlow.graph }
             .getOrNull()
             .let { graph ->
                 emit(graph)

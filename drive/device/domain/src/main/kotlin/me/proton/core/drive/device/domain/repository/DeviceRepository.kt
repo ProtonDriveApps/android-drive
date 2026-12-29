@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.device.domain.entity.Device
 import me.proton.core.drive.device.domain.entity.DeviceId
+import me.proton.core.drive.link.domain.entity.FolderId
 
 interface DeviceRepository {
 
@@ -34,4 +35,10 @@ interface DeviceRepository {
     suspend fun fetchAndStoreDevices(userId: UserId): List<Device>
 
     fun getDeviceFlow(userId: UserId, deviceId: DeviceId): Flow<Device?>
+
+    suspend fun getDeviceByRootLinkId(rootLinkId: FolderId): Device?
+
+    suspend fun updateName(userId: UserId, deviceId: DeviceId, name: String)
+
+    fun getDevicesUrl() = "drive/devices"
 }

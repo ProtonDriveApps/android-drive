@@ -41,6 +41,10 @@ class TestFeatureFlagRepository(
             emit(featureFlags[featureFlagId])
         }
 
+    override fun getLocalFeatureFlagFlow(featureFlagId: FeatureFlagId): Flow<FeatureFlag?> = flow {
+        emit(featureFlags[featureFlagId])
+    }
+
     override suspend fun refresh(
         featureFlagId: FeatureFlagId,
         refreshId: FeatureFlagRepository.RefreshId

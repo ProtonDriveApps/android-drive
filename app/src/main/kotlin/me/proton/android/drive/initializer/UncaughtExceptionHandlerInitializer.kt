@@ -67,6 +67,6 @@ class UncaughtExceptionHandlerInitializer : Initializer<Unit> {
             }
         }
 
-        private val Thread.isMainThread: Boolean get() = this.id == Looper.getMainLooper().thread.id
+        private val Thread.isMainThread: Boolean get() = this == Looper.getMainLooper().thread
     }
 }

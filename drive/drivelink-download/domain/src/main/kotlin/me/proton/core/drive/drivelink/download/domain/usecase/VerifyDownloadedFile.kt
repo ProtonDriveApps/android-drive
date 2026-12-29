@@ -20,7 +20,7 @@ package me.proton.core.drive.drivelink.download.domain.usecase
 
 import me.proton.android.drive.verifier.domain.usecase.VerifyContentDigest
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveDownloadVerificationDisabled
 import me.proton.core.drive.feature.flag.domain.extension.off
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
@@ -35,7 +35,7 @@ class VerifyDownloadedFile @Inject constructor(
     suspend operator fun invoke(
         claimed: String,
         file: File,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         verifyContentDigest(
             claimed = claimed,
             file = file,

@@ -22,7 +22,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.SaveAction
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.user.domain.entity.SharedListing
 import me.proton.core.drive.share.user.domain.extension.toPairSharedListingSaveAction
 import me.proton.core.drive.share.user.domain.repository.SharedRepository
@@ -38,7 +38,7 @@ class FetchSharedByMe @Inject constructor(
         userId: UserId,
         volumeId: VolumeId,
         anchorId: String?,
-    ): Result<Pair<SharedListing, SaveAction>> = coRunCatching {
+    ): Result<Pair<SharedListing, SaveAction>> = coRunCatchingException {
         listOfNotNull(
             takeIf { anchorId == null }
                 ?.let {

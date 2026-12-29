@@ -24,7 +24,7 @@ import me.proton.core.drive.base.data.datastore.GetUserDataStore
 import me.proton.core.drive.base.data.extension.get
 import me.proton.core.drive.base.domain.entity.TimestampS
 import me.proton.core.drive.base.domain.log.LogTag.SHARING
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.data.api.ShareApiDataSource
 import me.proton.core.drive.share.data.api.request.PassphraseNodeKeyPacket
 import me.proton.core.drive.share.data.api.request.ShareAccessWithNodeRequest
@@ -41,14 +41,14 @@ class MigrationKeyPacketRepositoryImpl @Inject constructor(
 ) : MigrationKeyPacketRepository {
     override suspend fun getAll(
         userId: UserId,
-    ): Result<List<ShareId>> = coRunCatching {
+    ): Result<List<ShareId>> = coRunCatchingException {
         api.getUnmigratedShares(userId).map { id -> ShareId(userId, id) }
     }
 
     override suspend fun update(
         userId: UserId,
         shareAccessWithNode: ShareAccessWithNode,
-    ): Result<List<String>> = coRunCatching {
+    ): Result<List<String>> = coRunCatchingException {
         api.updateUnmigratedShares(
             userId, ShareAccessWithNodeRequest(
                 passphraseNodeKeyPackets = shareAccessWithNode.passphraseNodeKeyPackets.map { (shareId, passphrase) ->

@@ -22,7 +22,7 @@ import me.proton.core.crypto.common.pgp.DataPacket
 import me.proton.core.crypto.common.pgp.EncryptedMessage
 import me.proton.core.crypto.common.pgp.KeyPacket
 import me.proton.core.crypto.common.pgp.Unarmored
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -40,7 +40,7 @@ class JoinKeyPacketAndDataPacket @Inject constructor(
         keyPacket: EncryptedMessage,
         dataPacket: EncryptedMessage,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<Unarmored> = coRunCatching(coroutineContext) {
+    ): Result<Unarmored> = coRunCatchingException(coroutineContext) {
         invoke(
             keyPacket = getUnarmored(keyPacket, coroutineContext).getOrThrow(),
             dataPacket = getUnarmored(dataPacket, coroutineContext).getOrThrow(),

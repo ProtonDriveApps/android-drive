@@ -20,16 +20,15 @@ package me.proton.core.drive.drivelink.shared.presentation.component
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.drive.base.presentation.component.ModalBottomSheet
 import me.proton.core.drive.base.presentation.component.ModalBottomSheetViewState
 import me.proton.core.drive.base.presentation.component.rememberModalBottomSheetContentState
@@ -45,10 +44,10 @@ fun ShareViaInvitations(
 ) {
     val viewModel = hiltViewModel<SharedDriveInvitationsViewModel>()
     val viewEvent = viewModel.viewEvent(navigateToDiscardChanges, navigateBack)
-    val saveButtonViewState by rememberFlowWithLifecycle(viewModel.saveButtonViewState)
-        .collectAsState(initial = viewModel.initialSaveButtonViewState)
-    val viewState by rememberFlowWithLifecycle(viewModel.viewState)
-        .collectAsState(initial = null)
+    val saveButtonViewState by viewModel.saveButtonViewState
+        .collectAsStateWithLifecycle(initialValue = viewModel.initialSaveButtonViewState)
+    val viewState by viewModel.viewState
+        .collectAsStateWithLifecycle(initialValue = null)
     Column(
         modifier = modifier.testTag(ShareViaInvitationsTestTag.content),
     ) {

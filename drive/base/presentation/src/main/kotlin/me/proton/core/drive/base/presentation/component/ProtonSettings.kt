@@ -93,6 +93,7 @@ fun ProtonSettingsItem(
     name: String,
     hint: String? = null,
     isClickable: Boolean = true,
+    trailingContent: (@Composable () -> Unit)? = null,
     onClick: () -> Unit = {}
 ) {
     ProtonRawListItem(
@@ -103,24 +104,28 @@ fun ProtonSettingsItem(
                 horizontal = ProtonDimens.DefaultSpacing
             )
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .semantics(mergeDescendants = true) {}
                 .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = name,
-                color = ProtonTheme.colors.textNorm,
-                style = ProtonTheme.typography.body1Regular
-            )
-            hint?.let {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    modifier = Modifier.padding(top = ProtonDimens.ExtraSmallSpacing),
-                    text = hint,
-                    color = ProtonTheme.colors.textHint,
-                    style = ProtonTheme.typography.body2Regular
+                    text = name,
+                    color = ProtonTheme.colors.textNorm,
+                    style = ProtonTheme.typography.body1Regular
                 )
+                hint?.let {
+                    Text(
+                        modifier = Modifier.padding(top = ProtonDimens.ExtraSmallSpacing),
+                        text = hint,
+                        color = ProtonTheme.colors.textHint,
+                        style = ProtonTheme.typography.body2Regular
+                    )
+                }
             }
+            trailingContent?.invoke()
         }
     }
 }

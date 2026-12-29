@@ -18,7 +18,7 @@
 package me.proton.core.drive.crypto.domain.usecase
 
 import me.proton.core.crypto.common.pgp.hmacSha256
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.base.UseHashKey
 import me.proton.core.drive.key.domain.entity.NodeHashKey
 import javax.inject.Inject
@@ -29,7 +29,7 @@ class HmacSha256 @Inject constructor(
     suspend operator fun invoke(
         nodeHashKey: NodeHashKey,
         input: String,
-    ): Result<String> = coRunCatching {
+    ): Result<String> = coRunCatchingException {
         useHashKey(nodeHashKey) { hashKey ->
             hashKey.hmacSha256(input)
         }.getOrThrow()

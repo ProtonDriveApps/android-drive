@@ -28,14 +28,14 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import me.proton.core.drive.base.data.extension.date
-import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.domain.entity.FileTypeCategory
 import me.proton.core.drive.base.domain.entity.MediaResolution
 import me.proton.core.drive.base.domain.entity.VideoAttributes
 import me.proton.core.drive.base.domain.entity.toFileTypeCategory
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.provider.FileAttributesProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
+import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
@@ -49,7 +49,7 @@ class MetadataRetrieverVideoAttributesProvider @Inject constructor(
     override suspend fun getFileAttributes(
         uriString: String,
         mimeType: String,
-    ): VideoAttributes? = coRunCatching(coroutineContext) {
+    ): VideoAttributes? = coRunCatchingException(coroutineContext) {
         takeIf { mimeType.toFileTypeCategory() == FileTypeCategory.Video }?.let {
             try {
                 val retriever = MediaMetadataRetriever()
@@ -72,7 +72,10 @@ class MetadataRetrieverVideoAttributesProvider @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
-                e.log(LogTag.MEDIA, "MediaMetadataRetriever failed to get resolution and duration")
+                CoreLogger.e(
+                    LogTag.MEDIA,
+                    "MediaMetadataRetriever failed to get resolution and duration: ${e.javaClass.simpleName}",
+                )
                 null
             }
         }

@@ -21,7 +21,7 @@ import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.pgp.DataPacket
 import me.proton.core.crypto.common.pgp.EncryptedMessage
 import me.proton.core.crypto.common.pgp.KeyPacket
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.key.domain.decryptData
 import me.proton.core.key.domain.entity.keyholder.KeyHolder
@@ -36,7 +36,7 @@ class DecryptData @Inject constructor(
         decryptKey: KeyHolder,
         data: EncryptedMessage,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<ByteArray> = coRunCatching(coroutineContext) {
+    ): Result<ByteArray> = coRunCatchingException(coroutineContext) {
         decryptKey.useKeysAs(cryptoContext) { key ->
             key.decryptData(data)
         }
@@ -47,7 +47,7 @@ class DecryptData @Inject constructor(
         keyPacket: KeyPacket,
         data: DataPacket,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<ByteArray> = coRunCatching(coroutineContext) {
+    ): Result<ByteArray> = coRunCatchingException(coroutineContext) {
         decryptKey.useKeysAs(cryptoContext) { key ->
             key.decryptData(data, keyPacket)
         }

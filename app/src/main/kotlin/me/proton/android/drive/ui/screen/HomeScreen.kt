@@ -25,6 +25,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -59,6 +60,7 @@ import me.proton.android.drive.ui.viewevent.HomeViewEvent
 import me.proton.android.drive.ui.viewmodel.HomeViewModel
 import me.proton.android.drive.ui.viewstate.HomeViewState
 import me.proton.android.drive.ui.viewstate.rememberHomeScaffoldState
+import me.proton.core.compose.theme.ProtonDimens
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.drive.base.presentation.component.BottomNavigation
 import me.proton.core.drive.base.presentation.component.BottomNavigationHeight
@@ -80,6 +82,7 @@ import me.proton.core.drive.link.domain.entity.PhotoTag
 import me.proton.core.drive.link.selection.domain.entity.SelectionId
 import me.proton.core.drive.navigationdrawer.presentation.NavigationDrawer
 import me.proton.core.drive.sorting.domain.entity.Sorting
+import me.proton.core.drive.upgrade.hint.presentation.component.UpgradeHintBanner
 import me.proton.drive.android.settings.domain.entity.WhatsNewKey
 
 @Composable
@@ -235,9 +238,7 @@ internal fun Home(
         viewState = remember { ModalBottomSheetViewState() },
     ) {
         var beforeActionGesturesEnabled by remember { mutableStateOf(drawerGesturesEnabled) }
-        val currentIsTabTransitionsEnabled by rememberUpdatedState(viewState.isTabTransitionsEnabled)
         val currentTabRoutes by rememberUpdatedState(viewState.tabRoutes)
-        val isTabTransitionsEnabled = remember { { currentIsTabTransitionsEnabled } }
         val tabRoutes = remember { { currentTabRoutes } }
         val snackbarHostState = remember(homeScaffoldState.snackbarHostState) {
             ProtonSnackbarHostState(
@@ -309,38 +310,43 @@ internal fun Home(
                 },
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
             ) { contentPadding ->
-                Box(Modifier
-                    .padding(contentPadding)
-                ) {
-                    ProvideContentDrawnGate {
-                        CompositionLocalProvider(LocalContentFadeIn provides viewState.isTabTransitionsEnabled) {
-                            HomeNavGraph(
-                                homeNavController,
-                                deepLinkBaseUrl,
-                                arguments,
-                                startDestination,
-                                homeScaffoldState,
-                                navigateToPreview,
-                                navigateToPreviewWithTag,
-                                navigateToSorting,
-                                navigateToFileOrFolderOptions,
-                                navigateToMultipleFileOrFolderOptions,
-                                navigateToParentFolderOptions,
-                                navigateToPhotosPermissionRationale,
-                                navigateToPhotosIssues,
-                                navigateToPhotosUpsell,
-                                navigateToBackupSettings,
-                                navigateToEnableBackupDialog,
-                                navigateToComputerOptions,
-                                navigateToNotificationPermissionRationale,
-                                navigateToUserInvitation,
-                                navigateToCreateNewAlbum,
-                                navigateToAlbum,
-                                navigateToBlackFriday2026Promo,
-                                navigateToUpsellPromo,
-                                isTabTransitionsEnabled = isTabTransitionsEnabled,
-                                tabRoutes = tabRoutes,
-                            )
+                Column(Modifier.padding(contentPadding)) {
+                    UpgradeHintBanner(
+                        modifier = Modifier.padding(
+                            horizontal = ProtonDimens.DefaultSpacing,
+                            vertical = ProtonDimens.SmallSpacing
+                        )
+                    )
+                    Box(Modifier.weight(1F)) {
+                        ProvideContentDrawnGate {
+                            CompositionLocalProvider(LocalContentFadeIn provides true) {
+                                HomeNavGraph(
+                                    homeNavController,
+                                    deepLinkBaseUrl,
+                                    arguments,
+                                    startDestination,
+                                    homeScaffoldState,
+                                    navigateToPreview,
+                                    navigateToPreviewWithTag,
+                                    navigateToSorting,
+                                    navigateToFileOrFolderOptions,
+                                    navigateToMultipleFileOrFolderOptions,
+                                    navigateToParentFolderOptions,
+                                    navigateToPhotosPermissionRationale,
+                                    navigateToPhotosIssues,
+                                    navigateToPhotosUpsell,
+                                    navigateToBackupSettings,
+                                    navigateToEnableBackupDialog,
+                                    navigateToComputerOptions,
+                                    navigateToNotificationPermissionRationale,
+                                    navigateToUserInvitation,
+                                    navigateToCreateNewAlbum,
+                                    navigateToAlbum,
+                                    navigateToBlackFriday2026Promo,
+                                    navigateToUpsellPromo,
+                                    tabRoutes = tabRoutes
+                                )
+                            }
                         }
                     }
                 }

@@ -20,32 +20,21 @@ package me.proton.core.drive.base.data.usecase
 
 import android.graphics.Bitmap
 import android.os.Build
-import me.proton.core.auth.domain.usecase.GetPrimaryUser
 import me.proton.core.drive.base.domain.entity.Bytes
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId
-import me.proton.core.drive.feature.flag.domain.extension.on
-import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 import me.proton.core.drive.base.data.extension.compress
 
-class CompressBitmap @Inject constructor(
-    private val getPrimaryUser: GetPrimaryUser,
-    private val getFeatureFlag: GetFeatureFlag,
-) {
+class CompressBitmap @Inject constructor() {
     suspend operator fun invoke(
         bitmap: Bitmap,
         maxSize: Bytes,
-    ): Result<ByteArray?> = coRunCatching {
-        val userId = requireNotNull(getPrimaryUser()).userId
-        val format = if (getFeatureFlag(FeatureFlagId.driveThumbnailWebP(userId)).on) {
-            if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) {
-                Bitmap.CompressFormat.WEBP_LOSSY
-            } else {
-                Bitmap.CompressFormat.WEBP
-            }
+    ): Result<ByteArray?> = coRunCatchingException {
+        val format = if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) {
+            Bitmap.CompressFormat.WEBP_LOSSY
         } else {
-            Bitmap.CompressFormat.JPEG
+            // WEBP_LOSSY needs API 30; on API 29 the deprecated WEBP is the lossy encoder.
+            @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
         }
         bitmap.compress(maxSize, format)
     }

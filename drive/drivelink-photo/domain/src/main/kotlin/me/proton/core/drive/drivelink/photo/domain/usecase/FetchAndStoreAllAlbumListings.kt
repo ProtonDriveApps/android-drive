@@ -19,7 +19,7 @@
 package me.proton.core.drive.drivelink.photo.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.photo.domain.repository.AlbumRepository
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.volume.domain.entity.VolumeId
@@ -33,7 +33,7 @@ class FetchAndStoreAllAlbumListings @Inject constructor(
         userId: UserId,
         volumeId: VolumeId,
         shareId: ShareId,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         albumRepository.fetchAndStoreAllAlbumListings(userId, volumeId, shareId)
     }
 }

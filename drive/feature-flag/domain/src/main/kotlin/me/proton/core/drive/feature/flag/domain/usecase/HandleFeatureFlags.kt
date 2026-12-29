@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.feature.flag.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlag
 import me.proton.core.drive.feature.flag.domain.handler.FeatureFlagHandler
 import javax.inject.Inject
@@ -31,7 +31,7 @@ class HandleFeatureFlags @Inject constructor(
             .associateBy { featureFlag -> featureFlag.id.id }
             .iterator()
             .forEach { (id, featureFlag) ->
-                coRunCatching { handlers[id]?.onFeatureFlag(featureFlag) }
+                coRunCatchingException { handlers[id]?.onFeatureFlag(featureFlag) }
             }
     }
 }

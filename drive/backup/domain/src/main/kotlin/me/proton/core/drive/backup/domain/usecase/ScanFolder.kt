@@ -22,7 +22,7 @@ import me.proton.core.crypto.common.pgp.hmacSha256
 import me.proton.core.drive.backup.domain.entity.BackupFolder
 import me.proton.core.drive.backup.domain.repository.ScanFolderRepository
 import me.proton.core.drive.base.domain.entity.TimestampS
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.base.UseHashKey
 import javax.inject.Inject
 
@@ -35,7 +35,7 @@ class ScanFolder @Inject constructor(
     suspend operator fun invoke(
         backupFolder: BackupFolder,
         uploadPriority: Long,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         val files = useHashKey(backupFolder.folderId) { hashKey ->
             scanFolder(backupFolder).map { backupFile ->
                 backupFile.copy(

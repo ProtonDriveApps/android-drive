@@ -24,7 +24,7 @@ import androidx.work.await
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.upload.data.worker.UploadFolderWorker
 import me.proton.core.drive.drivelink.upload.domain.usecase.UploadFolder
 import me.proton.core.drive.link.domain.entity.FolderId
@@ -41,7 +41,7 @@ class UploadFolderImpl @Inject constructor(
         folderId: FolderId,
         uriString: String,
         shouldBroadcastMessage: Boolean,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         CoreLogger.i(LogTag.UPLOAD, "Uploading folder from uri: $uriString in ${folderId.id.logId()}")
         acquireUploadUri(uriString).getOrNull(LogTag.UPLOAD, "Cannot acquire uri")
         workManager.enqueueUniqueWork(

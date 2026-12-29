@@ -26,6 +26,13 @@ class TestBuildConfigFieldsProvider @Inject constructor() : BuildConfigFieldsPro
     override val buildConfigFields: BuildConfigFields
         get() = BuildConfigFields(
             appVersionName = "x.y.z-test",
-            sdkVersionName = "a.b.c-test",
+            sdkVersionName = sdkVersionName,
         )
+
+    companion object {
+        const val DEFAULT_SDK_VERSION_NAME = "a.b.c-test"
+
+        /** The Drive SDK version the app reports in tests; [DriveRule] resets it before each test. */
+        var sdkVersionName: String = DEFAULT_SDK_VERSION_NAME
+    }
 }

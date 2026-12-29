@@ -22,15 +22,18 @@ import me.proton.android.drive.lock.domain.entity.AppLock
 import me.proton.android.drive.lock.domain.entity.AppLockType
 import me.proton.android.drive.lock.domain.entity.SecretKey
 import me.proton.android.drive.lock.domain.usecase.GetAppLock
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class GetAppLockImpl @Inject constructor() : GetAppLock {
-    override operator fun invoke(secretKey: SecretKey, appLockType: AppLockType): Result<AppLock> = coRunCatching {
-        require(secretKey is PgpSecretKey) { "secret key is no a PgpSecretKey, but ${secretKey.javaClass.simpleName}" }
-        AppLock(
-            key = secretKey.lockedKey,
-            type = appLockType,
-        )
-    }
+    override operator fun invoke(secretKey: SecretKey, appLockType: AppLockType): Result<AppLock> =
+        coRunCatchingException {
+            require(secretKey is PgpSecretKey) {
+                "secret key is no a PgpSecretKey, but ${secretKey.javaClass.simpleName}"
+            }
+            AppLock(
+                key = secretKey.lockedKey,
+                type = appLockType,
+            )
+        }
 }

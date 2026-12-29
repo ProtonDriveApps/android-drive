@@ -19,7 +19,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 
 import kotlinx.coroutines.withContext
 import me.proton.core.crypto.common.context.CryptoContext
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.domain.extension.isUnlockable
 import me.proton.core.key.domain.decryptNestedKeyOrThrow
@@ -42,7 +42,7 @@ class DecryptNestedPrivateKey @Inject constructor(
         verifyKeyRing: PublicKeyRing,
         allowCompromisedVerificationKeys: Boolean = false,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<NestedPrivateKey> = coRunCatching(coroutineContext) {
+    ): Result<NestedPrivateKey> = coRunCatchingException(coroutineContext) {
         if (key.privateKey.isUnlockable) {
             key
         } else {

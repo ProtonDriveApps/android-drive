@@ -19,7 +19,7 @@
 package me.proton.core.drive.linkupload.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.linkupload.domain.entity.UploadState
 import me.proton.core.drive.linkupload.domain.repository.LinkUploadRepository
@@ -29,7 +29,7 @@ import javax.inject.Inject
 class RemoveAllUploadFileLinks @Inject constructor(
     private val linkUploadRepository: LinkUploadRepository,
 ) {
-    suspend operator fun invoke(userId: UserId, uploadState: UploadState) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, uploadState: UploadState) = coRunCatchingException {
         linkUploadRepository.removeAllUploadFileLinks(userId, uploadState)
     }
 
@@ -37,7 +37,7 @@ class RemoveAllUploadFileLinks @Inject constructor(
         userId: UserId,
         volumeId: VolumeId,
         uploadState: UploadState,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         linkUploadRepository.removeAllUploadFileLinks(userId, volumeId, uploadState)
     }
 
@@ -45,7 +45,7 @@ class RemoveAllUploadFileLinks @Inject constructor(
         userId: UserId,
         folderId: FolderId,
         uploadState: UploadState,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         linkUploadRepository.removeAllUploadFileLinks(userId, folderId, uploadState)
     }
 
@@ -53,7 +53,7 @@ class RemoveAllUploadFileLinks @Inject constructor(
         folderId: FolderId,
         uriStrings: List<String>,
         uploadState: UploadState,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         linkUploadRepository.removeAllUploadFileLinks(folderId, uriStrings, uploadState)
     }
 }

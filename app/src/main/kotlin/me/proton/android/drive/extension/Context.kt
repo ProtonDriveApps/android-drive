@@ -26,6 +26,8 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.core.content.ContextCompat
 import androidx.core.os.UserManagerCompat
+import me.proton.android.drive.BuildConfig
+import me.proton.android.drive.R
 import me.proton.core.drive.i18n.R as I18N
 
 val Context.deepLinkBaseUrl: String get() = getString(
@@ -33,6 +35,11 @@ val Context.deepLinkBaseUrl: String get() = getString(
     getString(I18N.string.deeplink_scheme),
     getString(I18N.string.deeplink_host),
 )
+
+val Context.appVersionName: String get() = when (BuildConfig.FLAVOR) {
+    BuildConfig.FLAVOR_DEVELOPMENT -> "${BuildConfig.VERSION_NAME} (${getString(R.string.git_hash)})"
+    else -> BuildConfig.VERSION_NAME
+}
 
 fun Context.hasConnectivity(): Boolean {
     val connectivityManager =

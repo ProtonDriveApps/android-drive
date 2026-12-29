@@ -20,7 +20,7 @@ package me.proton.core.drive.base.domain.usecase
 
 import kotlinx.coroutines.Dispatchers
 import me.proton.core.drive.base.domain.provider.StorageLocationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 
@@ -29,7 +29,7 @@ class ClearCacheFolder @Inject constructor(
 ) {
     suspend operator fun invoke(
         coroutineContext: CoroutineContext = Dispatchers.IO,
-    ) = coRunCatching(coroutineContext) {
+    ) = coRunCatchingException(coroutineContext) {
         val cacheFolder = storageLocationProvider.getCacheFolder()
         cacheFolder
             .walk()

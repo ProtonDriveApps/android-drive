@@ -19,7 +19,7 @@
 package me.proton.core.drive.photo.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.entity.LinkId
@@ -30,7 +30,7 @@ import javax.inject.Inject
 class DeleteAlbumPhotoListings @Inject constructor(
     private val albumRepository: AlbumRepository,
 ) {
-    suspend operator fun invoke(linkIds: List<LinkId>): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(linkIds: List<LinkId>): Result<Unit> = coRunCatchingException {
         albumRepository.deleteAlbumPhotoListing(linkIds)
     }
     suspend operator fun invoke(
@@ -38,7 +38,7 @@ class DeleteAlbumPhotoListings @Inject constructor(
         volumeId: VolumeId,
         albumId: AlbumId,
         fileIds: Set<FileId>,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         albumRepository.deleteAlbumPhotoListings(userId, volumeId, albumId, fileIds)
     }
 }

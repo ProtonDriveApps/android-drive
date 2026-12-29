@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.backup.domain.entity.BackupErrorType
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 
@@ -33,7 +33,7 @@ class StartBackupAfterErrorResolved @Inject constructor(
     private val deleteAllBackupError: DeleteAllBackupError,
 ) {
 
-    suspend operator fun invoke(userId: UserId, type: BackupErrorType) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, type: BackupErrorType) = coRunCatchingException {
         getAllFolders(userId)
             .getOrThrow()
             .map { backupFolder -> backupFolder.folderId }

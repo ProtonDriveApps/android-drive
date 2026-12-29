@@ -18,7 +18,7 @@
 package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.pgp.EncryptedMessage
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.entity.UnlockedKey
 import me.proton.core.drive.cryptobase.domain.extension.withUnlockedKey
@@ -42,7 +42,7 @@ class EncryptData @Inject constructor(
         unlockedKey: UnlockedKey,
         input: ByteArray,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<EncryptedMessage> = coRunCatching(coroutineContext) {
+    ): Result<EncryptedMessage> = coRunCatchingException(coroutineContext) {
         withUnlockedKey(unlockedKey) { key ->
             key.encryptData(input)
         }

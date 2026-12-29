@@ -19,7 +19,7 @@
 package me.proton.core.drive.share.user.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.user.domain.repository.SharedRepository
 import javax.inject.Inject
 
@@ -27,7 +27,7 @@ class DeleteAllLocalSharedWithMe @Inject constructor(
     private val repository: SharedRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(userId: UserId): Result<Unit> = coRunCatchingException {
         repository.deleteAllLocalSharedWithMe(userId)
     }
 }

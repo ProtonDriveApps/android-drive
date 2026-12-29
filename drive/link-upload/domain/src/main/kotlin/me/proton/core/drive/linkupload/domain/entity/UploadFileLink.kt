@@ -34,6 +34,7 @@ data class UploadFileLink(
     val shareId: ShareId,
     /** Set once the SDK reports the created node; the DocumentsProvider maps the upload to it. */
     val linkId: FileId? = null,
+    val revisionId: String? = null,
     val name: String,
     val mimeType: String,
     val state: UploadState = UploadState.UNPROCESSED,

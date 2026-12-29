@@ -19,7 +19,7 @@
 package me.proton.core.drive.photo.domain.usecase
 
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.photo.domain.repository.AlbumRepository
@@ -35,7 +35,7 @@ class GetRelatedPhotoIds @Inject constructor(
     suspend operator fun invoke(
         volumeId: VolumeId,
         mainFileId: FileId,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         photoRepository.getRelatedPhotos(
             volumeId = volumeId,
             mainFileId = mainFileId,
@@ -48,7 +48,7 @@ class GetRelatedPhotoIds @Inject constructor(
         volumeId: VolumeId,
         albumId: AlbumId,
         mainFileId: FileId,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         albumRepository.getRelatedPhotos(
             volumeId = volumeId,
             albumId = albumId,

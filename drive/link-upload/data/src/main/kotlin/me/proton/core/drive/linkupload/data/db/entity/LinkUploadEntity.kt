@@ -43,6 +43,7 @@ import me.proton.core.drive.base.data.db.Column.ORIENTATION
 import me.proton.core.drive.base.data.db.Column.PARENT_ID
 import me.proton.core.drive.base.data.db.Column.PERMISSION_URI
 import me.proton.core.drive.base.data.db.Column.PRIORITY
+import me.proton.core.drive.base.data.db.Column.REVISION_ID
 import me.proton.core.drive.base.data.db.Column.SHARE_ID
 import me.proton.core.drive.base.data.db.Column.SHOULD_ANNOUNCE_EVENT
 import me.proton.core.drive.base.data.db.Column.SHOULD_BROADCAST_ERROR_MESSAGE
@@ -94,6 +95,8 @@ data class LinkUploadEntity(
     val parentId: String,
     @ColumnInfo(name = LINK_ID)
     val linkId: String = "",
+    @ColumnInfo(name = REVISION_ID, defaultValue = "NULL")
+    val revisionId: String? = null,
     @ColumnInfo(name = NAME)
     val name: String,
     @ColumnInfo(name = MIME_TYPE)

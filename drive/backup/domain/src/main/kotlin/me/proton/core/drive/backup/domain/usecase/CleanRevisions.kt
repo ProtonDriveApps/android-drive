@@ -21,7 +21,7 @@ package me.proton.core.drive.backup.domain.usecase
 import me.proton.core.drive.backup.domain.entity.BackupDuplicate
 import me.proton.core.drive.backup.domain.repository.BackupDuplicateRepository
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.folder.domain.usecase.DeleteFolderChildren
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.entity.Link
@@ -32,7 +32,7 @@ class CleanRevisions @Inject constructor(
     private val configurationProvider: ConfigurationProvider,
     private val deleteFolderChildren: DeleteFolderChildren,
 ) {
-    suspend operator fun invoke(folderId: FolderId) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId) = coRunCatchingException {
         var backupDuplicates: List<BackupDuplicate>
         val count = minOf(configurationProvider.dbPageSize, configurationProvider.apiPageSize)
         do {

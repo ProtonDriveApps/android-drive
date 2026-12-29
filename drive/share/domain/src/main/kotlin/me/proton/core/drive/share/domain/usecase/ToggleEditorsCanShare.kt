@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.flowOf
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.domain.entity.Share
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.share.domain.repository.ShareRepository
@@ -33,11 +33,11 @@ class ToggleEditorsCanShare @Inject constructor(
     private val getShare: GetShare,
 ) {
 
-    suspend operator fun invoke(shareId: ShareId) = coRunCatching {
+    suspend operator fun invoke(shareId: ShareId) = coRunCatchingException {
         invoke(share = getShare(shareId).toResult().getOrThrow()).getOrThrow()
     }
 
-    suspend operator fun invoke(share: Share) = coRunCatching {
+    suspend operator fun invoke(share: Share) = coRunCatchingException {
         val editorsCanShare = share.editorsCanShare
             ?: requireNotNull(
                 getShare(

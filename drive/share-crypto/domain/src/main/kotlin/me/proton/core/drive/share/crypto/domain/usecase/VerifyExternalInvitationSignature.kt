@@ -21,7 +21,7 @@ package me.proton.core.drive.share.crypto.domain.usecase
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.drive.base.domain.extension.filterSuccessOrError
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.GetSessionKeyFromEncryptedMessage
 import me.proton.core.drive.cryptobase.domain.usecase.VerifyData
 import me.proton.core.drive.key.domain.extension.keyHolder
@@ -42,7 +42,7 @@ class VerifyExternalInvitationSignature @Inject constructor(
     suspend operator fun invoke(
         shareId: ShareId,
         signature: String
-    ): Result<Boolean> = coRunCatching{
+    ): Result<Boolean> = coRunCatchingException{
         val share = getShare(shareId).filterSuccessOrError().toResult().getOrThrow()
         val addressId = requireNotNull(share.addressId)
         val addressKeys = getAddressKeys(

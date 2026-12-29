@@ -20,7 +20,7 @@ package me.proton.core.drive.share.user.domain.usecase
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.SaveAction
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.user.domain.entity.SharedListing
 import me.proton.core.drive.share.user.domain.repository.SharedRepository
 import javax.inject.Inject
@@ -32,7 +32,7 @@ class FetchSharedWithMe @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         anchorId: String?,
-    ): Result<Pair<SharedListing, SaveAction>> = coRunCatching {
+    ): Result<Pair<SharedListing, SaveAction>> = coRunCatchingException {
         repository.fetchSharedWithMeListing(userId = userId, anchorId = anchorId)
     }
 }

@@ -21,7 +21,7 @@ package me.proton.core.drive.share.user.domain.usecase
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.function.pagedList
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.user.domain.entity.SharedLinkId
 import me.proton.core.drive.share.user.domain.repository.SharedRepository
 import javax.inject.Inject
@@ -31,7 +31,7 @@ class GetAllSharedByMeIds @Inject constructor(
     private val configurationProvider: ConfigurationProvider,
 ) {
 
-    suspend operator fun invoke(userId: UserId): Result<List<SharedLinkId>> = coRunCatching {
+    suspend operator fun invoke(userId: UserId): Result<List<SharedLinkId>> = coRunCatchingException {
         pagedList(configurationProvider.dbPageSize) { index, count ->
             repository.getSharedByMeListing(
                 userId = userId,

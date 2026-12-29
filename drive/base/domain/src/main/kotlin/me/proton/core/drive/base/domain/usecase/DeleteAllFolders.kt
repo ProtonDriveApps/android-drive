@@ -26,10 +26,14 @@ class DeleteAllFolders @Inject constructor(
     private val getPermanentFolder: GetPermanentFolder,
     private val getCacheTempFolder: GetCacheTempFolder,
     private val getPermanentTempFolder: GetPermanentTempFolder,
+    private val getPendingUploadFolder: GetPendingUploadFolder,
 ) {
     suspend operator fun invoke(userId: UserId) {
         getPermanentFolder(userId).deleteRecursively()
-        getPermanentTempFolder(userId).deleteRecursively()
+        val pendingUploadFolder = getPendingUploadFolder(userId).absoluteFile
+        getPermanentTempFolder(userId).listFiles().orEmpty()
+            .filterNot { file -> file.absoluteFile == pendingUploadFolder }
+            .forEach { file -> file.deleteRecursively() }
         getCacheFolder(userId).deleteRecursively()
         getCacheTempFolder(userId).deleteRecursively()
     }

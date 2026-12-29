@@ -27,7 +27,7 @@ import me.proton.core.drive.base.domain.entity.Permissions
 import me.proton.core.drive.base.domain.extension.filterSuccessOrError
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.Link
 import me.proton.core.drive.link.domain.usecase.FetchLinks
 import me.proton.core.drive.link.domain.usecase.HasLinks
@@ -72,13 +72,14 @@ class ShareUrlRepositoryImpl @Inject constructor(
     override suspend fun hasShareUrl(shareUrlId: ShareUrlId): Boolean =
         dao.hasShareUrlEntity(shareUrlId.userId, shareUrlId.id)
 
-    override suspend fun fetchShareUrl(volumeId: VolumeId, shareUrlId: ShareUrlId): Result<ShareUrl> = coRunCatching {
-        val shareUrlDto = api.getShareUrl(shareUrlId)
-        getShare(shareUrlId.shareId.copy(id = shareUrlDto.shareId)).toResult().getOrThrow()
-        val userId = shareUrlId.userId
-        dao.insertOrUpdate(shareUrlDto.toShareUrlEntity(userId, volumeId))
-        shareUrlDto.toShareUrl(userId, volumeId)
-    }
+    override suspend fun fetchShareUrl(volumeId: VolumeId, shareUrlId: ShareUrlId): Result<ShareUrl> =
+        coRunCatchingException {
+            val shareUrlDto = api.getShareUrl(shareUrlId)
+            getShare(shareUrlId.shareId.copy(id = shareUrlDto.shareId)).toResult().getOrThrow()
+            val userId = shareUrlId.userId
+            dao.insertOrUpdate(shareUrlDto.toShareUrlEntity(userId, volumeId))
+            shareUrlDto.toShareUrl(userId, volumeId)
+        }
 
     override fun getShareUrl(shareUrlId: ShareUrlId): Flow<ShareUrl?> =
         dao.getFlow(shareUrlId.userId, shareUrlId.id).map { entity ->
@@ -100,7 +101,7 @@ class ShareUrlRepositoryImpl @Inject constructor(
         userId: UserId,
         volumeId: VolumeId,
         saveLinks: Boolean,
-    ): Result<List<ShareUrl>> = coRunCatching {
+    ): Result<List<ShareUrl>> = coRunCatchingException {
         val contextShareIds = mutableSetOf<ShareId>()
         val links = mutableListOf<Link>()
         val shareUrlEntities = mutableListOf<ShareUrlEntity>()
@@ -180,7 +181,7 @@ class ShareUrlRepositoryImpl @Inject constructor(
         volumeId: VolumeId,
         shareId: ShareId,
         shareUrlInfo: ShareUrlInfo,
-    ): Result<ShareUrl> = coRunCatching {
+    ): Result<ShareUrl> = coRunCatchingException {
         val shareUrlEntity = api.createShareUrl(
             shareId = shareId,
             shareUrlInfo = shareUrlInfo,
@@ -189,7 +190,7 @@ class ShareUrlRepositoryImpl @Inject constructor(
         shareUrlEntity.toShareUrl()
     }
 
-    override suspend fun deleteShareUrl(shareUrlId: ShareUrlId): Result<Unit> = coRunCatching {
+    override suspend fun deleteShareUrl(shareUrlId: ShareUrlId): Result<Unit> = coRunCatchingException {
         api.deleteShareUrl(shareUrlId)
         dao.delete(shareUrlId.id)
     }
@@ -199,7 +200,7 @@ class ShareUrlRepositoryImpl @Inject constructor(
         shareUrlId: ShareUrlId,
         shareUrlCustomPasswordInfo: ShareUrlCustomPasswordInfo?,
         shareUrlExpirationDurationInfo: ShareUrlExpirationDurationInfo?,
-    ): Result<ShareUrl> = coRunCatching {
+    ): Result<ShareUrl> = coRunCatchingException {
         val shareUrlEntity = api.updateShareUrl(
             shareUrlId = shareUrlId,
             shareUrlCustomPasswordInfo = shareUrlCustomPasswordInfo,
@@ -213,7 +214,7 @@ class ShareUrlRepositoryImpl @Inject constructor(
         volumeId: VolumeId,
         shareUrlId: ShareUrlId,
         permissions: Permissions,
-    ): Result<ShareUrl> = coRunCatching {
+    ): Result<ShareUrl> = coRunCatchingException {
         val shareUrlEntity = api.updateShareUrlPermissions(
             shareUrlId = shareUrlId,
             permissions = permissions,

@@ -18,65 +18,36 @@
 
 package me.proton.android.drive.photos.data.usecase
 
-import me.proton.core.drive.base.domain.extension.getHexMessageDigest
-import me.proton.core.drive.base.domain.extension.requireIsInstance
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.crypto.domain.usecase.DecryptLinkName
-import me.proton.core.drive.crypto.domain.usecase.file.GetContentHash
-import me.proton.core.drive.key.domain.entity.Key
-import me.proton.core.drive.key.domain.usecase.GetNodeKey
+import me.proton.core.drive.base.domain.util.coRunCatchingException
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKGetNode
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
+import me.proton.core.drive.link.domain.entity.FileContext
 import me.proton.core.drive.link.domain.entity.FileId
-import me.proton.core.drive.link.domain.entity.FolderId
-import me.proton.core.drive.link.domain.usecase.GetLink
-import me.proton.core.drive.photo.domain.usecase.ScanFileByName
-import me.proton.core.drive.upload.domain.resolver.UriResolver
+import me.proton.core.drive.link.domain.extension.nodeUid
+import me.proton.core.drive.link.domain.extension.userId
+import me.proton.core.drive.share.domain.usecase.GetShare
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import javax.inject.Inject
 
 class FindLocalFile @Inject constructor(
-    private val scanFileByName: ScanFileByName,
-    private val getLink: GetLink,
-    private val uriResolver: UriResolver,
-    private val getNodeKey: GetNodeKey,
-    private val decryptLinkName: DecryptLinkName,
-    private val getContentHash: GetContentHash,
-    private val configurationProvider: ConfigurationProvider,
+    private val findLocalFileLegacy: FindLocalFileLegacy,
+    private val findLocalFileSdk: FindLocalFileSdk,
+    private val getFeatureFlag: GetFeatureFlag,
+    private val getShare: GetShare,
 ) {
     suspend operator fun invoke(
         volumeId: VolumeId,
         fileId: FileId,
-    ): Result<String?> = coRunCatching {
-        val file = getLink(fileId).toResult().getOrThrow()
-        val folderId = requireIsInstance<FolderId>(file.parentId) { "Parent must be a folder" }
-        val parentNodeKey = getNodeKey(folderId).getOrThrow()
-        coRunCatching {
-            scanFileByName(
-                decryptLinkName(file).getOrThrow().text,
-            ).firstOrNull { uriString ->
-                uriString.checkContentHash(
-                    contentHash = requireNotNull(file.photoContentHash) { "Content hash should not be null" },
-                    folderId = folderId,
-                    folderKey = parentNodeKey,
-                )
+    ): Result<String?> =
+        if (getFeatureFlag(driveAndroidSDKGetNode(fileId.userId)).on) {
+            coRunCatchingException {
+                val share = getShare(fileId.shareId).toResult().getOrThrow()
+                findLocalFileSdk(FileContext(fileId.userId, fileId.nodeUid(share.volumeId), share.volumeType))
+                    .getOrThrow()
             }
-        }.getOrThrow()
-    }
-
-    private suspend fun String.checkContentHash(
-        contentHash: String?,
-        folderId: FolderId,
-        folderKey: Key.Node,
-    ) = uriResolver.useInputStream(this) { inputStream ->
-        inputStream.getHexMessageDigest(configurationProvider.contentDigestAlgorithm)
-            ?.let { hexMessageDigest ->
-                val localFileContentHash = this@FindLocalFile.getContentHash(
-                    folderId = folderId,
-                    folderKey = folderKey,
-                    input = hexMessageDigest,
-                ).getOrThrow()
-                localFileContentHash == contentHash
-            }
-    } ?: false
+        } else {
+            findLocalFileLegacy(volumeId, fileId)
+        }
 }

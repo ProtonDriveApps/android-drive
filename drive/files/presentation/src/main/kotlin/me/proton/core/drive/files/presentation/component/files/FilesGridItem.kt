@@ -44,7 +44,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,15 +59,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.compose.theme.ProtonDimens.DefaultButtonMinHeight
 import me.proton.core.compose.theme.ProtonDimens.DefaultIconSize
 import me.proton.core.compose.theme.ProtonDimens.ExtraSmallSpacing
 import me.proton.core.compose.theme.ProtonDimens.SmallIconSize
 import me.proton.core.compose.theme.ProtonDimens.SmallSpacing
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.defaultSmall
+import me.proton.core.compose.theme.defaultSmallNorm
 import me.proton.core.drive.base.domain.entity.Percentage
 import me.proton.core.drive.base.presentation.component.CircleSelection
 import me.proton.core.drive.base.presentation.component.EncryptedItem
@@ -101,7 +100,7 @@ fun FilesGridItem(
     onRenderThumbnail: (DriveLink) -> Unit,
 ) {
     val transferProgress = transferProgressFlow?.run {
-        rememberFlowWithLifecycle(this).collectAsState(initial = null)
+        collectAsStateWithLifecycle(initialValue = null)
     }?.value
     val showProgress = with(link) {
         isMarkedAsOffline && downloadState is DownloadState.Downloading
@@ -196,7 +195,7 @@ fun GridDetailsTitle(
         } else {
             Text(
                 text = title,
-                style = ProtonTheme.typography.defaultSmall(enabled = isEnabled),
+                style = ProtonTheme.typography.defaultSmallNorm(enabled = isEnabled),
                 maxLines = 1,
                 overflow = TextOverflow.MiddleEllipsis,
             )

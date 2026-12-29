@@ -54,7 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import me.proton.core.compose.theme.ProtonDimens
 import me.proton.core.compose.theme.ProtonDimens.DefaultSpacing
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.default
+import me.proton.core.compose.theme.defaultNorm
 import me.proton.core.drive.base.presentation.component.protonOutlineTextFieldColors
 import me.proton.core.drive.base.presentation.theme.DriveTheme
 import me.proton.core.drive.settings.presentation.state.LegalLink
@@ -83,7 +83,7 @@ fun ExternalSettingsEntry(
             text = stringResource(link.text),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = ProtonTheme.typography.default,
+            style = ProtonTheme.typography.defaultNorm,
             modifier = Modifier.weight(1f),
         )
         Icon(

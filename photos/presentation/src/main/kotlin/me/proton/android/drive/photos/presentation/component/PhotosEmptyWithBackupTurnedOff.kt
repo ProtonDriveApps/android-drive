@@ -66,6 +66,7 @@ import me.proton.core.drive.base.presentation.extension.isPortrait
 import me.proton.core.drive.base.presentation.theme.DriveTheme
 import me.proton.core.drive.i18n.R as I18N
 import me.proton.core.presentation.R as CorePresentation
+import me.proton.core.drive.thumbnail.presentation.coil.LocalDriveImageLoader
 
 @Composable
 fun PhotosEmptyWithBackupTurnedOff(
@@ -127,6 +128,7 @@ private fun WelcomeImage(
         AsyncImage(
             model = R.drawable.img_photos_welcome,
             contentDescription = null,
+            imageLoader = LocalDriveImageLoader.current,
             modifier = modifier
                 .widthIn(max = WelcomeImageMaxWidth)
                 .aspectRatio(WelcomeImageAspectRatio),

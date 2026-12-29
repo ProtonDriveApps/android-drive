@@ -23,7 +23,7 @@ import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag.PHOTO
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import me.proton.core.util.kotlin.CoreLogger
@@ -34,7 +34,7 @@ class TagsMigrationExtractTagsForVolume @Inject constructor(
     private val getTagsMigrationBatchFiles: GetTagsMigrationBatchFiles,
     private val configurationProvider: ConfigurationProvider
 ) {
-    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatchingException {
         var files: List<TagsMigrationFile>
         do {
             files = getTagsMigrationBatchFiles(

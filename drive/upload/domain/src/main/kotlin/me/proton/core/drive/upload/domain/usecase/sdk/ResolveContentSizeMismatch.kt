@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.upload.domain.usecase.sdk
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.upload.domain.exception.ContentSizeMismatchUnresolvedException
 import me.proton.core.drive.upload.domain.usecase.GetInputStreamSize
@@ -32,7 +32,7 @@ class ResolveContentSizeMismatch @Inject constructor(
     suspend operator fun invoke(
         uploadFileLink: UploadFileLink,
         data: ProtonSdkError.Data.ContentSizeMismatch,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         with(uploadFileLink) {
             val uploadedSize = checkNotNull(data.uploadedSize) { "Uploaded size must not be null" }
             val uri = checkNotNull(uriString) { "Uri must not be null" }

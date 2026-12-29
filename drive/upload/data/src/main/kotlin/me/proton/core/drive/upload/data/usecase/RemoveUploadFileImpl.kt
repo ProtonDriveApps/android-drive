@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.upload.data.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.repository.LinkUploadRepository
 import me.proton.core.drive.upload.domain.usecase.RemoveUploadFile
@@ -27,7 +27,11 @@ class RemoveUploadFileImpl(
     private val linkUploadRepository: LinkUploadRepository,
 ) : RemoveUploadFile {
 
-    override suspend operator fun invoke(uploadFileLink: UploadFileLink) = coRunCatching {
+    override suspend operator fun invoke(uploadFileLink: UploadFileLink) = coRunCatchingException {
         linkUploadRepository.removeUploadFileLink(uploadFileLink.id)
+    }
+
+    override suspend operator fun invoke(uploadFileLinks: List<UploadFileLink>) = coRunCatchingException {
+        linkUploadRepository.removeUploadFileLinks(uploadFileLinks.map { uploadFileLink -> uploadFileLink.id })
     }
 }

@@ -23,19 +23,25 @@ import kotlinx.coroutines.flow.toList
 import me.proton.core.domain.arch.DataResult
 import me.proton.core.domain.arch.ResponseSource
 import me.proton.core.domain.entity.UserId
+import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.domain.entity.SaveAction
+import me.proton.core.drive.base.domain.log.LogTag.TRASH
+import me.proton.core.drive.base.domain.provider.ConfigurationProvider
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.Link
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.extension.nodeUid
 import me.proton.core.drive.link.domain.provider.ProtonSdkClientProvider
 import me.proton.core.drive.trash.domain.repository.DriveTrashRepository
 import me.proton.core.drive.volume.domain.entity.VolumeId
+import me.proton.drive.sdk.ProtonSdkClient
 import me.proton.drive.sdk.entity.NodeResultPair
 import me.proton.drive.sdk.entity.NodeUid
 import javax.inject.Inject
 
 class DriveTrashRepositorySdk @Inject constructor(
     private val protonSdkClientProvider: ProtonSdkClientProvider,
+    private val configurationProvider: ConfigurationProvider,
 ) : DriveTrashRepository {
     override suspend fun fetchTrashContent(
         userId: UserId,
@@ -61,11 +67,8 @@ class DriveTrashRepositorySdk @Inject constructor(
         userId: UserId,
         volumeId: VolumeId,
         links: List<LinkId>,
-    ): Map<LinkId, DataResult<Unit>> {
-        val nodeUids = links.associateBy { it.nodeUid(volumeId) }
-        return protonSdkClientProvider.getOrCreate(userId, volumeId).getOrThrow()
-            .restoreNodes(nodeUids.keys.toList())
-            .toDataResultMap(nodeUids)
+    ): Map<LinkId, DataResult<Unit>> = inBatches(userId, volumeId, links, "restore") { nodeUids ->
+        restoreNodes(nodeUids)
     }
 
     override suspend fun emptyTrash(userId: UserId, volumeId: VolumeId) {
@@ -76,11 +79,34 @@ class DriveTrashRepositorySdk @Inject constructor(
         userId: UserId,
         volumeId: VolumeId,
         links: List<LinkId>,
+    ): Map<LinkId, DataResult<Unit>> = inBatches(userId, volumeId, links, "delete") { nodeUids ->
+        deleteNodes(nodeUids)
+    }
+
+    /**
+     * Calls the SDK once per batch of [ConfigurationProvider.trashBatchSize] links, one batch after
+     * the other, so each batch is one request. A batch whose call fails gives an error for each of
+     * its links and does not stop the next batches.
+     */
+    private suspend fun inBatches(
+        userId: UserId,
+        volumeId: VolumeId,
+        links: List<LinkId>,
+        operation: String,
+        call: ProtonSdkClient.(List<NodeUid>) -> Flow<NodeResultPair>,
     ): Map<LinkId, DataResult<Unit>> {
-        val nodeUids = links.associateBy { it.nodeUid(volumeId) }
-        return protonSdkClientProvider.getOrCreate(userId, volumeId).getOrThrow()
-            .deleteNodes(nodeUids.keys.toList())
-            .toDataResultMap(nodeUids)
+        if (links.isEmpty()) return emptyMap()
+        val client = protonSdkClientProvider.getOrCreate(userId, volumeId).getOrThrow()
+        return links.chunked(configurationProvider.trashBatchSize).fold(emptyMap()) { results, batch ->
+            val nodeUids = batch.associateBy { linkId -> linkId.nodeUid(volumeId) }
+            results + coRunCatchingException {
+                client.call(nodeUids.keys.toList()).toDataResultMap(nodeUids)
+            }.getOrElse { error ->
+                error.log(TRASH, "Failed to $operation a batch of ${batch.size} items")
+                // Without a message, so that the user sees the generic error, not the SDK's text.
+                batch.associateWith { DataResult.Error.Remote(null, error) }
+            }
+        }
     }
 
     private suspend fun Flow<NodeResultPair>.toDataResultMap(

@@ -23,7 +23,6 @@ import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.base.domain.entity.CameraExifTags
 import me.proton.core.drive.base.domain.entity.Location
 import me.proton.core.drive.base.domain.entity.MediaResolution
-import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.entity.TimestampS
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.entity.ParentId
@@ -47,7 +46,11 @@ interface LinkUploadRepository {
 
     suspend fun getUploadFileLink(userId: UserId, nodeUid: NodeUid): UploadFileLink?
 
-    suspend fun updateUploadFileLinkLinkId(uploadFileLinkId: Long, linkId: String)
+    suspend fun updateUploadFileLinkLinkId(
+        uploadFileLinkId: Long,
+        linkId: String,
+        revisionId: String,
+    )
 
 
     fun getUploadFileLinkFlow(uploadFileLinkId: Long): Flow<UploadFileLink?>
@@ -121,18 +124,7 @@ interface LinkUploadRepository {
 
     suspend fun updateUploadFileLinkName(uploadFileLinkId: Long, name: String)
 
-    suspend fun updateUploadFileLinkUri(uploadFileLinkId: Long, uriString: String, permissionUri: String?)
-
-    suspend fun updateUploadFileLinkUri(
-        uploadFileLinkId: Long,
-        uriString: String,
-        permissionUri: String?,
-        shouldDeleteSourceUri: Boolean,
-    )
-
     suspend fun updateUploadFileLinkSize(uploadFileLinkId: Long, size: Bytes)
-
-    suspend fun updateUploadFileLinkLastModified(uploadFileLinkId: Long, lastModified: TimestampMs?)
 
     suspend fun updateUploadFileLinkMediaResolution(uploadFileLinkId: Long, mediaResolution: MediaResolution)
 
@@ -151,6 +143,8 @@ interface LinkUploadRepository {
 
     suspend fun removeUploadFileLink(uploadFileLinkId: Long)
 
+    suspend fun removeUploadFileLinks(uploadFileLinkIds: List<Long>)
+
     suspend fun removeAllUploadFileLinks(userId: UserId, uploadState: UploadState)
 
     suspend fun removeAllUploadFileLinks(userId: UserId, volumeId: VolumeId, uploadState: UploadState)
@@ -159,6 +153,8 @@ interface LinkUploadRepository {
 
     suspend fun removeAllUploadFileLinks(folderId: FolderId, uriStrings: List<String>, uploadState: UploadState)
 
+    suspend fun removeAllUploadFileLinksWithoutUri(userId: UserId): Int
+
     suspend fun insertUploadBulk(uploadBulk: UploadBulk): UploadBulk
 
     suspend fun getUploadBulk(uploadBulkId: Long): UploadBulk?
@@ -166,4 +162,12 @@ interface LinkUploadRepository {
     suspend fun removeUploadBulk(uploadBulkId: Long): UploadBulk?
 
     suspend fun removeUploadBulkUriStrings(uploadBulkId: Long, uriStrings: List<String>)
+
+    suspend fun removeUploadBulkUriStrings(userId: UserId, uriStrings: List<String>)
+
+    suspend fun removeUploadBulks(userId: UserId): List<UploadBulk>
+
+    suspend fun removeUploadBulks(userId: UserId, folderId: FolderId): List<UploadBulk>
+
+    fun getUploadBulkUriStrings(userId: UserId): Flow<List<String>>
 }

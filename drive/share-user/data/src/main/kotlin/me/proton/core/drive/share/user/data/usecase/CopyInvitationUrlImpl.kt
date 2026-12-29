@@ -20,7 +20,7 @@ package me.proton.core.drive.share.user.data.usecase
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import me.proton.core.drive.base.domain.usecase.CopyToClipboard
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.share.user.domain.usecase.CopyInvitationUrl
@@ -38,7 +38,7 @@ class CopyInvitationUrlImpl @Inject constructor(
         volumeId: VolumeId,
         linkId: LinkId,
         invitationId: String,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         val url = getInvitationUrl(volumeId, linkId, invitationId).getOrThrow()
         copyToClipboard(
             userId = linkId.userId,

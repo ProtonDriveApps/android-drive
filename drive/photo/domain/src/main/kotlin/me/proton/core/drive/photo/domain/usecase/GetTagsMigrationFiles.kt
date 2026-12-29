@@ -19,7 +19,7 @@
 package me.proton.core.drive.photo.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile
 import me.proton.core.drive.photo.domain.repository.TagsMigrationRepository
 import me.proton.core.drive.volume.domain.entity.VolumeId
@@ -33,7 +33,7 @@ class GetTagsMigrationFiles @Inject constructor(
         volumeId: VolumeId,
         state: TagsMigrationFile.State,
         count: Int,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         repository.getFilesByState(userId, volumeId, state, count)
     }
 }

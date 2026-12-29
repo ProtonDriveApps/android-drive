@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.proton.core.drive.base.presentation.component.ProtonAlertDialog
 import me.proton.core.drive.base.presentation.component.ProtonAlertDialogButton
 import me.proton.core.drive.base.presentation.theme.DriveTheme
@@ -49,7 +49,6 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.compose.theme.ProtonDimens.DefaultSpacing
 import me.proton.core.drive.base.presentation.component.OutlinedTextFieldWithError
 import me.proton.core.drive.i18n.R as I18N
@@ -61,8 +60,8 @@ fun CreateFolder(
 ) {
     val viewModel = hiltViewModel<CreateFolderViewModel>()
     val viewEvent = remember(viewModel) { viewModel.viewEvent(onFolderCreated) }
-    val viewState by rememberFlowWithLifecycle(flow = viewModel.viewState)
-        .collectAsState(initial = viewModel.initialViewState)
+    val viewState by viewModel.viewState
+        .collectAsStateWithLifecycle(initialValue = viewModel.initialViewState)
     LaunchedEffect(viewModel, LocalContext.current) {
         viewModel.createFolderEffect
             .onEach { effect ->

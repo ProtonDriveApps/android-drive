@@ -32,7 +32,7 @@ import me.proton.core.drive.backup.domain.manager.BackupManager
 import me.proton.core.drive.backup.domain.manager.BackupPermissionsManager
 import me.proton.core.drive.backup.domain.usecase.StartBackup
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.extension.userId
 import javax.inject.Inject
@@ -48,7 +48,7 @@ class EnablePhotosBackupImpl @Inject constructor(
     private val announceEvent: AnnounceEvent,
 ) : EnablePhotosBackup {
 
-    override suspend operator fun invoke(folderId: FolderId): Result<PhotoBackupState> = coRunCatching {
+    override suspend operator fun invoke(folderId: FolderId): Result<PhotoBackupState> = coRunCatchingException {
         when (val permissions = permissionsManager.getBackupPermissions(refresh = true)) {
             is BackupPermissions.Granted -> if(permissions.partial){
                 invoke(
@@ -68,7 +68,7 @@ class EnablePhotosBackupImpl @Inject constructor(
     override suspend operator fun invoke(
         folderId: FolderId,
         folderFilter: (BucketEntry) -> Boolean
-    ): Result<PhotoBackupState> = coRunCatching {
+    ): Result<PhotoBackupState> = coRunCatchingException {
         if (backupManager.isEnabled(folderId).first().not()) {
             setupPhotosBackup(folderId, folderFilter).getOrThrow().let { results ->
                 if (results.isEmpty()) {

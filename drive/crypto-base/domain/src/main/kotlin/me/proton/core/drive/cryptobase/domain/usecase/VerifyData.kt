@@ -20,7 +20,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.announce.event.domain.usecase.AnnounceEvent
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.key.domain.entity.key.PublicKey
 import me.proton.core.key.domain.entity.key.PublicKeyRing
@@ -37,7 +37,7 @@ class VerifyData @Inject constructor(
         input: ByteArray,
         signature: String,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ) = coRunCatching(coroutineContext) {
+    ) = coRunCatchingException(coroutineContext) {
         verifyKeyRing.verifyData(cryptoContext, input, signature).also { verified ->
             if (!verified) {
                 announceEvent(Event.SignatureVerificationFailed(verifyKeyRing.keys))
@@ -50,7 +50,7 @@ class VerifyData @Inject constructor(
         input: ByteArray,
         signature: String,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ) = coRunCatching(coroutineContext) {
+    ) = coRunCatchingException(coroutineContext) {
         publicKey.verifyData(cryptoContext, input, signature).also { verified ->
             if (!verified) {
                 announceEvent(Event.SignatureVerificationFailed(listOf(publicKey)))

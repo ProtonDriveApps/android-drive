@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.crypto.domain.usecase.upload
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.SignData
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.key.domain.entity.Key
@@ -30,7 +30,7 @@ class ManifestSignature @Inject constructor(
     suspend operator fun invoke(
         signKey: Key,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<String> = coRunCatching(coroutineContext) {
+    ): Result<String> = coRunCatchingException(coroutineContext) {
         signData(
             signKey = signKey,
             input = ByteArray(0),

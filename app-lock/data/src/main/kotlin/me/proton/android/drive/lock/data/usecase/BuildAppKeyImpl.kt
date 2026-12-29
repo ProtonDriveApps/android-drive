@@ -23,13 +23,13 @@ import me.proton.android.drive.lock.domain.lock.Lock
 import me.proton.android.drive.lock.domain.usecase.BuildAppKey
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.keystore.PlainByteArray
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class BuildAppKeyImpl @Inject constructor(
     private val cryptoContext: CryptoContext,
 ) : BuildAppKey {
-    override suspend operator fun invoke(key: String, lock: Lock): Result<SecretKey> = coRunCatching {
+    override suspend operator fun invoke(key: String, lock: Lock): Result<SecretKey> = coRunCatchingException {
         lock.unlock(key) { passphrase ->
             PgpSecretKey(
                 passphrase = PlainByteArray(passphrase),

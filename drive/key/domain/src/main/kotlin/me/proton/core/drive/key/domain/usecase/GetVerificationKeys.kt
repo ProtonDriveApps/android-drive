@@ -18,7 +18,7 @@
 package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.link.domain.entity.Link
 import me.proton.core.drive.link.domain.entity.LinkId
@@ -41,7 +41,7 @@ class GetVerificationKeys @Inject constructor(
         link: Link,
         email: String,
         fallbackTo: FallbackTo = FallbackTo.NODE_KEY,
-    ): Result<Key> = coRunCatching {
+    ): Result<Key> = coRunCatchingException {
         if (email.isEmpty()) {
             fallbackTo.getKey(link)
         } else {
@@ -56,7 +56,7 @@ class GetVerificationKeys @Inject constructor(
         linkId: LinkId,
         email: String,
         fallbackTo: FallbackTo = FallbackTo.NODE_KEY,
-    ): Result<Key> = coRunCatching {
+    ): Result<Key> = coRunCatchingException {
         invoke(
             link = getLink(linkId).toResult().getOrThrow(),
             email = email,

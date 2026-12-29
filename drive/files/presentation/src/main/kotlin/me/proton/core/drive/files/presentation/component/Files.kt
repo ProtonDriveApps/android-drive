@@ -36,7 +36,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +47,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.flowWithLifecycle
 import androidx.paging.CombinedLoadStates
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
@@ -59,7 +61,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.compose.theme.ProtonDimens.ExtraSmallSpacing
 import me.proton.core.drive.base.domain.entity.Percentage
 import me.proton.core.drive.base.presentation.component.ReportDrawnWhenLoaded
@@ -112,8 +113,8 @@ fun Files(
     tabs: @Composable ColumnScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val uploadFileLinkList by rememberFlowWithLifecycle(flow = uploadingFileLinks)
-        .collectAsState(initial = emptyList())
+    val uploadFileLinkList by uploadingFileLinks
+        .collectAsStateWithLifecycle(initialValue = emptyList())
     val lazyColumnItems = driveLinks.toLazyColumnItems(onLoadState = viewEvent.onLoadState)
     ReportDrawnWhenLoaded(isLoading = viewState.listContentState is ListContentState.Loading)
     Column(modifier) {
@@ -255,8 +256,8 @@ private fun LazyColumnItems.DisplayAsGrid(
     onScrollCompleted: () -> Unit = {},
     highlightedId: LinkId? = null,
 ) {
-    val selectedDriveLinks by rememberFlowWithLifecycle(flow = viewState.selected)
-        .collectAsState(initial = emptySet())
+    val selectedDriveLinks by viewState.selected
+        .collectAsStateWithLifecycle(initialValue = emptySet())
     val keyRowsByPosition = rememberKeyGridRowsByPosition()
     var isScrollingToItem by remember { mutableStateOf(false) }
     BoxWithConstraints {
@@ -318,8 +319,8 @@ private fun LazyColumnItems.DisplayAsList(
     onScrollCompleted: () -> Unit = {},
     highlightedId: LinkId? = null,
 ) {
-    val selectedDriveLinks by rememberFlowWithLifecycle(flow = viewState.selected)
-        .collectAsState(initial = emptySet())
+    val selectedDriveLinks by viewState.selected
+        .collectAsStateWithLifecycle(initialValue = emptySet())
     val lazyListState = this@DisplayAsList.rememberLazyListState()
     var isScrollingToItem by remember { mutableStateOf(false) }
     ScrollToEffect(
@@ -414,7 +415,7 @@ private fun UploadItem(
 ) {
     val uploadProgress = remember(uploadFileLink) { viewState.getUploadProgress(uploadFileLink) }
         ?.let { uploadProgressFlow ->
-            rememberFlowWithLifecycle(flow = uploadProgressFlow).collectAsState(initial = null)
+            uploadProgressFlow.collectAsStateWithLifecycle(initialValue = null)
         }
     if (index == 0) {
         FilesSectionHeader(titleResId = I18N.string.common_uploading)
@@ -431,12 +432,13 @@ fun DriveLinksFlow.toLazyColumnItems(
     onLoadState: (CombinedLoadStates, Int) -> Unit,
 ) = when (this) {
     is DriveLinksFlow.NonPagingList -> {
-        val driveNodeList by rememberFlowWithLifecycle(flow = value)
-            .collectAsState(initial = emptyList())
+        val driveNodeList by value
+            .collectAsStateWithLifecycle(initialValue = emptyList())
         LazyColumnItems.ListItems(driveNodeList)
     }
     is DriveLinksFlow.PagingList -> {
-        val driveNodePagingData = rememberFlowWithLifecycle(flow = value)
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        val driveNodePagingData = remember(value, lifecycle) { value.flowWithLifecycle(lifecycle) }
         val pagingData = driveNodePagingData.collectAsLazyPagingItems()
         LaunchedEffect(pagingData) {
             snapshotFlow { pagingData.loadState }

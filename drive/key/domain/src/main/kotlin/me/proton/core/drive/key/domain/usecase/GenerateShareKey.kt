@@ -19,7 +19,7 @@ package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.usecase.GetAddressId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.GenerateNestedPrivateKey
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.entity.ShareKey
@@ -40,7 +40,7 @@ class GenerateShareKey @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         addressId: AddressId,
-    ): Result<Key.Node> = coRunCatching {
+    ): Result<Key.Node> = coRunCatchingException {
         val addressKey = getAddressKeys(userId, addressId).keyHolder
         ShareKey(
             key = generateNestedPrivateKey(
@@ -55,7 +55,7 @@ class GenerateShareKey @Inject constructor(
         userId: UserId,
         addressId: AddressId,
         linkId: LinkId,
-    ): Result<Key.Node> = coRunCatching {
+    ): Result<Key.Node> = coRunCatchingException {
         val addressKey = getAddressKeys(userId, addressId).keyHolder
         val nodeKey = getNodeKey(linkId).getOrThrow().keyHolder
         ShareKey(
@@ -67,7 +67,7 @@ class GenerateShareKey @Inject constructor(
         )
     }
 
-    suspend operator fun invoke(userId: UserId): Result<Key.Node> = coRunCatching {
+    suspend operator fun invoke(userId: UserId): Result<Key.Node> = coRunCatchingException {
         invoke(
             userId = userId,
             addressId = getAddressId(userId).getOrThrow(),

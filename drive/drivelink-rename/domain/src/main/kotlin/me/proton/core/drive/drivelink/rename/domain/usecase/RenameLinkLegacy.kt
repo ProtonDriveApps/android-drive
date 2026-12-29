@@ -18,7 +18,7 @@
 package me.proton.core.drive.drivelink.rename.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.link.CreateRenameInfo
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
 import me.proton.core.drive.link.domain.entity.FolderId
@@ -40,7 +40,7 @@ class RenameLinkLegacy @Inject constructor(
         parentFolder: Link.Folder,
         link: Link,
         linkName: String,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         updateEventAction(
             shareId = link.id.shareId,
         ) {
@@ -55,7 +55,7 @@ class RenameLinkLegacy @Inject constructor(
         rootFolder: Link.Folder,
         folderName: String,
         nameValidator: (String) -> String = { validateLinkName(folderName).getOrThrow() },
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         require(rootFolder.parentId == null) { "Use this method only for renaming a root folder" }
         updateEventAction(
             shareId = rootFolder.id.shareId,
@@ -70,7 +70,7 @@ class RenameLinkLegacy @Inject constructor(
     suspend operator fun invoke(
         linkId: LinkId,
         linkName: String,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         val link = getLink(linkId).toResult().getOrThrow()
         val parentId = requireNotNull(link.parentId) { "Parent must not be null" }
         when (val parent = getLink(parentId).toResult().getOrThrow()) {
@@ -83,7 +83,7 @@ class RenameLinkLegacy @Inject constructor(
         rootFolderId: FolderId,
         folderName: String,
         nameValidator: (String) -> String = { validateLinkName(folderName).getOrThrow() },
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         invoke(
             rootFolder = getLink(rootFolderId).toResult().getOrThrow(),
             folderName = folderName,

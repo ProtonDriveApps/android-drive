@@ -28,6 +28,7 @@ driveModule(
     serialization = true,
     workManager = true,
     i18n = true,
+    socialTest = true,
     unitTestResources = true,
 ) {
     api(project(":drive:documentsprovider:domain"))
@@ -36,8 +37,12 @@ driveModule(
     implementation(project(":drive:drivelink-rename:domain"))
     implementation(project(":drive:drivelink-selection:domain"))
     implementation(project(":drive:trash:domain"))
+    implementation(project(":drive:worker:data"))
     implementation(libs.core.account)
     implementation(libs.androidx.paging.runtime.ktx)
 
     testImplementation(testFixtures(project(":drive:files:presentation")))
+    testImplementation(project(":drive:db"))
+    testImplementation(project(":drive:pending-upload:data"))
+    testImplementation(project(":drive:upload:data"))
 }

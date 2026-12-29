@@ -18,7 +18,7 @@
 package me.proton.core.drive.crypto.domain.usecase.share
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.usecase.DecryptData
 import me.proton.core.drive.key.domain.extension.keyHolder
@@ -35,7 +35,7 @@ class DecryptUrlPassword @Inject constructor(
         encryptedUrlPassword: String,
         creatorEmail: String,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<String> = coRunCatching(coroutineContext) {
+    ): Result<String> = coRunCatchingException(coroutineContext) {
         decryptData(
             decryptKey = getAddressKeys(userId, creatorEmail).keyHolder,
             data = encryptedUrlPassword,

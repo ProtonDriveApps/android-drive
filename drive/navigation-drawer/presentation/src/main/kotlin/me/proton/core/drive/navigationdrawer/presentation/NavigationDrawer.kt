@@ -371,7 +371,7 @@ fun NavigationDrawerListItem(
             .clickable {
                 closeDrawerAction(onClick)
             }
-            .padding(horizontal = DefaultSpacing),
+            .padding(horizontal = DefaultSpacing)
     )
 }
 

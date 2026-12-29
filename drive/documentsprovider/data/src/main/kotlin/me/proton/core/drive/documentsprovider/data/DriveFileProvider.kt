@@ -90,7 +90,7 @@ class DriveFileProvider : ContentProvider() {
     companion object {
         init {
             // Loading the sdk first and the app don't crash
-            ProtonDriveSdk
+            @Suppress("UNUSED_EXPRESSION") ProtonDriveSdk
         }
         private val COLUMNS = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
 

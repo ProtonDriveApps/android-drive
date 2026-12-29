@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.crypto.domain.usecase.folder
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.HmacSha256
 import me.proton.core.drive.crypto.domain.usecase.link.EncryptAndSignXAttr
 import me.proton.core.drive.cryptobase.domain.usecase.EncryptAndSignText
@@ -56,7 +56,7 @@ class CreateFolderInfo @Inject constructor(
         parentFolder: Link.Folder,
         name: String,
         nameValidator: (String) -> String = { validateLinkName(name).getOrThrow() },
-    ): Result<Pair<String, FolderInfo>> = coRunCatching {
+    ): Result<Pair<String, FolderInfo>> = coRunCatchingException {
         val folderName = nameValidator(name)
         val parentFolderKey = getNodeKey(parentFolder).getOrThrow()
         val parentFolderHashKey = getNodeHashKey(parentFolder, parentFolderKey).getOrThrow()

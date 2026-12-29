@@ -34,6 +34,7 @@ fun UploadFileLink.toLinkUploadEntity() =
         shareId = shareId.id,
         parentId = parentLinkId.id,
         linkId = linkId?.id.orEmpty(),
+        revisionId = revisionId,
         name = name,
         mimeType = mimeType,
         state = state,

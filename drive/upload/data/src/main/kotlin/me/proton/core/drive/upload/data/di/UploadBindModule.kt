@@ -22,12 +22,14 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import dagger.multibindings.Multibinds
 import me.proton.core.drive.upload.data.handler.UploadWorkerCancellationHandler
 import me.proton.core.drive.upload.data.manager.UploadErrorManagerImpl
 import me.proton.core.drive.upload.data.provider.FileProviderImpl
 import me.proton.core.drive.upload.data.resolver.AggregatedUriResolver
 import me.proton.core.drive.upload.data.usecase.XAttrPhotoAdditionalMetadata
 import me.proton.core.drive.upload.domain.handler.UploadErrorHandler
+import me.proton.core.drive.upload.domain.handler.UploadSourceHandler
 import me.proton.core.drive.upload.domain.manager.UploadErrorManager
 import me.proton.core.drive.upload.domain.provider.FileProvider
 import me.proton.core.drive.upload.domain.resolver.UriResolver
@@ -53,6 +55,9 @@ interface UploadBindModule {
     @Binds
     @IntoSet
     fun bindUploadWorkerCancellationHandler(impl: UploadWorkerCancellationHandler): UploadErrorHandler
+
+    @Multibinds
+    fun uploadSourceHandlers(): Set<UploadSourceHandler>
 
     @Binds
     @Singleton

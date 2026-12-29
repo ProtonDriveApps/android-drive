@@ -18,7 +18,7 @@
 package me.proton.core.drive.share.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.share.domain.entity.Share
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.share.domain.repository.ShareRepository
@@ -32,7 +32,7 @@ class DeleteShare @Inject constructor(
         shareId: ShareId,
         locallyOnly: Boolean = false,
         force: Boolean = false,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         if (locallyOnly) {
             check(!force) { "force only apply when locallyOnly is false" }
         }

@@ -20,12 +20,16 @@ package me.proton.core.drive.thumbnail.presentation.coil
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidedValue
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
-import coil.compose.LocalImageLoader
+import coil.ImageLoader
 import coil.decode.ImageDecoderDecoder
 import coil.decode.SvgDecoder
 import coil.decode.VideoFrameDecoder
+import coil.imageLoader
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -34,7 +38,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.linkoffline.domain.usecase.IsLinkOrAnyAncestorMarkedAsOffline
 import me.proton.core.drive.thumbnail.domain.usecase.GetThumbnailDecryptedFile
-import me.proton.core.drive.thumbnail.domain.usecase.GetThumbnailSdk
+import me.proton.core.drive.thumbnail.domain.usecase.GetThumbnail
 import me.proton.core.drive.thumbnail.presentation.coil.fetch.ThumbnailFetcher
 import me.proton.core.drive.thumbnail.presentation.coil.fetch.ThumbnailKeyer
 
@@ -45,13 +49,13 @@ fun ThumbnailEnabled(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val currentImageLoader = LocalImageLoader.current
+    val currentImageLoader = LocalDriveImageLoader.current
     val imageLoader = remember {
         val injections = EntryPointAccessors.fromApplication(context, HiltEntryPoint::class.java)
         val thumbnailFetcherFactory = ThumbnailFetcher.Factory(
             context = context,
             getThumbnailDecryptedFile = injections.getThumbnailDecryptedFile,
-            getThumbnailSdk = injections.getThumbnailSdk,
+            getThumbnail = injections.getThumbnail,
             isLinkOrAnyAncestorMarkedAsOffline = injections.isLinkOrAnyAncestorMarkedAsOffline,
         )
         currentImageLoader.newBuilder()
@@ -64,15 +68,31 @@ fun ThumbnailEnabled(
             }
             .build()
     }
-    CompositionLocalProvider(LocalImageLoader provides imageLoader) {
+    CompositionLocalProvider(LocalDriveImageLoader provides imageLoader) {
         content()
     }
+}
+
+/**
+ * [ThumbnailEnabled]'s image loader, else the app's singleton. Coil calls must pass
+ * `imageLoader = LocalDriveImageLoader.current`: the overloads without it fall back to the
+ * default loader, which has no thumbnail fetcher.
+ */
+object LocalDriveImageLoader {
+    private val local = staticCompositionLocalOf<ImageLoader?> { null }
+
+    val current: ImageLoader
+        @Composable
+        @ReadOnlyComposable
+        get() = local.current ?: LocalContext.current.imageLoader
+
+    infix fun provides(imageLoader: ImageLoader): ProvidedValue<ImageLoader?> = local provides imageLoader
 }
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface HiltEntryPoint {
     val getThumbnailDecryptedFile: GetThumbnailDecryptedFile
-    val getThumbnailSdk: GetThumbnailSdk
+    val getThumbnail: GetThumbnail
     val isLinkOrAnyAncestorMarkedAsOffline: IsLinkOrAnyAncestorMarkedAsOffline
 }

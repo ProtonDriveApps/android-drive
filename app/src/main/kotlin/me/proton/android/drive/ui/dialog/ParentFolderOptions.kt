@@ -18,6 +18,7 @@
 
 package me.proton.android.drive.ui.dialog
 
+import android.Manifest
 import android.content.Intent
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
@@ -31,6 +32,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberPermissionState
 import me.proton.android.drive.document.scanner.domain.entity.ScannerOptions
 import me.proton.android.drive.document.scanner.presentation.component.rememberDocumentScannerLauncher
 import me.proton.android.drive.ui.viewmodel.ParentFolderOptionsViewModel
@@ -62,6 +66,7 @@ fun ParentFolderOptions(
     navigateToPreview: (FileId) -> Unit,
     navigateToNotificationPermissionRationale: () -> Unit,
     navigateToScanDocumentName: (FolderId, Long, String) -> Unit,
+    navigateToRecordAudio: (FolderId) -> Unit,
     modifier: Modifier = Modifier,
     dismiss: () -> Unit,
 ) = ParentFolderOptions(
@@ -72,11 +77,13 @@ fun ParentFolderOptions(
     navigateToPreview = navigateToPreview,
     navigateToNotificationPermissionRationale = navigateToNotificationPermissionRationale,
     navigateToScanDocumentName = navigateToScanDocumentName,
+    navigateToRecordAudio = navigateToRecordAudio,
     modifier = modifier
         .testTag(ParentFolderOptionsDialogTestTag.contextMenu),
     dismiss = dismiss,
 )
 
+@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun ParentFolderOptions(
     viewModel: ParentFolderOptionsViewModel,
@@ -86,6 +93,7 @@ fun ParentFolderOptions(
     navigateToPreview: (FileId) -> Unit,
     navigateToNotificationPermissionRationale: () -> Unit,
     navigateToScanDocumentName: (FolderId, Long, String) -> Unit,
+    navigateToRecordAudio: (FolderId) -> Unit,
     modifier: Modifier = Modifier,
     dismiss: () -> Unit,
 ) {
@@ -136,9 +144,10 @@ fun ParentFolderOptions(
         }
     )
     val permissionCameraLauncher = rememberPermissionCameraLauncher(cameraLauncher) { result ->
-        if (!result) {
-            viewModel.onCameraPermissionDenied()
-        }
+        viewModel.onCameraPermissionResult(isGranted = result)
+    }
+    val microphonePermission = rememberPermissionState(Manifest.permission.RECORD_AUDIO) { isGranted ->
+        viewModel.onMicrophonePermissionResult(isGranted, navigateToRecordAudio)
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val entries by remember(viewModel, lifecycle) {
@@ -150,6 +159,13 @@ fun ParentFolderOptions(
             takeAPhoto = { uri, onNotFound -> permissionCameraLauncher.capture(uri, onNotFound) },
             showFolderPicker = { onNotFound -> folderPickerLauncher.launchWithNotFound(onNotFound) },
             scanDocument = { onNotFound -> scanDocumentLauncher.launchWithNotFound(onNotFound) },
+            recordAudio = {
+                viewModel.onRecordAudio(
+                    isMicrophonePermissionGranted = microphonePermission.status.isGranted,
+                    requestMicrophonePermission = { microphonePermission.launchPermissionRequest() },
+                    navigateToRecordAudio = navigateToRecordAudio
+                )
+            },
             dismiss = dismiss,
         ).flowWithLifecycle(
             lifecycle = lifecycle,

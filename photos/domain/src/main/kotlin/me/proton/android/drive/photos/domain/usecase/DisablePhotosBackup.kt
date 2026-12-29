@@ -25,7 +25,7 @@ import me.proton.core.drive.announce.event.domain.usecase.AnnounceEvent
 import me.proton.core.drive.backup.domain.manager.BackupManager
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.util.kotlin.CoreLogger
@@ -41,7 +41,7 @@ class DisablePhotosBackup @Inject constructor(
         folderId: FolderId,
         state: Event.Backup.BackupState = PAUSED_DISABLED,
         announceStopped: Boolean = true,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         CoreLogger.i(LogTag.BACKUP, "Disabling photos backup for ${folderId.id.logId()}: $state")
         backupManager.stop(folderId)
         if (announceStopped) {

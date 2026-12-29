@@ -23,13 +23,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.flowWithLifecycle
 import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.drive.base.presentation.component.ActionButton
 import me.proton.core.drive.log.presentation.component.Log
 import me.proton.core.drive.log.presentation.viewmodel.LogViewModel
@@ -47,7 +49,8 @@ fun LogScreen(
     modifier: Modifier = Modifier,
 ) {
     val viewModel = hiltViewModel<LogViewModel>()
-    val logs = rememberFlowWithLifecycle(flow = viewModel.logs)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val logs = remember(viewModel.logs, lifecycle) { viewModel.logs.flowWithLifecycle(lifecycle) }
     val createDocumentLauncher = rememberCreateDocumentLauncher(
         onDocumentCreated = { documentUri ->
             documentUri?.let {

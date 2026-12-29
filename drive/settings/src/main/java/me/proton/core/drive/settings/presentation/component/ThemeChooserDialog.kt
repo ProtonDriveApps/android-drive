@@ -35,7 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import me.proton.core.compose.theme.ProtonDimens.DefaultSpacing
 import me.proton.core.compose.theme.ProtonDimens.SmallSpacing
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.default
+import me.proton.core.compose.theme.defaultNorm
 import me.proton.core.drive.base.presentation.component.ProtonAlertDialog
 import me.proton.core.drive.base.presentation.component.ProtonAlertDialogButton
 import me.proton.core.drive.base.presentation.theme.DriveTheme
@@ -79,7 +79,7 @@ fun ThemeChooserDialog(
                             modifier = Modifier
                                 .align(Alignment.CenterVertically)
                                 .padding(DefaultSpacing),
-                            style = ProtonTheme.typography.default()
+                            style = ProtonTheme.typography.defaultNorm()
                         )
                     }
                 }

@@ -19,19 +19,17 @@ package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.keystore.use
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class UseSaltedPassword @Inject constructor(
     private val cryptoContext: CryptoContext,
 ) {
-    suspend operator fun invoke(
-        password: ByteArray,
-        block: suspend (ByteArray, String) -> Unit,
-    ) = coRunCatching {
-        val salt = cryptoContext.pgpCrypto.generateNewKeySalt()
-        cryptoContext.pgpCrypto.getPassphrase(password, salt).use { saltedPassword ->
-            block(saltedPassword.array, salt)
+    suspend operator fun invoke(password: ByteArray, block: suspend (ByteArray, String) -> Unit) =
+        coRunCatchingException {
+            val salt = cryptoContext.pgpCrypto.generateNewKeySalt()
+            cryptoContext.pgpCrypto.getPassphrase(password, salt).use { saltedPassword ->
+                block(saltedPassword.array, salt)
+            }
         }
-    }
 }

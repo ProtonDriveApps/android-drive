@@ -20,7 +20,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.pgp.SessionKey
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -31,7 +31,7 @@ class GenerateNewSessionKey @Inject constructor(
 
     suspend operator fun invoke(
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<SessionKey> = coRunCatching(coroutineContext) {
+    ): Result<SessionKey> = coRunCatchingException(coroutineContext) {
         cryptoContext.pgpCrypto.generateNewSessionKey()
     }
 }

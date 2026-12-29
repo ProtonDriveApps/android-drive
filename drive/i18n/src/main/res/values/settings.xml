@@ -102,8 +102,12 @@
     <string name="debug_settings_allow_backup_deleted_files" translatable="false">Allow backup deleted files</string>
     <string name="debug_settings_allow_backup_deleted_files_description" translatable="false">When enabled, backup will reupload files that were permanently deleted, during the next full scan</string>
     <string name="debug_settings_send_log" translatable="false">Send log</string>
-    <string name="debug_settings_use_verifier" translatable="false">Verify uploads</string>
-    <string name="debug_settings_use_verifier_description" translatable="false">When enabled, all uploaded blocks will have verification token</string>
     <string name="debug_settings_send_photo_tags_in_commit" translatable="false">Send photo tags in commit</string>
     <string name="debug_settings_send_photo_tags_in_commit_description" translatable="false">When enabled, tags will be send by photos backup, committing upload file</string>
+    <string name="debug_settings_upgrade_hint_simulate_suggested" translatable="false">Simulate a suggested update</string>
+    <string name="debug_settings_upgrade_hint_simulate_suggested_description" translatable="false">When enabled, every API response suggests a newer app version, as the backend would, and the suggested update banner follows. Turning it off applies after the app restarts</string>
+    <string name="debug_settings_upgrade_hint_simulate_required" translatable="false">Simulate a required update</string>
+    <string name="debug_settings_upgrade_hint_simulate_required_description" translatable="false">When enabled, every API response requires a newer app version, as the backend would, and the required update banner follows. Turning it off applies after the app restarts</string>
+    <string name="debug_settings_upgrade_hint_simulate_feature" translatable="false">Simulate an unsupported feature</string>
+    <string name="debug_settings_upgrade_hint_simulate_feature_description" translatable="false">When enabled, every API response requires a feature this app does not support, as the backend would, and the feature update banner follows until you tap Not now. Turning it off applies after the app restarts</string>
 </resources>

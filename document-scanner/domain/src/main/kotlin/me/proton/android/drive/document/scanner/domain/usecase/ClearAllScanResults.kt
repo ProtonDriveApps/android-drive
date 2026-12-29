@@ -25,7 +25,7 @@ import me.proton.core.drive.base.domain.entity.TimestampS
 import me.proton.core.drive.base.domain.entity.toTimestampS
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.hours
@@ -40,7 +40,7 @@ class ClearAllScanResults @Inject constructor(
         beforeTime: TimestampS = TimestampMs(
             value = System.currentTimeMillis() - DEFAULT_BEFORE_TIME_HOURS.hours.inWholeMilliseconds
         ).toTimestampS()
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         do {
             val scanResults = scanResultRepository.getScanResultsOlderThan(
                 userId = userId,

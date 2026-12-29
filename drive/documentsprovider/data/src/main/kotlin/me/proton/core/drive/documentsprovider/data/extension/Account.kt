@@ -23,15 +23,25 @@ import android.database.MatrixCursor
 import android.provider.DocumentsContract
 import androidx.annotation.DrawableRes
 import me.proton.core.account.domain.entity.Account
+import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.documentsprovider.data.R
 import me.proton.core.drive.documentsprovider.domain.entity.DocumentId
 
-internal fun Account.addTo(context: Context, cursor: MatrixCursor.RowBuilder) {
+internal fun Account.addTo(
+    context: Context,
+    cursor: MatrixCursor.RowBuilder,
+    isUploadEnabled: Boolean,
+    availableBytes: Bytes?,
+) {
     cursor.add(DocumentsContract.Root.COLUMN_ROOT_ID, userId.id)
     cursor.add(DocumentsContract.Root.COLUMN_ICON, context.icon)
     cursor.add(DocumentsContract.Root.COLUMN_TITLE, context.applicationName)
     cursor.add(DocumentsContract.Root.COLUMN_SUMMARY, email)
-    cursor.add(DocumentsContract.Root.COLUMN_FLAGS, 0)
+    cursor.add(
+        DocumentsContract.Root.COLUMN_FLAGS,
+        0.addIf(isUploadEnabled) { DocumentsContract.Root.FLAG_SUPPORTS_CREATE },
+    )
+    cursor.add(DocumentsContract.Root.COLUMN_AVAILABLE_BYTES, availableBytes?.value?.takeIf { isUploadEnabled })
     cursor.add(
         DocumentsContract.Root.COLUMN_DOCUMENT_ID,
         DocumentId(userId, null).encode()

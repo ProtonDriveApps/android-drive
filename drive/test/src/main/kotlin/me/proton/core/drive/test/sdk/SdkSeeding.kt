@@ -29,6 +29,7 @@ import me.proton.core.drive.test.provider.TestProtonDriveClientProvider
 import me.proton.core.drive.test.provider.TestProtonPhotosClientProvider
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import me.proton.drive.sdk.entity.Device
+import me.proton.drive.sdk.entity.FileContentDigests
 import me.proton.drive.sdk.entity.FileNode
 import me.proton.drive.sdk.entity.FolderNode
 import me.proton.drive.sdk.entity.Node
@@ -47,25 +48,36 @@ fun TestProtonDriveClient.addDevices(vararg devices: Device) {
 }
 
 /** The SDK node of a file the db-test DSL seeded with this id: same uid, parent, name and active revision. */
-fun FileId.toFileNode(volumeId: VolumeId = dbVolumeId, parentId: FolderId = mainRootId): FileNode = fileNode(
+fun FileId.toFileNode(
+    volumeId: VolumeId = dbVolumeId,
+    parentId: FolderId = mainRootId,
+    claimedDigests: FileContentDigests? = null,
+): FileNode = fileNode(
     uid = nodeUid(volumeId),
     parentUid = parentId.parentUid(volumeId),
     name = Result.success(id),
     treeEventScopeId = ScopeId(volumeId.id),
-    activeRevision = fileRevision(uid = revisionUid(volumeId, revisionId = "revision-$id"))
+    activeRevision = fileRevision(
+        uid = revisionUid(volumeId, revisionId = "revision-$id"),
+        claimedDigests = claimedDigests,
+    )
 )
 
 /** The SDK node of a photo the db-test DSL seeded with this id in the photo share. */
 fun FileId.toPhotoNode(
     volumeId: VolumeId = photoVolumeId,
     parentId: FolderId = photoRootId,
-    tags: List<PhotoTag> = emptyList()
+    tags: List<PhotoTag> = emptyList(),
+    claimedDigests: FileContentDigests? = null,
 ): PhotoNode = photoNode(
     uid = nodeUid(volumeId),
     parentUid = parentId.parentUid(volumeId),
     name = Result.success(id),
     treeEventScopeId = ScopeId(volumeId.id),
-    activeRevision = fileRevision(uid = revisionUid(volumeId, revisionId = "revision-$id")),
+    activeRevision = fileRevision(
+        uid = revisionUid(volumeId, revisionId = "revision-$id"),
+        claimedDigests = claimedDigests,
+    ),
     tags = tags
 )
 
@@ -115,6 +127,7 @@ private fun TestProtonDriveClient.copyDriveInputInto(into: TestProtonDriveClient
 }
 
 private fun TestProtonPhotosClient.copyPhotosInputInto(into: TestProtonPhotosClient) {
+    into.photoDuplicates.putAllAbsent(photoDuplicates)
     nextDownloaders.copyQueueInto(into.nextDownloaders)
     nextUploaders.copyQueueInto(into.nextUploaders)
 }

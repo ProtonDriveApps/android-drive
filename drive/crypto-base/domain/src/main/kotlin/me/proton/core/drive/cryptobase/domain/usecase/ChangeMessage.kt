@@ -20,7 +20,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.pgp.Armored
 import me.proton.core.crypto.common.pgp.EncryptedMessage
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.key.domain.entity.keyholder.KeyHolder
 import javax.inject.Inject
@@ -41,7 +41,7 @@ class ChangeMessage @Inject constructor(
         newMessageEncryptionKey: KeyHolder = oldMessageDecryptionKey,
         signKey: KeyHolder,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<Armored> = coRunCatching {
+    ): Result<Armored> = coRunCatchingException {
         val sessionKey = getSessionKeyFromEncryptedMessage(
             decryptKey = oldMessageDecryptionKey,
             message = oldMessage,

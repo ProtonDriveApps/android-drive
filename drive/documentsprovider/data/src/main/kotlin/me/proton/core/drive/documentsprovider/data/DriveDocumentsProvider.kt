@@ -45,14 +45,22 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import me.proton.core.drive.base.domain.usecase.GetInternalStorageInfo
+import me.proton.core.drive.documentsprovider.data.extension.addSavedDocumentTo
 import me.proton.core.drive.documentsprovider.data.extension.addTo
 import me.proton.core.drive.documentsprovider.data.extension.asCursor
 import me.proton.core.drive.documentsprovider.data.extension.encode
 import me.proton.core.drive.documentsprovider.data.extension.toDocumentId
 import me.proton.core.drive.documentsprovider.domain.entity.DocumentId
+import me.proton.core.drive.documentsprovider.domain.usecase.CreatePendingDocument
+import me.proton.core.drive.documentsprovider.domain.usecase.DeletePendingDocument
 import me.proton.core.drive.documentsprovider.domain.usecase.GetDocumentThumbnail
 import me.proton.core.drive.documentsprovider.domain.usecase.GetDocumentsProviderRoots
+import me.proton.core.drive.documentsprovider.domain.usecase.GetPendingDocument
+import me.proton.core.drive.documentsprovider.domain.usecase.GetSavedDocument
+import me.proton.core.drive.documentsprovider.domain.usecase.IsDocumentsProviderUploadEnabled
 import me.proton.core.drive.documentsprovider.domain.usecase.OpenDocument
+import me.proton.core.drive.documentsprovider.domain.usecase.OpenPendingDocument
 import me.proton.core.drive.documentsprovider.domain.usecase.WithDriveLink
 import me.proton.core.drive.documentsprovider.domain.usecase.WithDriveLinkFolder
 import me.proton.core.drive.documentsprovider.domain.usecase.WithUploadFileLink
@@ -120,7 +128,17 @@ class DriveDocumentsProvider : DocumentsProvider() {
         MatrixCursor(projection ?: DEFAULT_ROOT_PROJECTION).apply {
             val context = requireNotNull(context)
             injections.getDocumentsProviderRoots().forEach { account ->
-                account.addTo(context, newRow())
+                val isUploadEnabled = injections.isDocumentsProviderUploadEnabled(account.userId)
+                account.addTo(
+                    context = context,
+                    cursor = newRow(),
+                    isUploadEnabled = isUploadEnabled,
+                    availableBytes = if (isUploadEnabled) {
+                        injections.getInternalStorageInfo().getOrNull()?.available
+                    } else {
+                        null
+                    },
+                )
             }
         }
     }
@@ -129,12 +147,16 @@ class DriveDocumentsProvider : DocumentsProvider() {
         documentId: String?,
         projection: Array<out String>?,
     ): Cursor = runBlocking {
-        injections.withUploadFileLink(documentId.toDocumentId()) { userId, uploadFileLink ->
+        val id = documentId.toDocumentId()
+        if (id.pendingUploadId != null) {
+            return@runBlocking queryPendingDocument(id, projection)
+        }
+        injections.withUploadFileLink(id) { userId, uploadFileLink ->
             val fileId = uploadFileLink.linkId
             if (fileId != null && uploadFileLink.state == UploadState.CLEANUP) {
                 injections.withDriveLink(DocumentId(userId, fileId)) { _, driveLink ->
                     MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION).apply {
-                        driveLink.addTo(newRow())
+                        driveLink.addTo(newRow(), injections.isDocumentsProviderUploadEnabled(userId))
                     }
                 }
             } else {
@@ -143,9 +165,28 @@ class DriveDocumentsProvider : DocumentsProvider() {
                 }
             }
         } ?:
-        injections.withDriveLink(documentId.toDocumentId()) { _, driveLink ->
+        injections.withDriveLink(id) { userId, driveLink ->
             MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION).apply {
-                driveLink.addTo(newRow())
+                driveLink.addTo(newRow(), injections.isDocumentsProviderUploadEnabled(userId))
+            }
+        }
+    }
+
+    private suspend fun queryPendingDocument(documentId: DocumentId, projection: Array<out String>?): Cursor {
+        injections.getPendingDocument(documentId)?.let { pendingUpload ->
+            return MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION).apply {
+                pendingUpload.addTo(
+                    cursor = newRow(),
+                    isWritable = injections.openPendingDocument.isWritable(pendingUpload),
+                    isUploadEnabled = injections.isDocumentsProviderUploadEnabled(documentId.userId),
+                )
+            }
+        }
+        val fileId = injections.getSavedDocument(documentId)
+            ?: throw FileNotFoundException("Pending document not found")
+        return injections.withDriveLink(DocumentId(documentId.userId, fileId)) { _, driveLink ->
+            MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION).apply {
+                driveLink.addSavedDocumentTo(newRow(), documentId)
             }
         }
     }
@@ -157,18 +198,21 @@ class DriveDocumentsProvider : DocumentsProvider() {
     ): Cursor = runBlocking {
         parentDocumentId ?: throw FileNotFoundException("parentDocumentId should not be null")
         val context = requireNotNull(context)
+        val isUploadEnabled = injections.isDocumentsProviderUploadEnabled(parentDocumentId.toDocumentId().userId)
         childrenFlow(parentDocumentId)
             .asCursor(
                 context = context,
                 uri = DocumentsContract.buildChildDocumentsUri(context.AUTHORITY, parentDocumentId),
                 projection = projection ?: DEFAULT_DOCUMENT_PROJECTION,
             ) { driveLink ->
-                driveLink.addTo(this)
+                driveLink.addTo(this, isUploadEnabled)
             }
     }
 
     override fun createDocument(parentDocumentId: String?, mimeType: String?, displayName: String?): String =
-        throw UnsupportedOperationException("Creating documents is not supported")
+        runBlocking {
+            injections.createPendingDocument(parentDocumentId.toDocumentId(), mimeType, displayName).encode()
+        }
 
     override fun openDocument(
         documentId: String?,
@@ -187,7 +231,11 @@ class DriveDocumentsProvider : DocumentsProvider() {
     }
 
     override fun renameDocument(documentId: String?, displayName: String?): String? = runBlocking {
-        injections.withDriveLink(documentId.toDocumentId()) { _, driveLink ->
+        val id = documentId.toDocumentId()
+        if (id.pendingUploadId != null) {
+            throw UnsupportedOperationException("Renaming a pending document is not supported")
+        }
+        injections.withDriveLink(id) { _, driveLink ->
             requireNotNull(displayName) { "displayName cannot be null" }
             injections.rename(driveLink.id, displayName).getOrThrow()
             null // DocumentId has not changed
@@ -195,9 +243,13 @@ class DriveDocumentsProvider : DocumentsProvider() {
     }
 
     override fun deleteDocument(documentId: String?) = runBlocking {
-        injections.withUploadFileLink(documentId.toDocumentId()) { _, uploadFileNode ->
+        val id = documentId.toDocumentId()
+        if (id.pendingUploadId != null) {
+            return@runBlocking injections.deletePendingDocument(id)
+        }
+        injections.withUploadFileLink(id) { _, uploadFileNode ->
             injections.cancelUploadFile(uploadFileNode).getOrNull()
-        } ?: injections.withDriveLink(documentId.toDocumentId()) { userId, driveLink ->
+        } ?: injections.withDriveLink(id) { userId, driveLink ->
             injections.sendToTrash(userId, driveLink).getOrThrow()
         }
     }
@@ -215,6 +267,7 @@ class DriveDocumentsProvider : DocumentsProvider() {
             DocumentsContract.Root.COLUMN_SUMMARY,
             DocumentsContract.Root.COLUMN_FLAGS,
             DocumentsContract.Root.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Root.COLUMN_AVAILABLE_BYTES,
         )
 
         private val DEFAULT_DOCUMENT_PROJECTION = arrayOf(
@@ -249,7 +302,14 @@ class DriveDocumentsProvider : DocumentsProvider() {
         val withDriveLinkFolder: WithDriveLinkFolder
         // endregion
         val getDocumentsProviderRoots: GetDocumentsProviderRoots
+        val isDocumentsProviderUploadEnabled: IsDocumentsProviderUploadEnabled
+        val getInternalStorageInfo: GetInternalStorageInfo
+        val createPendingDocument: CreatePendingDocument
+        val getPendingDocument: GetPendingDocument
+        val getSavedDocument: GetSavedDocument
+        val deletePendingDocument: DeletePendingDocument
         val openDocument: OpenDocument
+        val openPendingDocument: OpenPendingDocument
         val getDocumentThumbnail: GetDocumentThumbnail
         val getDecryptedDriveLinks: GetPagedDriveLinksList
         val sendToTrash: SendToTrash

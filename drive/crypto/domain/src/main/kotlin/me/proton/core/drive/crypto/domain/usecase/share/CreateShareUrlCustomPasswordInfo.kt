@@ -18,7 +18,7 @@
 package me.proton.core.drive.crypto.domain.usecase.share
 
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.share.CreateShareUrlInfo.Companion.RANDOM_URL_PASSWORD_SIZE
 import me.proton.core.drive.cryptobase.domain.usecase.GenerateSrpForShareUrl
 import me.proton.core.drive.key.domain.extension.keyHolder
@@ -41,7 +41,7 @@ class CreateShareUrlCustomPasswordInfo @Inject constructor(
         share: Share,
         shareUrl: ShareUrl,
         customPassword: String,
-    ): Result<ShareUrlCustomPasswordInfo> = coRunCatching {
+    ): Result<ShareUrlCustomPasswordInfo> = coRunCatchingException {
         require(customPassword.length <= configurationProvider.maxSharedLinkPasswordLength) {
             "Share Url custom password length is too big (${customPassword.length}/${configurationProvider.maxSharedLinkPasswordLength})"
         }

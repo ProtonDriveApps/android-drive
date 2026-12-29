@@ -47,6 +47,20 @@ class TrashEntry(
     override val label: Int = I18N.string.files_send_to_trash_action
 }
 
+class RestoreFromTrashEntry(
+    override val onClick: (Unit) -> Unit,
+) : OptionEntry<Unit> {
+    override val icon: Int = CorePresentation.drawable.ic_proton_clock_rotate_left
+    override val label: Int = I18N.string.files_restore_from_trash_action
+}
+
+class DeletePermanentlyMultipleEntry(
+    override val onClick: (Unit) -> Unit,
+) : OptionEntry<Unit> {
+    override val icon: Int = CorePresentation.drawable.ic_proton_trash
+    override val label: Int = I18N.string.files_delete_from_trash_action
+}
+
 class AddToAlbumsEntry(
     override val onClick: (Unit) -> Unit,
 ) : OptionEntry<Unit> {

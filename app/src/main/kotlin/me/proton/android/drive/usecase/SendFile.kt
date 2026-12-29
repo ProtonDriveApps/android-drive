@@ -20,7 +20,7 @@ package me.proton.android.drive.usecase
 
 import android.content.Context
 import android.content.Intent
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.upload.domain.resolver.UriResolver
 import java.io.File
 import javax.inject.Inject
@@ -29,7 +29,7 @@ class SendFile @Inject constructor(
     private val getUriForFile: GetUriForFile,
     private val uriResolver: UriResolver,
 ) {
-    suspend operator fun invoke(context: Context, file: File): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(context: Context, file: File): Result<Unit> = coRunCatchingException {
         val uri = getUriForFile(file).getOrThrow()
         context.startActivity(
             Intent.createChooser(

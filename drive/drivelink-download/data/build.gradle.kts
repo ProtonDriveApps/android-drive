@@ -28,7 +28,6 @@ driveModule(
     hilt = true,
     room = true,
     workManager = true,
-    buildConfig = true,
     socialTest = true,
     enableTestFixtures = true
 ) {

@@ -26,8 +26,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import me.proton.android.drive.ui.handler.FolderCreatedHandler
 import me.proton.android.drive.ui.viewmodel.FilesViewModel
 import me.proton.android.drive.ui.viewmodel.MoveToFolderViewModel
+import me.proton.android.drive.ui.viewmodel.PendingUploadDestinationViewModel
 import me.proton.android.drive.ui.viewmodel.UploadToViewModel
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import java.io.Serializable
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,8 +37,9 @@ val NavBackStackEntry.folderCreatedHandler: FolderCreatedHandler?
         FilesViewModel::class.java,
         MoveToFolderViewModel::class.java,
         UploadToViewModel::class.java,
+        PendingUploadDestinationViewModel::class.java
     ).firstNotNullOfOrNull { vmClass ->
-        coRunCatching {
+        coRunCatchingException {
             ViewModelProvider(this, defaultViewModelProviderFactory)[vmClass] as? FolderCreatedHandler
         }.getOrNull()
     }

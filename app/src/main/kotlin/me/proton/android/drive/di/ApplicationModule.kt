@@ -37,6 +37,7 @@ import dagger.multibindings.IntoSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import me.proton.android.drive.BuildConfig
+import me.proton.android.drive.R
 import me.proton.android.drive.log.DriveLogger
 import me.proton.android.drive.log.UserLogger
 import me.proton.android.drive.notification.AppNotificationBuilderProvider
@@ -106,8 +107,8 @@ object ApplicationModule {
 
     @Provides
     @Singleton
-    fun provideBuildConfigurationProvider(envConfig: EnvironmentConfiguration) =
-        BuildConfigurationProvider(envConfig)
+    fun provideBuildConfigurationProvider(@ApplicationContext context: Context, envConfig: EnvironmentConfiguration) =
+        BuildConfigurationProvider(envConfig, gitHash = context.getString(R.string.git_hash))
 
     @Provides
     @Singleton
@@ -123,7 +124,7 @@ object ApplicationModule {
         debugSettings: DebugSettings,
         buildConfigurationProvider: BuildConfigurationProvider,
     ): ConfigurationProvider =
-        if (BuildConfig.DEBUG || BuildConfig.FLAVOR == BuildConfig.FLAVOR_ALPHA) {
+        if (BuildConfig.DEBUG_TOOLS) {
             debugSettings
         } else {
             buildConfigurationProvider

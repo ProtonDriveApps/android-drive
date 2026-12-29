@@ -23,7 +23,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.base.domain.extension.bytes
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.upload.domain.resolver.UriResolver
 import javax.inject.Inject
 
@@ -31,7 +31,7 @@ class GetInputStreamSize @Inject constructor(
     private val uriResolver: UriResolver,
 ) {
 
-    suspend operator fun invoke(uriString: String): Result<Bytes> = coRunCatching {
+    suspend operator fun invoke(uriString: String): Result<Bytes> = coRunCatchingException {
         getInputStreamSize(uriString)
     }
 

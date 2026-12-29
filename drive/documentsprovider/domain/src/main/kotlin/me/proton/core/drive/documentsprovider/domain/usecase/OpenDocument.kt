@@ -50,6 +50,7 @@ class OpenDocument @Inject constructor(
     private val reportError: ReportError,
     private val getPermanentFolder: GetPermanentFolder,
     private val isLinkOrAnyAncestorMarkedAsOffline: IsLinkOrAnyAncestorMarkedAsOffline,
+    private val openPendingDocument: OpenPendingDocument,
 ) {
 
     private val handlerThread = Handler(HandlerThread("OpenDocumentThread").apply {
@@ -63,6 +64,9 @@ class OpenDocument @Inject constructor(
         mode: String?,
         signal: CancellationSignal?,
     ): ParcelFileDescriptor {
+        if (documentId.pendingUploadId != null) {
+            return openPendingDocument(documentId, mode, handlerThread)
+        }
         if (mode != "r") {
             throw UnsupportedOperationException("$mode is not supported, only 'r'")
         }

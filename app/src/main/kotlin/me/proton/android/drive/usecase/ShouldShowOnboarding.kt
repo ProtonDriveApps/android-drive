@@ -20,7 +20,7 @@ package me.proton.android.drive.usecase
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.usecase.HasBusinessPlan
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,7 +31,7 @@ class ShouldShowOnboarding @Inject constructor(
     private val hasBusinessPlan: HasBusinessPlan,
 ) {
 
-    suspend operator fun invoke(userId: UserId): Result<Boolean> = coRunCatching {
+    suspend operator fun invoke(userId: UserId): Result<Boolean> = coRunCatchingException {
         when {
             isFirstAppUsage() -> false
             wasOnboardingShown().getOrThrow() -> false

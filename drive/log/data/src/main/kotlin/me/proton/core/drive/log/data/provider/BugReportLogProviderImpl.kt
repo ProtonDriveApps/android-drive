@@ -27,7 +27,7 @@ import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.DeviceInfo
 import me.proton.core.drive.base.domain.usecase.GetCacheTempFolder
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidUserLogDisabled
 import me.proton.core.drive.feature.flag.domain.extension.off
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
@@ -48,7 +48,7 @@ class BugReportLogProviderImpl @Inject constructor(
     private val getFeatureFlag: GetFeatureFlag,
 ) : BugReportLogProvider, BaseExportLog(dateTimeFormatter, deviceInfo, repository, configurationProvider) {
 
-    override suspend fun getLog(): File? = coRunCatching {
+    override suspend fun getLog(): File? = coRunCatchingException {
         accountManager.getPrimaryUserId().firstOrNull()?.let { userId ->
             val userLogKillSwitch = getFeatureFlag(driveAndroidUserLogDisabled(userId))
             takeIf { userLogKillSwitch.off }?.let {
@@ -60,7 +60,7 @@ class BugReportLogProviderImpl @Inject constructor(
         .getOrNull()
 
     override suspend fun releaseLog(log: File) {
-        coRunCatching { log.delete() }
+        coRunCatchingException { log.delete() }
             .onFailure { error -> error.log(LogTag.LOG) }
     }
 

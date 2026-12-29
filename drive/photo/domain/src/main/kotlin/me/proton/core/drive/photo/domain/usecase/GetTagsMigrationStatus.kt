@@ -19,7 +19,7 @@
 package me.proton.core.drive.photo.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.photo.domain.repository.TagsMigrationRepository
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import javax.inject.Inject
@@ -30,7 +30,7 @@ class GetTagsMigrationStatus @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         volumeId: VolumeId,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         repository.getStatus(userId, volumeId)
     }
 }

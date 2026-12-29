@@ -25,7 +25,7 @@ import me.proton.core.drive.base.domain.function.pagedList
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.AlbumContext
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.NodeContext
@@ -53,7 +53,7 @@ class GetAllAlbumChildren @Inject constructor(
         albumContext: AlbumContext,
         refresh: Boolean = false,
         onlyDirectChildren: Boolean = false,
-    ): Result<List<NodeContext>> = coRunCatching {
+    ): Result<List<NodeContext>> = coRunCatchingException {
         val volumeId = albumContext.nodeUid.volumeId
         invoke(volumeId, albumContext.albumId(), refresh, onlyDirectChildren)
             .getOrThrow()
@@ -77,7 +77,7 @@ class GetAllAlbumChildren @Inject constructor(
         albumId: AlbumId,
         refresh: Boolean = false,
         onlyDirectChildren: Boolean = false,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         invoke(
             volumeId = getShare(albumId.shareId).toResult().getOrThrow().volumeId,
             albumId = albumId,
@@ -91,7 +91,7 @@ class GetAllAlbumChildren @Inject constructor(
         albumId: AlbumId,
         refresh: Boolean = false,
         onlyDirectChildren: Boolean = false,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         if (refresh) {
             var anchorId: String? = null
             var hasMore = true

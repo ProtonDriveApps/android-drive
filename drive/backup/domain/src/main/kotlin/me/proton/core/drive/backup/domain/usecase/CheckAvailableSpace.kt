@@ -22,7 +22,7 @@ import me.proton.core.drive.backup.domain.entity.BackupError
 import me.proton.core.drive.base.domain.extension.availableSpace
 import me.proton.core.drive.base.domain.extension.throwOnFailure
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.user.domain.entity.User
 import javax.inject.Inject
 
@@ -31,7 +31,7 @@ class CheckAvailableSpace @Inject constructor(
     private val getAllFolders: GetAllFolders,
     private val stopBackup: StopBackup,
 ) {
-    suspend operator fun invoke(user: User) = coRunCatching {
+    suspend operator fun invoke(user: User) = coRunCatchingException {
         val availableSpace = user.availableSpace
         if (availableSpace <= configurationProvider.backupLeftSpace) {
             getAllFolders(user.userId)

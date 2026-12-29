@@ -18,6 +18,7 @@
 
 package me.proton.android.drive.initializer
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.startup.AppInitializer
 import androidx.startup.Initializer
@@ -29,6 +30,8 @@ import me.proton.core.network.presentation.init.UnAuthSessionFetcherInitializer
 import me.proton.core.paymentiap.presentation.GooglePurchaseHandlerInitializer
 import me.proton.core.plan.presentation.PurchaseHandlerInitializer
 
+// App.onCreate runs it through MainInitializer.init, not the startup provider, so it has no <meta-data> entry.
+@SuppressLint("EnsureInitializerMetadata")
 class MainInitializer : Initializer<Unit> {
 
     override fun create(context: Context) {
@@ -64,6 +67,7 @@ class MainInitializer : Initializer<Unit> {
         FirstAppUsageInitializer::class.java,
         UploadInitializer::class.java,
         DownloadInitializer::class.java,
+        PendingUploadInitializer::class.java,
         ShortcutInitializer::class.java,
         WebViewInitializer::class.java,
         ProtonDriveSdkInitializer::class.java,

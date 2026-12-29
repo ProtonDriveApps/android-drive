@@ -27,7 +27,6 @@ import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.extension.KiB
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.base.domain.util.coRunCatchingException
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
@@ -42,7 +41,7 @@ class LogInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val requestOccurredAt = TimestampMs()
-        val response = coRunCatching { chain.proceed(request) }
+        val response = coRunCatchingException { chain.proceed(request) }
             .onFailure { error ->
                 error.log(
                     tag = LogTag.LOG,
@@ -52,7 +51,7 @@ class LogInterceptor : Interceptor {
             }
             .getOrThrow()
         val responseOccurredAt = TimestampMs()
-        coRunCatching {
+        coRunCatchingException {
             announceEvent(
                 networkEvent(
                     request = request,

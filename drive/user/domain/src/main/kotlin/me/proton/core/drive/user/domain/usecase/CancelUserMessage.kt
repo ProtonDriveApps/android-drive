@@ -19,7 +19,7 @@
 package me.proton.core.drive.user.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.user.domain.entity.UserMessage
 import me.proton.core.drive.user.domain.repository.UserMessageRepository
 import javax.inject.Inject
@@ -27,7 +27,7 @@ import javax.inject.Inject
 class CancelUserMessage @Inject constructor(
     private val repository: UserMessageRepository,
 ) {
-    suspend operator fun invoke(userId: UserId, message: UserMessage) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, message: UserMessage) = coRunCatchingException {
         repository.insertOrUpdate(userId, message)
     }
 }

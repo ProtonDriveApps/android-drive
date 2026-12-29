@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.key.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.GenerateHashKey
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.entity.NodeHashKey
@@ -29,7 +29,7 @@ class GenerateNodeHashKey @Inject constructor(
     private val generateHashKey: GenerateHashKey,
     private val getNodeKey: GetNodeKey,
 ) {
-    suspend operator fun invoke(nodeKey: Key.Node): Result<NodeHashKey> = coRunCatching {
+    suspend operator fun invoke(nodeKey: Key.Node): Result<NodeHashKey> = coRunCatchingException {
         NodeHashKey(
             decryptKey = nodeKey,
             encryptedHashKey = generateHashKey(
@@ -38,7 +38,7 @@ class GenerateNodeHashKey @Inject constructor(
         )
     }
 
-    suspend operator fun invoke(link: Link): Result<NodeHashKey> = coRunCatching {
+    suspend operator fun invoke(link: Link): Result<NodeHashKey> = coRunCatchingException {
         invoke(
             nodeKey = getNodeKey(link).getOrThrow(),
         ).getOrThrow()

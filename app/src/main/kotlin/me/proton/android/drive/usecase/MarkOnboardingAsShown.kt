@@ -19,14 +19,14 @@
 package me.proton.android.drive.usecase
 
 import me.proton.core.drive.base.domain.entity.TimestampS
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.drive.android.settings.domain.UiSettingsRepository
 import javax.inject.Inject
 
 class MarkOnboardingAsShown @Inject constructor(
     private val uiSettingsRepository: UiSettingsRepository,
 ) {
-    suspend operator fun invoke(timestamp: TimestampS = TimestampS()): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(timestamp: TimestampS = TimestampS()): Result<Unit> = coRunCatchingException {
         uiSettingsRepository.updateOnboardingShown(timestamp)
     }
 }

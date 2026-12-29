@@ -22,7 +22,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.usecase.GetCacheFolder
 import me.proton.core.drive.base.domain.usecase.GetPermanentFolder
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.extension.revisionUid
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
 import me.proton.core.drive.file.base.domain.entity.ThumbnailType
@@ -41,7 +41,7 @@ class GetThumbnailAndContentCachedStatus @Inject constructor(
     private val getCacheFolder: GetCacheFolder,
 ) {
 
-    suspend operator fun invoke(fileId: FileId): Result<Pair<Boolean, Boolean>> = coRunCatching {
+    suspend operator fun invoke(fileId: FileId): Result<Pair<Boolean, Boolean>> = coRunCatchingException {
         val driveLink = getDriveLink(fileId).toResult().getOrThrow()
         invoke(fileId.userId, driveLink.revisionUid).getOrThrow()
     }
@@ -49,7 +49,7 @@ class GetThumbnailAndContentCachedStatus @Inject constructor(
     suspend operator fun invoke(
         userId: UserId,
         revisionUid: RevisionUid,
-    ): Result<Pair<Boolean, Boolean>> = coRunCatching {
+    ): Result<Pair<Boolean, Boolean>> = coRunCatchingException {
         val thumbnailFile = getThumbnailDecryptedFile(
             userId = userId,
             revisionUid = revisionUid,

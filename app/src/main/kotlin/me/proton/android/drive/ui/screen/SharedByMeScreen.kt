@@ -26,10 +26,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.flowWithLifecycle
 import me.proton.android.drive.ui.effect.HandleHomeEffect
 import me.proton.android.drive.ui.viewmodel.SharedByMeViewModel
 import me.proton.android.drive.ui.viewstate.HomeScaffoldState
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
 import me.proton.core.drive.drivelink.shared.presentation.component.Shared
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.FileId
@@ -59,8 +59,8 @@ fun SharedByMeScreen(
         )
     }
     viewModel.HandleHomeEffect(homeScaffoldState)
-    val sharedItems = rememberFlowWithLifecycle(flow = viewModel.driveLinks)
-    val listEffect = rememberFlowWithLifecycle(flow = viewModel.listEffect)
+    val sharedItems = remember(viewModel.driveLinks, lifecycle) { viewModel.driveLinks.flowWithLifecycle(lifecycle) }
+    val listEffect = remember(viewModel.listEffect, lifecycle) { viewModel.listEffect.flowWithLifecycle(lifecycle) }
     Shared(
         viewState = viewState,
         viewEvent = viewEvent,

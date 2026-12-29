@@ -22,7 +22,7 @@ import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.crypto.common.keystore.decrypt
 import me.proton.core.crypto.common.pgp.SessionKey
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.entity.CipherSpec
 import me.proton.core.drive.crypto.domain.entity.SessionForkPayload
 import me.proton.core.drive.crypto.domain.extension.asJson
@@ -34,7 +34,7 @@ class GetSessionForkPayload @Inject constructor(
     private val cryptoContext: CryptoContext,
     private val encryptData: EncryptData,
 ) {
-    suspend operator fun invoke(userId: UserId, sessionKey: SessionKey): Result<String> = coRunCatching {
+    suspend operator fun invoke(userId: UserId, sessionKey: SessionKey): Result<String> = coRunCatchingException {
         encryptData(
             encryptKey = sessionKey,
             cipherSpec = CipherSpec.AES_GCM_NO_PADDING_IV_16_BYTES,
@@ -42,7 +42,7 @@ class GetSessionForkPayload @Inject constructor(
         ).getOrThrow()
     }
 
-    private suspend fun createSessionForkPayload(userId: UserId): Result<SessionForkPayload> = coRunCatching {
+    private suspend fun createSessionForkPayload(userId: UserId): Result<SessionForkPayload> = coRunCatchingException {
         requireNotNull(passphraseRepository.getPassphrase(userId)) { "Getting user passphrase failed" }
             .decrypt(cryptoContext.keyStoreCrypto).use { plainByteArray ->
                 SessionForkPayload(

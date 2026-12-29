@@ -43,6 +43,7 @@ fun LinkUploadEntity.toUploadFileLink() =
         ),
         shareId = ShareId(userId, shareId),
         linkId = linkId.takeIfNotEmpty()?.let { FileId(ShareId(userId, shareId), it) },
+        revisionId = revisionId,
         name = name,
         mimeType = mimeType,
         state = state,

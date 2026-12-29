@@ -47,10 +47,10 @@ import androidx.core.app.ShareCompat
 import me.proton.core.compose.theme.ProtonDimens.DefaultSpacing
 import me.proton.core.compose.theme.ProtonDimens.MediumSpacing
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.default
-import me.proton.core.compose.theme.defaultSmall
-import me.proton.core.compose.theme.defaultSmallStrong
-import me.proton.core.compose.theme.headlineSmall
+import me.proton.core.compose.theme.defaultNorm
+import me.proton.core.compose.theme.defaultSmallNorm
+import me.proton.core.compose.theme.defaultSmallStrongNorm
+import me.proton.core.compose.theme.headlineSmallNorm
 import me.proton.core.drive.base.presentation.component.EncryptedItem
 import me.proton.core.drive.base.presentation.component.ProtonListItem
 import me.proton.core.drive.drivelink.shared.presentation.viewevent.ActionViewEvent
@@ -120,7 +120,7 @@ private fun Link(
     ) {
         Text(
             text = stringResource(id = I18N.string.common_link),
-            style = ProtonTheme.typography.headlineSmall,
+            style = ProtonTheme.typography.headlineSmallNorm,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(bottom = MediumSpacing),
@@ -133,7 +133,7 @@ private fun Link(
         ) {
             Text(
                 text = publicUrl,
-                style = ProtonTheme.typography.default,
+                style = ProtonTheme.typography.defaultNorm,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -150,7 +150,7 @@ private fun Link(
         }
         Text(
             text = accessibilityDescription,
-            style = ProtonTheme.typography.defaultSmall,
+            style = ProtonTheme.typography.defaultSmallNorm,
             modifier = Modifier.testTag(SharedDriveLinkTestTag.accessibilityDescription)
         )
         Crossfade(targetState = isLinkNameEncrypted) { isEncrypted ->
@@ -159,7 +159,7 @@ private fun Link(
             } else {
                 Text(
                     text = linkName,
-                    style = ProtonTheme.typography.defaultSmallStrong,
+                    style = ProtonTheme.typography.defaultSmallStrongNorm,
                 )
             }
         }

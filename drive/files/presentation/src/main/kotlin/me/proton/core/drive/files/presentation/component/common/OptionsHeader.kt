@@ -18,97 +18,18 @@
 
 package me.proton.core.drive.files.presentation.component.common
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.proton.core.compose.theme.ProtonDimens.DefaultBottomSheetHeaderMinHeight
-import me.proton.core.compose.theme.ProtonDimens.DefaultCornerRadius
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.captionWeak
-import me.proton.core.compose.theme.defaultSmallStrong
-import me.proton.core.drive.base.presentation.component.EncryptedItem
-
-@Composable
-fun OptionsHeader(
-    painter: Painter,
-    title: String,
-    isTitleEncrypted: Boolean,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-) {
-    OptionsHeader(
-        title = title,
-        isTitleEncrypted = isTitleEncrypted,
-        subtitle = subtitle,
-        modifier = modifier,
-    ) { contentModifier ->
-        Image(
-            painter = painter,
-            contentDescription = null,
-            modifier = contentModifier,
-        )
-    }
-}
-
-@Composable
-fun OptionsHeader(
-    title: String,
-    isTitleEncrypted: Boolean,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-    imageContent: @Composable (Modifier) -> Unit,
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        imageContent(
-            Modifier
-                .size(HeaderIconSize)
-                .clip(RoundedCornerShape(DefaultCornerRadius)),
-        )
-        Column(
-            modifier = Modifier
-                .defaultMinSize(minHeight = DefaultBottomSheetHeaderMinHeight)
-                .padding(start = HeaderSpacing),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Crossfade(targetState = isTitleEncrypted) { isEncrypted ->
-                if (isEncrypted) {
-                    EncryptedItem()
-                } else {
-                    Text(
-                        text = title,
-                        style = ProtonTheme.typography.defaultSmallStrong,
-                        maxLines = 1,
-                        overflow = TextOverflow.MiddleEllipsis,
-                    )
-                }
-            }
-            Text(
-                text = subtitle,
-                style = ProtonTheme.typography.captionWeak,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
+import me.proton.core.compose.theme.defaultSmallStrongNorm
 
 @Composable
 internal fun OptionsHeader(
@@ -123,12 +44,11 @@ internal fun OptionsHeader(
     ) {
         Text(
             text = title,
-            style = ProtonTheme.typography.defaultSmallStrong,
+            style = ProtonTheme.typography.defaultSmallStrongNorm,
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis,
         )
     }
 }
 
-private val HeaderIconSize = 40.dp
 private val HeaderSpacing = 12.dp

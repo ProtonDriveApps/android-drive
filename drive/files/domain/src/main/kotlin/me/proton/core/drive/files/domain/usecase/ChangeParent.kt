@@ -18,7 +18,7 @@
 package me.proton.core.drive.files.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKMove
 import me.proton.core.drive.feature.flag.domain.extension.on
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
@@ -41,7 +41,7 @@ class ChangeParent @Inject constructor(
     suspend operator fun invoke(
         linkId: LinkId,
         folderId: ParentId,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         if (getFeatureFlag(driveAndroidSDKMove(linkId.userId)).on) {
             val volumeId = getShare(linkId.shareId).toResult().getOrThrow().volumeId
             val nodeUid = linkId.nodeUid(volumeId)
@@ -58,22 +58,20 @@ class ChangeParent @Inject constructor(
         }
     }
 
-    suspend operator fun invoke(
-        parentId: ParentId,
-        linkIds: Set<LinkId>,
-    ): Result<LinksResult> = coRunCatching {
-        if (getFeatureFlag(driveAndroidSDKMove(parentId.userId)).on) {
-            val volumeId = getShare(parentId.shareId).toResult().getOrThrow().volumeId
-            val nodeUids = linkIds.associate { linkId -> linkId.nodeUid(volumeId) to linkId }
-            changeParentSdk(
-                userId = parentId.userId,
-                nodeUids = nodeUids.keys.toList(),
-                newParentFolderUid = parentId.nodeUid(volumeId),
-            ).getOrThrow().toLinksResult(nodeUids)
-        } else {
-            changeParentLegacy(parentId, linkIds).getOrThrow()
+    suspend operator fun invoke(parentId: ParentId, linkIds: Set<LinkId>): Result<LinksResult> =
+        coRunCatchingException {
+            if (getFeatureFlag(driveAndroidSDKMove(parentId.userId)).on) {
+                val volumeId = getShare(parentId.shareId).toResult().getOrThrow().volumeId
+                val nodeUids = linkIds.associate { linkId -> linkId.nodeUid(volumeId) to linkId }
+                changeParentSdk(
+                    userId = parentId.userId,
+                    nodeUids = nodeUids.keys.toList(),
+                    newParentFolderUid = parentId.nodeUid(volumeId),
+                ).getOrThrow().toLinksResult(nodeUids)
+            } else {
+                changeParentLegacy(parentId, linkIds).getOrThrow()
+            }
         }
-    }
 
     private fun List<NodeResultPair>.toLinksResult(nodeUids: Map<NodeUid, LinkId>): LinksResult =
         LinksResult(

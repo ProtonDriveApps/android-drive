@@ -48,7 +48,7 @@ import me.proton.core.drive.base.domain.extension.onProtonHttpException
 import me.proton.core.drive.base.domain.log.LogTag.VIEW_MODEL
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
@@ -157,25 +157,22 @@ class ConfirmDeleteAlbumDialogViewModel @Inject constructor(
             )
                 .onFailure { error ->
                     isOperationInProgress.value = false
-                    error.onProtonHttpException { protonData ->
-                        if (protonData.code == ProtonApiCode.RESULTS_IN_DATA_LOSS) {
-                            // store linkIds once available
-                            collectAlbumDirectChildren(album.shareId, protonData)
-                            showDialog.value = ConfirmDeleteAlbumDialogViewState.Dialog.WITH_CHILDREN
-                        }
-                        else {
-                            error.log(VIEW_MODEL, "Failed to delete album")
-                            broadcastMessages(
-                                userId = userId,
-                                message = error.getDefaultMessage(
-                                    context = appContext,
-                                    useExceptionMessage = configurationProvider.useExceptionMessage,
-                                ),
-                                type = BroadcastMessage.Type.ERROR,
-                            )
-                        }
+                    val protonData = error.onProtonHttpException { protonData -> protonData }
+                    if (protonData?.code == ProtonApiCode.RESULTS_IN_DATA_LOSS) {
+                        // store linkIds once available
+                        collectAlbumDirectChildren(album.shareId, protonData)
+                        showDialog.value = ConfirmDeleteAlbumDialogViewState.Dialog.WITH_CHILDREN
+                    } else {
+                        error.log(VIEW_MODEL, "Failed to delete album")
+                        broadcastMessages(
+                            userId = userId,
+                            message = error.getDefaultMessage(
+                                context = appContext,
+                                useExceptionMessage = configurationProvider.useExceptionMessage,
+                            ),
+                            type = BroadcastMessage.Type.ERROR,
+                        )
                     }
-
                 }
                 .onSuccess {
                     isOperationInProgress.value = false
@@ -268,7 +265,7 @@ class ConfirmDeleteAlbumDialogViewModel @Inject constructor(
         }
     }
 
-    private suspend fun getAllAlbumDirectChildren(volumeId: VolumeId): Result<Set<FileId>> = coRunCatching {
+    private suspend fun getAllAlbumDirectChildren(volumeId: VolumeId): Result<Set<FileId>> = coRunCatchingException {
         if (albumDirectChildren.isEmpty()) {
             getAllAlbumDirectChildren(
                 volumeId = volumeId,

@@ -21,4 +21,6 @@ import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 
 interface RemoveUploadFile {
     suspend operator fun invoke(uploadFileLink: UploadFileLink): Result<Unit>
+
+    suspend operator fun invoke(uploadFileLinks: List<UploadFileLink>): Result<Unit>
 }

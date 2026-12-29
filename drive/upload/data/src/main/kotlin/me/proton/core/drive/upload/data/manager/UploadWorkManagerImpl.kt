@@ -25,6 +25,7 @@ import androidx.work.await
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
@@ -41,6 +42,7 @@ import me.proton.core.drive.base.domain.log.LogTag.NOTIFICATION
 import me.proton.core.drive.base.domain.log.LogTag.UPLOAD
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
+import me.proton.core.drive.base.domain.util.tryFinally
 import me.proton.core.drive.link.domain.entity.Folder
 import me.proton.core.drive.link.domain.entity.FolderContext
 import me.proton.core.drive.link.domain.entity.FolderId
@@ -53,7 +55,6 @@ import me.proton.core.drive.linkupload.domain.entity.UploadState
 import me.proton.core.drive.linkupload.domain.extension.userId
 import me.proton.core.drive.linkupload.domain.usecase.GetUploadFileLinksPaged
 import me.proton.core.drive.linkupload.domain.usecase.RemoveAllUploadFileLinks
-import me.proton.core.drive.linkupload.domain.usecase.UpdateUploadState
 import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
 import me.proton.core.drive.share.domain.entity.ShareId
 import me.proton.core.drive.upload.data.extension.logTag
@@ -63,11 +64,13 @@ import me.proton.core.drive.upload.data.worker.CreateUploadFileLinkWorker
 import me.proton.core.drive.upload.data.worker.UploadEventWorker
 import me.proton.core.drive.upload.data.worker.UploadThrottleWorker
 import me.proton.core.drive.upload.data.worker.WorkerKeys.KEY_SIZE
+import me.proton.core.drive.upload.domain.entity.UploadSourceResult
 import me.proton.core.drive.upload.domain.manager.UploadWorkManager
 import me.proton.core.drive.upload.domain.usecase.AnnounceUploadEvent
+import me.proton.core.drive.upload.domain.usecase.CancelUploadBulks
 import me.proton.core.drive.upload.domain.usecase.CreateUploadFile
 import me.proton.core.drive.upload.domain.usecase.RemoveUploadFileAndAnnounceCancelled
-import me.proton.core.drive.upload.domain.usecase.UpdateUploadFileInfo
+import me.proton.core.drive.upload.domain.usecase.ReportUploadFinished
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
@@ -80,13 +83,13 @@ class UploadWorkManagerImpl @Inject constructor(
     private val broadcastMessages: BroadcastMessages,
     private val broadcastFilesBeingUploaded: BroadcastFilesBeingUploaded,
     private val createUploadFile: CreateUploadFile,
-    private val updateUploadFileInfo: UpdateUploadFileInfo,
-    private val updateUploadState: UpdateUploadState,
     private val announceUploadEvent: AnnounceUploadEvent,
     private val configurationProvider: ConfigurationProvider,
     private val removeUploadFileAndAnnounceCancelled: RemoveUploadFileAndAnnounceCancelled,
     private val removeAllUploadFileLinks: RemoveAllUploadFileLinks,
     private val itemLifecycle: ItemLifecycle,
+    private val cancelUploadBulks: CancelUploadBulks,
+    private val reportUploadFinished: ReportUploadFinished,
 ) : UploadWorkManager {
 
     override suspend fun upload(
@@ -98,7 +101,7 @@ class UploadWorkManagerImpl @Inject constructor(
         shouldAnnounceEvent: Boolean,
         priority: Long,
         shouldBroadcastErrorMessage: Boolean,
-    ): List<UploadFileLink> {
+    ): List<UploadFileLink> = withContext(NonCancellable) {
         val uploadFileLinks = createUploadFile(
             parentFolderContext = parentFolderContext,
             shareId = shareId,
@@ -125,7 +128,7 @@ class UploadWorkManagerImpl @Inject constructor(
         if (uploadFileLinks.isNotEmpty()) {
             workManager.enqueueUpload(parentFolderContext.userId, shouldAnnounceEvent)
         }
-        return uploadFileLinks
+        uploadFileLinks
     }
 
     override suspend fun upload(
@@ -153,41 +156,30 @@ class UploadWorkManagerImpl @Inject constructor(
         }
     }
 
-    override suspend fun uploadAlreadyCreated(
-        userId: UserId,
-        uploadFileLinkId: Long,
-        uriString: String,
-        shouldDeleteSource: Boolean,
-    ) {
-        updateUploadFileInfo(uploadFileLinkId, uriString, shouldDeleteSource)
-        announceUploadEvent(uploadFileLinkId, newUploadEvent(uploadFileLinkId))
-        updateUploadState(uploadFileLinkId, UploadState.UNPROCESSED)
-        workManager.enqueueUpload(userId)
-    }
-
     override suspend fun cancel(uploadFileLink: UploadFileLink): Unit = with(uploadFileLink) {
         workManager.cancelAllWorkByTag(id.uniqueUploadWorkName).await()
         CoreLogger.i(uploadFileLink.logTag(), "Cleaning")
-        removeUploadFileAndAnnounceCancelled(uploadFileLink).getOrThrow()
-        logCancelled(listOf(uploadFileLink))
+        withContext(NonCancellable) {
+            removeUploadFileAndAnnounceCancelled(uploadFileLink).getOrThrow()
+            logCancelled(listOf(uploadFileLink))
+        }
     }
 
     override suspend fun cancelAll(userId: UserId) = withContext(Job() + Dispatchers.IO) {
         workManager.cancelUniqueWork(userId.uniqueUploadEventWorkName).await()
         workManager.cancelAllByTag(userId.uniqueUploadBulkTag)
-        val unprocessed = getUploadFileLinks(userId).unprocessed()
-        removeAllUploadFileLinks(userId, UploadState.UNPROCESSED)
-        logCancelled(unprocessed)
-        getUploadFileLinks(userId).forEach { uploadFileLink ->
-            cancel(uploadFileLink)
-        }
+        cancelAll(
+            uploadFileLinks = { getUploadFileLinks(userId) },
+            removeUnprocessed = { removeAllUploadFileLinks(userId, UploadState.UNPROCESSED) },
+            cancelBulks = { cancelUploadBulks(userId) },
+        )
     }
 
     override suspend fun waitUploadEventWorkerToFinish(userId: UserId) {
         workManager.getWorkInfosForUniqueWorkLiveData(userId.uniqueUploadEventWorkName)
             .asFlow()
             .transform { workInfoList ->
-                workInfoList?.firstOrNull()?.state?.let { state ->
+                workInfoList.firstOrNull()?.state?.let { state ->
                     if (state.isFinished) {
                         emit(Unit)
                     }
@@ -196,38 +188,79 @@ class UploadWorkManagerImpl @Inject constructor(
             .first()
     }
 
-    override suspend fun cancelAllByVolume(userId: UserId, volumeId: VolumeId) {
+    override suspend fun cancelAllByVolume(userId: UserId, volumeId: VolumeId) = withContext(Job() + Dispatchers.IO) {
         workManager.cancelAllByTag(userId.uniqueUploadBulkTag)
-        val unprocessed = getUploadFileLinks(userId, volumeId).unprocessed()
-        removeAllUploadFileLinks(userId, volumeId, UploadState.UNPROCESSED)
-        logCancelled(unprocessed)
-        getUploadFileLinks(userId, volumeId).forEach { uploadFileLink ->
-            cancel(uploadFileLink)
-        }
+        cancelAll(
+            uploadFileLinks = { getUploadFileLinks(userId, volumeId) },
+            removeUnprocessed = { removeAllUploadFileLinks(userId, volumeId, UploadState.UNPROCESSED) },
+            cancelBulks = { cancelUploadBulks(userId) },
+        )
     }
 
-    override suspend fun cancelAllByFolder(userId: UserId, folderId: FolderId) {
+    override suspend fun cancelAllByFolder(userId: UserId, folderId: FolderId) = withContext(Job() + Dispatchers.IO) {
         workManager.cancelUniqueWork(folderId.uniqueUploadBulkWorkName).await()
-        val unprocessed = getUploadFileLinks(userId, folderId).unprocessed()
-        removeAllUploadFileLinks(userId, folderId, UploadState.UNPROCESSED)
-        logCancelled(unprocessed)
-        getUploadFileLinks(userId, folderId).forEach { uploadFileLink ->
-            cancel(uploadFileLink)
-        }
+        cancelAll(
+            uploadFileLinks = { getUploadFileLinks(userId, folderId) },
+            removeUnprocessed = { removeAllUploadFileLinks(userId, folderId, UploadState.UNPROCESSED) },
+            cancelBulks = { cancelUploadBulks(userId, folderId) },
+        )
     }
 
     override suspend fun cancelAllByFolderAndUris(folderId: FolderId, uriStrings: List<String>) {
-        val unprocessed = getUploadFileLinks(folderId, uriStrings).unprocessed()
-        removeAllUploadFileLinks(folderId, uriStrings, UploadState.UNPROCESSED)
-        logCancelled(unprocessed)
-        getUploadFileLinks(folderId, uriStrings).forEach { uploadFileLink ->
-            cancel(uploadFileLink)
+        cancelAll(
+            uploadFileLinks = { getUploadFileLinks(folderId, uriStrings) },
+            removeUnprocessed = { removeAllUploadFileLinks(folderId, uriStrings, UploadState.UNPROCESSED) },
+        )
+    }
+
+    private suspend fun cancelAll(
+        uploadFileLinks: suspend () -> List<UploadFileLink>,
+        removeUnprocessed: suspend () -> Unit,
+        cancelBulks: suspend () -> Result<Unit> = { Result.success(Unit) },
+    ) {
+        val unprocessed = uploadFileLinks().unprocessed()
+        tryFinally(
+            block = { reportCancelled(unprocessed) },
+            cleanup = {
+                withContext(NonCancellable) {
+                    cancelBulks().onFailure { error -> error.log(UPLOAD, "Cannot cancel upload bulks") }
+                    removeUnprocessed()
+                    logCancelled(unprocessed)
+                    cancelEach(uploadFileLinks())
+                }
+            },
+        )
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun cancelEach(uploadFileLinks: List<UploadFileLink>) {
+        val errors = uploadFileLinks.mapNotNull { uploadFileLink ->
+            try {
+                cancel(uploadFileLink)
+                null
+            } catch (error: Throwable) {
+                error
+            }
+        }
+        errors.firstOrNull()?.let { error ->
+            errors.drop(1).forEach { other -> error.addSuppressed(other) }
+            throw error
         }
     }
 
     private fun List<UploadFileLink>.unprocessed() = filter { uploadFileLink ->
         uploadFileLink.state == UploadState.UNPROCESSED
     }
+
+    private suspend fun reportCancelled(uploadFileLinks: List<UploadFileLink>) =
+        uploadFileLinks.forEach { uploadFileLink ->
+            uploadFileLink.uriString?.let { uriString ->
+                reportUploadFinished(uploadFileLink.userId, uriString, UploadSourceResult.Cancelled(uploadFileLink))
+                    .onFailure { error ->
+                        CoreLogger.w(uploadFileLink.logTag(), error, "Upload source handler failed")
+                    }
+            }
+        }
 
     private fun logCancelled(uploadFileLinks: List<UploadFileLink>) = uploadFileLinks.forEach { uploadFileLink ->
         itemLifecycle.finished(
@@ -263,18 +296,6 @@ class UploadWorkManagerImpl @Inject constructor(
             }
         }
     }
-
-    override fun broadcastFilesBeingUploaded(folder: Folder, uriStrings: List<String>) =
-        broadcastMessages(
-            userId = folder.userId,
-            message = appContext.resources.getQuantityString(
-                I18N.plurals.files_upload_being_uploaded_notification,
-                uriStrings.size,
-                uriStrings.size,
-                folder.name,
-            ),
-            type = BroadcastMessage.Type.INFO,
-        )
 
     override fun broadcastFilesBeingUploaded(
         folder: Folder,

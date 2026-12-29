@@ -42,10 +42,11 @@ import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.upload.data.provider.DocumentFileProvider
 import me.proton.core.drive.folder.create.domain.usecase.CreateFolder
+import me.proton.core.drive.folder.create.domain.usecase.GetConflictingFolderId
 import me.proton.core.drive.link.data.api.response.AlreadyExistsErrorResponseDetails
 import me.proton.core.drive.link.domain.entity.FolderContext
 import me.proton.core.drive.link.domain.entity.FolderId
@@ -75,6 +76,7 @@ class CreateFolderTreeAndScheduleUpload @Inject constructor(
     @param:ApplicationContext private val appContext: Context,
     private val documentFileProvider: DocumentFileProvider,
     private val createFolder: CreateFolder,
+    private val getConflictingFolderId: GetConflictingFolderId,
     private val hasEnoughAvailableSpace: HasEnoughAvailableSpace,
     private val sendToTrash: SendToTrash,
     private val uploadWorkManager: UploadWorkManager,
@@ -89,7 +91,7 @@ class CreateFolderTreeAndScheduleUpload @Inject constructor(
         folder: DriveLink.Folder,
         uriString: String,
         shouldBroadcastMessage: Boolean,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         CoreLogger.d(LogTag.UPLOAD, "Start processing upload folder from uri: $uriString")
         val rootFolder = requireNotNull(
             documentFileProvider.fromTreeUri(appContext, uriString.toUri())
@@ -163,15 +165,16 @@ class CreateFolderTreeAndScheduleUpload @Inject constructor(
         root: DocumentFile,
         shouldBroadcastMessage: Boolean,
     ): Result<List<UploadBulk>> = withContext(Dispatchers.IO) {
-        coRunCatching {
-            val rootFolderId = getOrCreateFolder(
+        coRunCatchingException {
+            val rootFolder = getOrCreateFolder(
                 parentFolderId = folderId,
                 folderName = root.nameOrUnnamed,
                 shouldUpdateEvent = true,
             ).getOrThrow()
-            coRunCatching {
+            val rootFolderId = rootFolder.id
+            coRunCatchingException {
                 val uploadBulks = mutableListOf<UploadBulk>()
-                var createdFolders = 1
+                var createdFolders = if (rootFolder.isCreated) 1 else 0
                 val stack = ArrayDeque<Pair<DocumentFile, FolderId>>()
                 stack.addLast(root to rootFolderId)
                 while (stack.isNotEmpty()) {
@@ -184,13 +187,14 @@ class CreateFolderTreeAndScheduleUpload @Inject constructor(
                         .flatMap { chunk ->
                             chunk.map { documentFile ->
                                 async {
-                                    val subFolderId = getOrCreateFolder(
+                                    val subFolder = getOrCreateFolder(
                                         parentFolderId = parentFolderId,
                                         folderName = documentFile.nameOrUnnamed,
                                         shouldUpdateEvent = false,
                                     ).getOrThrow()
                                     mutex.withLock {
-                                        stack.addLast(documentFile to subFolderId).also { createdFolders++ }
+                                        stack.addLast(documentFile to subFolder.id)
+                                        if (subFolder.isCreated) createdFolders++
                                     }
                                 }
                             }.awaitAll()
@@ -264,10 +268,13 @@ class CreateFolderTreeAndScheduleUpload @Inject constructor(
                 }
                 uploadBulks
             }.onFailure {
-                deleteRootFolder(volumeId, rootFolderId).getOrNull(
-                    tag = LogTag.UPLOAD,
-                    message = "Failed to delete root upload folder"
-                )
+                // A reused root holds the user's existing content, which is not ours to trash
+                if (rootFolder.isCreated) {
+                    deleteRootFolder(volumeId, rootFolderId).getOrNull(
+                        tag = LogTag.UPLOAD,
+                        message = "Failed to delete root upload folder"
+                    )
+                }
             }.getOrThrow()
         }
     }
@@ -291,7 +298,7 @@ class CreateFolderTreeAndScheduleUpload @Inject constructor(
         return result
     }
 
-    private suspend fun deleteRootFolder(volumeId: VolumeId, folderId: FolderId) = coRunCatching {
+    private suspend fun deleteRootFolder(volumeId: VolumeId, folderId: FolderId) = coRunCatchingException {
         sendToTrash(folderId.userId, volumeId, listOf(folderId))
     }
 
@@ -299,27 +306,38 @@ class CreateFolderTreeAndScheduleUpload @Inject constructor(
         parentFolderId: FolderId,
         folderName: String,
         shouldUpdateEvent: Boolean,
-    ): Result<FolderId> = coRunCatching {
+    ): Result<TreeFolder> = coRunCatchingException {
         createFolder(
             parentFolderId = parentFolderId,
             folderName = folderName,
             shouldUpdateEvent = shouldUpdateEvent,
-        ).recoverCatching { error ->
+        ).map { (_, folderId) ->
+            TreeFolder(folderId, isCreated = true)
+        }.recoverCatching { error ->
+            // A failed lookup is what decides whether retrying can help, not the conflict
+            val conflictingFolderId = getConflictingFolderId(parentFolderId, error)
+                .onFailure { lookupError -> lookupError.addSuppressed(error) }
+                .getOrThrow()
+            if (conflictingFolderId != null) {
+                return@recoverCatching TreeFolder(conflictingFolderId, isCreated = false)
+            }
             error.onProtonHttpException { protonData ->
                 if (protonData.code == ProtonApiCode.ALREADY_EXISTS) {
                     protonData
                         .detailsOrNull<AlreadyExistsErrorResponseDetails>()
                         ?.conflictLinkId
                         ?.let { conflictLinkId ->
-                            folderName to FolderId(parentFolderId.shareId, conflictLinkId)
+                            TreeFolder(FolderId(parentFolderId.shareId, conflictLinkId), isCreated = false)
                         }
                         ?: throw error
                 } else {
                     throw error
                 }
             } ?: throw error
-        }.getOrThrow().second
+        }.getOrThrow()
     }
+
+    private data class TreeFolder(val id: FolderId, val isCreated: Boolean)
 
     private val DocumentFile.nameOrUnnamed: String get() = name ?: uri.last ?: "unnamed"
 }

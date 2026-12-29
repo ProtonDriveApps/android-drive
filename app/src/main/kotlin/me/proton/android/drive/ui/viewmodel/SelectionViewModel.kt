@@ -23,13 +23,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -38,7 +39,7 @@ import me.proton.core.drive.base.domain.log.LogTag.VIEW_MODEL
 import me.proton.core.drive.base.presentation.common.Action
 import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
-import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedDriveLinks
+import me.proton.core.drive.drivelink.selection.domain.usecase.GetSelectedLinkIds
 import me.proton.core.drive.drivelink.selection.domain.usecase.SelectAll
 import me.proton.core.drive.i18n.R
 import me.proton.core.drive.link.domain.entity.AlbumId
@@ -57,45 +58,56 @@ open class SelectionViewModel(
     private val selectLinks: SelectLinks,
     private val deselectLinks: DeselectLinks,
     private val selectAll: SelectAll,
-    private val getSelectedDriveLinks: GetSelectedDriveLinks,
+    private val getSelectedLinkIds: GetSelectedLinkIds,
     private val applicationScope: CoroutineScope,
 ) : ViewModel(), UserViewModel by UserViewModel(savedStateHandle) {
 
-    protected open val driveLinkFilter: (DriveLink) -> Boolean = { true }
+    protected open val linkIdFilter: (LinkId) -> Boolean = { true }
     protected open val filterByParentId: Boolean = true
 
     protected val selectionId = MutableStateFlow(
         savedStateHandle.get<String?>(KEY_SELECTION_ID)?.let { SelectionId(it) }
     )
     protected val parentId = MutableStateFlow<ParentId?>(null)
-    protected val selected: StateFlow<Set<LinkId>> = selectionId
-        .filterNotNull()
-        .transformLatest { id ->
-            val selectedDriveLinks = if (filterByParentId) {
-                val parentId = parentId.filterNotNull().first()
-                getSelectedDriveLinks(id, parentId)
-            } else {
-                getSelectedDriveLinks(id)
-            }
-            emitAll(
-                selectedDriveLinks.map { driveLinks ->
-                    driveLinks.map { driveLink -> driveLink.id }.toSet()
-                }
-            )
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+    /**
+     * Started on first read rather than while this base class is constructed, so that
+     * [selectedLinkIds] overrides can use the subclass's properties initialised before that read.
+     */
+    protected val selected: StateFlow<Set<LinkId>> by lazy {
+        selectionId
+            .filterNotNull()
+            .transformLatest { id -> emitAll(selectedLinkIds(id)) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+    }
     protected val selectAllAction = Action.Icon(
         iconResId = CorePresentation.drawable.ic_proton_check_triple,
         contentDescriptionResId = I18N.string.content_description_select_all,
         onAction = {
             viewModelScope.launch {
-                selectAll(
-                    parentId = parentId.filterNotNull().first(),
-                    selectionId = selectionId.value,
-                    driveLinkFilter = driveLinkFilter,
-                )
+                onSelectAll(selectionId.value)
             }
         }
     )
+
+    /** The selected links shown by the screen; by default the selected children of [parentId]. */
+    protected open fun selectedLinkIds(selectionId: SelectionId): Flow<Set<LinkId>> = flow {
+        val selectedLinkIds = if (filterByParentId) {
+            val parentId = parentId.filterNotNull().first()
+            getSelectedLinkIds(selectionId, parentId)
+        } else {
+            getSelectedLinkIds(selectionId)
+        }
+        emitAll(selectedLinkIds)
+    }
+
+    /** What "Select all" selects; by default every child of [parentId] that [linkIdFilter] accepts. */
+    protected open suspend fun onSelectAll(selectionId: SelectionId?) {
+        selectAll(
+            parentId = parentId.filterNotNull().first(),
+            selectionId = selectionId,
+            linkIdFilter = linkIdFilter,
+        )
+    }
 
     override fun onCleared() {
         super.onCleared()

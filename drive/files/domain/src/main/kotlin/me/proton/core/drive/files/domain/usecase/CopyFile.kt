@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.files.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.file.CreateCopyInfo
 import me.proton.core.drive.link.domain.entity.CopyInfo
 import me.proton.core.drive.link.domain.entity.FileId
@@ -39,7 +39,7 @@ class CopyFile @Inject constructor(
         newVolumeId: VolumeId,
         newParentId: ParentId,
         contentDigestMap: Map<FileId, String?> = emptyMap(),
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         val copyInfo = createCopyInfo(
             newVolumeId = newVolumeId,
             newParentId = newParentId,
@@ -60,7 +60,7 @@ class CopyFile @Inject constructor(
         fileId: FileId,
         newParentId: ParentId,
         copyInfo: CopyInfo
-    )  = coRunCatching {
+    )  = coRunCatchingException {
         repository.copyFile(
             volumeId = volumeId,
             fileId = fileId,

@@ -19,7 +19,7 @@ package me.proton.core.drive.base.data.formatter
 
 import me.proton.core.drive.base.domain.entity.TimestampS
 import me.proton.core.drive.base.domain.formatter.DateTimeFormatter
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.util.Date
@@ -37,7 +37,7 @@ class DateTimeFormatterImpl @Inject constructor() : DateTimeFormatter {
         ).format(JavaDateTimeFormatter.ISO_INSTANT)
 
     @OptIn(ExperimentalTime::class)
-    override fun parseFromIso8601String(iso8601: String): Result<TimestampS> = coRunCatching {
+    override fun parseFromIso8601String(iso8601: String): Result<TimestampS> = coRunCatchingException {
         TimestampS(Instant.parse(normalize(iso8601)).epochSeconds)
     }
 

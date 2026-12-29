@@ -22,16 +22,16 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.content.FileProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import java.io.File
 import javax.inject.Inject
 
 class GetUriForFile @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    operator fun invoke(file: File): Result<Uri> = coRunCatching {
-        FileProvider.getUriForFile(context, context.AUTHORITY, file)
+    operator fun invoke(file: File): Result<Uri> = coRunCatchingException {
+        FileProvider.getUriForFile(context, context.fileProviderAuthority, file)
     }
-
-    private val Context.AUTHORITY: String get() = "$packageName.fileprovider"
 }
+
+internal val Context.fileProviderAuthority: String get() = "$packageName.fileprovider"

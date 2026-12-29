@@ -32,6 +32,7 @@ import me.proton.core.drive.base.presentation.R
 import me.proton.core.drive.base.presentation.extension.asHumanReadableString
 import me.proton.core.drive.base.presentation.extension.iconResId
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
+import me.proton.core.drive.thumbnail.presentation.coil.LocalDriveImageLoader
 import me.proton.core.drive.thumbnail.presentation.extension.photoThumbnailVO
 import me.proton.core.drive.thumbnail.presentation.extension.thumbnailVO
 import me.proton.core.drive.thumbnail.presentation.painter.ThumbnailPainterWrapper
@@ -49,7 +50,8 @@ fun DriveLink.thumbnailPainter(
                 .scale(Scale.FILL)
                 .data(if (usePhotoThumbnailVO) photoThumbnailVO() else thumbnailVO())
                 .size(Size.ORIGINAL)
-                .build()
+                .build(),
+            imageLoader = LocalDriveImageLoader.current
         )
         else -> painterResource(id = mimeType.toFileTypeCategory().iconResId)
     }

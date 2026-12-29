@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import me.proton.android.drive.lock.domain.manager.AppLockManager
 import me.proton.core.drive.documentsprovider.data.DriveDocumentsProvider
+import me.proton.core.drive.documentsprovider.domain.usecase.NotifyRootsOnUploadChanges
 import me.proton.core.presentation.app.AppLifecycleProvider
 
 class DocumentsProviderInitializer : Initializer<Unit> {
@@ -45,6 +46,8 @@ class DocumentsProviderInitializer : Initializer<Unit> {
                     DriveDocumentsProvider.notifyRootsHaveChanged(context)
                 }
                 .launchIn(appLifecycleProvider.lifecycle.coroutineScope)
+            notifyRootsOnUploadChanges()
+                .launchIn(appLifecycleProvider.lifecycle.coroutineScope)
         }
     }
 
@@ -57,5 +60,6 @@ class DocumentsProviderInitializer : Initializer<Unit> {
     interface AutoLockInitializerEntryPoint {
         val appLifecycleProvider: AppLifecycleProvider
         val appLockManager: AppLockManager
+        val notifyRootsOnUploadChanges: NotifyRootsOnUploadChanges
     }
 }

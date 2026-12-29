@@ -19,14 +19,14 @@
 package me.proton.core.drive.drivelink.offline.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class RemoveAllOffline @Inject constructor(
     private val getDecryptedOfflineDriveLinks: GetDecryptedOfflineDriveLinks,
     private val toggleOffline: ToggleOffline,
 ) {
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         getDecryptedOfflineDriveLinks(userId).getOrThrow().forEach { driveLink ->
             toggleOffline(driveLink)
         }

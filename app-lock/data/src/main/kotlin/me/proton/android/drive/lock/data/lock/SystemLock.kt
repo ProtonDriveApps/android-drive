@@ -31,7 +31,7 @@ import me.proton.android.drive.lock.domain.lock.LockState
 import me.proton.android.drive.lock.domain.repository.AppLockRepository
 import me.proton.core.crypto.common.keystore.EncryptedByteArray
 import me.proton.core.crypto.common.keystore.PlainByteArray
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 import me.proton.core.drive.i18n.R as I18N
 
@@ -49,7 +49,7 @@ class SystemLock @Inject constructor(
     override suspend fun <T> unlock(
         key: String,
         block: suspend (passphrase: ByteArray) -> T,
-    ): Result<T> = coRunCatching {
+    ): Result<T> = coRunCatchingException {
         val lockKey = appLockRepository.getLockKey(AppLockType.SYSTEM)
         require(lockKey.appKey == key) { "Key is not matching with app key" }
         biometricPromptProvider.authenticate(
@@ -60,7 +60,7 @@ class SystemLock @Inject constructor(
         block(secretKey.decrypt(EncryptedByteArray(lockKey.appKeyPassphrase)).array)
     }
 
-    override suspend fun lock(passphrase: ByteArray): Result<ByteArray> = coRunCatching {
+    override suspend fun lock(passphrase: ByteArray): Result<ByteArray> = coRunCatchingException {
         biometricPromptProvider.authenticate(
             title = appContext.getString(I18N.string.app_lock_biometric_title_confirmation),
             subtitle = appContext.getString(I18N.string.app_lock_biometric_subtitle_confirmation_enable),

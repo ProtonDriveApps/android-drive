@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import me.proton.core.drive.base.domain.extension.filterSuccessOrError
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.share.domain.entity.Share
@@ -33,7 +33,7 @@ class DeleteLocalShares @Inject constructor(
     private val getShares: GetShares,
     private val deleteShare: DeleteShare,
 ) {
-    suspend operator fun invoke(linkIds: List<LinkId>) = coRunCatching {
+    suspend operator fun invoke(linkIds: List<LinkId>) = coRunCatchingException {
         with (linkIds.map { linkId -> linkId.id }) {
             listOf(Share.Type.STANDARD, Share.Type.DEVICE)
                 .map { shareType ->

@@ -20,7 +20,7 @@ package me.proton.core.drive.drivelink.offline.domain.usecase
 import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.announce.event.domain.usecase.AnnounceEvent
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.extension.nodeUid
 import me.proton.core.drive.drivelink.download.domain.extension.downloadContext
@@ -46,7 +46,7 @@ class ToggleOffline @Inject constructor(
     private val moveFileIfExists: MoveFileIfExists,
     private val announceEvent: AnnounceEvent,
 ) {
-    suspend operator fun invoke(driveLink: DriveLink, isRetryable: Boolean = true) = coRunCatching {
+    suspend operator fun invoke(driveLink: DriveLink, isRetryable: Boolean = true) = coRunCatchingException {
         val userId = driveLink.id.userId
         val nodeUid = driveLink.nodeUid
         val isAvailableOffline = !isLinkOrAnyAncestorMarkedAsOffline(userId, nodeUid)

@@ -38,4 +38,18 @@
 
     <string name="user_select_other_account_content_description">Select another account</string>
     <string name="description_remove_account">You will be signed out and all data associated with this account will be removed from this device.</string>
+    <string name="sign_out_pending_uploads_description">You will be signed out and the other data associated with this account will be removed from this device.</string>
+    <!--
+        Variable %1$d is the number of files of the account that are waiting to be uploaded
+        Example:
+            "1 file has not been uploaded yet and needs your attention. It stays on this device after you sign out, and you will see it again only when you sign in to this account."
+            "2 files have not been uploaded yet and need your attention. They stay on this device after you sign out, and you will see them again only when you sign in to this account."
+    -->
+    <plurals name="sign_out_pending_uploads_warning">
+        <item quantity="one">%1$d file has not been uploaded yet and needs your attention. It stays on this device after you sign out, and you will see it again only when you sign in to this account.</item>
+        <item quantity="other">%1$d files have not been uploaded yet and need your attention. They stay on this device after you sign out, and you will see them again only when you sign in to this account.</item>
+    </plurals>
+    <string name="sign_out_pending_uploads_unknown_warning">Some files may not have been uploaded yet and may need your attention. They stay on this device after you sign out, and you will see them again only when you sign in to this account.</string>
+    <string name="sign_out_pending_uploads_review_action">Review</string>
+    <string name="sign_out_pending_uploads_sign_out_action">Sign out anyway</string>
 </resources>

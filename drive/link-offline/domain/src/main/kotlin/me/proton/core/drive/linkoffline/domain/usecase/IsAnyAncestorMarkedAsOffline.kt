@@ -19,7 +19,7 @@
 package me.proton.core.drive.linkoffline.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linknode.domain.extension.ancestorUids
 import me.proton.core.drive.linknode.domain.usecase.GetNodeContextNode
 import me.proton.core.drive.linkoffline.domain.repository.LinkOfflineRepository
@@ -31,7 +31,7 @@ class IsAnyAncestorMarkedAsOffline @Inject constructor(
     private val getNodeContextNode: GetNodeContextNode,
 ) {
 
-    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid): Result<Boolean> = coRunCatching {
+    suspend operator fun invoke(userId: UserId, nodeUid: NodeUid): Result<Boolean> = coRunCatchingException {
         // Across every share that exposes the node, not just one of them.
         val ancestorUids = getNodeContextNode(userId, nodeUid).getOrThrow().ancestorUids
         ancestorUids.isNotEmpty() &&

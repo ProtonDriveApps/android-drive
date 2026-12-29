@@ -24,7 +24,7 @@ import android.provider.MediaStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import me.proton.core.drive.base.domain.entity.TimestampS
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class ContextScanFilesRepository @Inject constructor(
@@ -44,9 +44,9 @@ class ContextScanFilesRepository @Inject constructor(
 
     suspend operator fun invoke(
         uris: List<Uri>,
-    ): Result<List<ScanResult>> = coRunCatching(Dispatchers.IO) {
+    ): Result<List<ScanResult>> = coRunCatchingException(Dispatchers.IO) {
         uris.map { uri ->
-            coRunCatching {
+            coRunCatchingException {
                 context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                     if (cursor.moveToFirst()) {
                         val dateAdded = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED)

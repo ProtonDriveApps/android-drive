@@ -30,6 +30,8 @@ interface FeatureFlagRepository {
 
     suspend fun getFeatureFlagFlow(featureFlagId: FeatureFlagId): Flow<FeatureFlag?>
 
+    fun getLocalFeatureFlagFlow(featureFlagId: FeatureFlagId): Flow<FeatureFlag?>
+
     suspend fun refresh(featureFlagId: FeatureFlagId, refreshId: RefreshId = RefreshId.Default): Result<Unit>
 
     suspend fun refresh(userId: UserId, refreshId: RefreshId = RefreshId.Default): Result<Unit>

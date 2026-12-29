@@ -18,58 +18,30 @@
 
 package me.proton.android.drive.photos.domain.usecase
 
-import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
+import me.proton.core.drive.base.domain.util.coRunCatchingException
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKPhotosRemoveFromAlbum
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.photo.domain.entity.AddToRemoveFromAlbumResult
-import me.proton.core.drive.photo.domain.repository.AlbumRepository
-import me.proton.core.drive.share.domain.usecase.GetShare
 import javax.inject.Inject
 
 class RemovePhotosFromAlbum @Inject constructor(
-    private val repository: AlbumRepository,
-    private val getShare: GetShare,
-    private val updateEventAction: UpdateEventAction,
+    private val removePhotosFromAlbumLegacy: RemovePhotosFromAlbumLegacy,
+    private val removePhotosFromAlbumSdk: RemovePhotosFromAlbumSdk,
+    private val getFeatureFlag: GetFeatureFlag,
 ) {
 
     suspend operator fun invoke(
         albumId: AlbumId,
         fileIds: List<FileId>,
-    ): Result<AddToRemoveFromAlbumResult> = coRunCatching {
-        updateEventAction(
-            userId = albumId.userId,
-            volumeId = getShare(albumId.shareId).toResult().getOrThrow().volumeId,
-        ) {
-            removeFromAlbum(
-                albumId = albumId,
-                fileIds = fileIds,
-            )
+    ): Result<AddToRemoveFromAlbumResult> = coRunCatchingException {
+        if (getFeatureFlag(driveAndroidSDKPhotosRemoveFromAlbum(albumId.userId)).on) {
+            removePhotosFromAlbumSdk(albumId, fileIds).getOrThrow()
+        } else {
+            removePhotosFromAlbumLegacy(albumId, fileIds).getOrThrow()
         }
     }
-
-    private suspend fun removeFromAlbum(
-        albumId: AlbumId,
-        fileIds: List<FileId>
-    ): AddToRemoveFromAlbumResult = fileIds
-        .groupBy({ linkId -> linkId.shareId }) { linkId -> linkId }
-        .map { (shareId, linkIds) ->
-            getShare(shareId).toResult().getOrThrow().volumeId to linkIds
-        }
-        .groupBy({ it.first} ) { it.second }
-        .map { (volumeId, linkIds) ->
-            repository.removeFromAlbum(
-                volumeId = volumeId,
-                albumId = albumId,
-                linkIds = linkIds.flatten(),
-            )
-        }
-        .map { addToRemoveFromAlbumResult -> addToRemoveFromAlbumResult.results }
-        .let { addRemovePhotoResultList ->
-            AddToRemoveFromAlbumResult(
-                results = addRemovePhotoResultList.flatten(),
-            )
-        }
 }

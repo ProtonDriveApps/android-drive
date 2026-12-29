@@ -51,6 +51,7 @@ import me.proton.core.drive.settings.presentation.component.CrashReportSettingTo
 import me.proton.core.drive.settings.presentation.component.DebugSettings
 import me.proton.core.drive.settings.presentation.component.ExternalSettingsEntry
 import me.proton.core.drive.settings.presentation.component.LoadRemoteImagesSettingToggleItem
+import me.proton.core.drive.settings.presentation.component.PendingUploadsSettingsItem
 import me.proton.core.drive.settings.presentation.component.TelemetrySettingToggleItem
 import me.proton.core.drive.settings.presentation.component.ThemeChooserDialog
 import me.proton.core.drive.settings.presentation.event.SettingsViewEvent
@@ -185,6 +186,13 @@ fun Settings(
 
             ProtonSettingsHeader(title = I18N.string.settings_section_system)
 
+            PendingUploadsSettingsItem(
+                count = viewState.pendingUploadsCount,
+                modifier = Modifier.testTag(SettingsTestTag.pendingUploads)
+            ) {
+                viewEvent.onPendingUploads()
+            }
+
             ClearLocalCacheSettingsItem(localCacheSize = viewState.localCacheSize) {
                 viewEvent.onClearLocalCache()
             }
@@ -253,6 +261,7 @@ private fun SettingsPreview() {
                 onAccountSettings = {},
                 onAppAccess = {},
                 onAutoLockDurations = {},
+                onPendingUploads = {},
                 onClearLocalCache = {},
                 onPhotosBackup = {},
                 onDefaultHomeTab = {},
@@ -268,4 +277,5 @@ object SettingsTestTag {
     const val account = "account"
     const val appVersion = "app version"
     const val loadRemoteImages = "load remote images"
+    const val pendingUploads = "pending uploads"
 }

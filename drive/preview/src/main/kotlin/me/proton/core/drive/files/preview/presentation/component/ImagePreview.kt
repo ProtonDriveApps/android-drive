@@ -67,6 +67,7 @@ import me.proton.core.compose.theme.isNightMode
 import me.proton.core.drive.base.presentation.component.Deferred
 import me.proton.core.drive.base.presentation.extension.conditional
 import me.proton.core.drive.base.presentation.theme.DriveTheme
+import me.proton.core.drive.thumbnail.presentation.coil.LocalDriveImageLoader
 import me.proton.core.drive.thumbnail.presentation.entity.ThumbnailVO
 import me.proton.core.drive.thumbnail.presentation.extension.cacheKey
 import me.proton.core.drive.i18n.R as I18N
@@ -161,7 +162,7 @@ fun ImagePreview(
                 .listener(onSuccess = { _, _ -> isSourceReady = true })
                 .build()
         }
-        painter = rememberAsyncImagePainter(request)
+        painter = rememberAsyncImagePainter(request, imageLoader = LocalDriveImageLoader.current)
 
         LaunchedEffect(painter.state) {
             val state = painter.state

@@ -18,7 +18,7 @@
 package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.context.CryptoContext
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.key.domain.encryptAndSignHashKey
 import me.proton.core.key.domain.entity.keyholder.KeyHolder
@@ -32,7 +32,7 @@ class GenerateHashKey @Inject constructor(
     suspend operator fun invoke(
         encryptKey: KeyHolder,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<String> = coRunCatching(coroutineContext) {
+    ): Result<String> = coRunCatchingException(coroutineContext) {
         encryptKey.useKeys(cryptoContext) {
             encryptAndSignHashKey(
                 hashKey = cryptoContext.pgpCrypto.generateNewHashKey(),

@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.key.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.GenerateKeyPacket
 import me.proton.core.drive.cryptobase.domain.usecase.SignData
 import me.proton.core.drive.cryptobase.domain.usecase.UseSessionKey
@@ -33,7 +33,7 @@ class GenerateContentKey @Inject constructor(
     private val contentKeyFactory: ContentKeyFactory,
     private val useSessionKey: UseSessionKey,
 ) {
-    suspend operator fun invoke(decryptKey: Key.Node): Result<ContentKey> = coRunCatching {
+    suspend operator fun invoke(decryptKey: Key.Node): Result<ContentKey> = coRunCatchingException {
         val encryptedKeyPacket = generateKeyPacket(decryptKey.keyHolder).getOrThrow()
         val contentKeyPacketSignature = useSessionKey(
             decryptKey = decryptKey.keyHolder,

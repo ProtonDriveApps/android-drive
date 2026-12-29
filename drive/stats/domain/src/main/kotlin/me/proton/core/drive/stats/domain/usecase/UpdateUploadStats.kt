@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.stats.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.stats.domain.entity.UploadStats
 import me.proton.core.drive.stats.domain.repository.UploadStatsRepository
 import javax.inject.Inject
@@ -26,7 +26,7 @@ import javax.inject.Inject
 class UpdateUploadStats @Inject constructor(
     private val repository: UploadStatsRepository,
 ) {
-    suspend operator fun invoke(stats: UploadStats) = coRunCatching {
+    suspend operator fun invoke(stats: UploadStats) = coRunCatchingException {
         repository.update(stats)
     }
 }

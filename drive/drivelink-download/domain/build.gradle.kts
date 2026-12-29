@@ -39,4 +39,6 @@ driveModule(
     implementation(project(":drive:drivelink-crypto:domain"))
     implementation(project(":drive:crypto-base:domain")) // For VerificationException maybe we should this class somewhere else
     implementation(project(":drive:file:base:domain"))
+
+    testImplementation(project(":drive:drivelink-download:data"))
 }

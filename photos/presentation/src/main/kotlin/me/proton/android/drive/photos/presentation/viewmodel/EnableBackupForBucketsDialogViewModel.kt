@@ -47,7 +47,7 @@ import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.component.RunAction
 import me.proton.core.drive.base.presentation.extension.quantityString
 import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
@@ -131,7 +131,7 @@ class EnableBackupForBucketsDialogViewModel @Inject constructor(
 
     private fun save() {
         applicationScope.launch {
-            coRunCatching {
+            coRunCatchingException {
                 val selectedIds = selectedBucketIds.value
                 val folderId = photosDriveLink.toResult().getOrThrow().id
                 enablePhotosBackup(folderId) { bucket ->

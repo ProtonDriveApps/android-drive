@@ -36,6 +36,8 @@ interface ConfigurationProvider {
     val appVersionHeader: String
     val uiPageSize: Int get() = 50
     val apiPageSize: Int get() = 150
+    /** Items per restore or delete from trash request; the Drive SDK sends at most 150 per request. */
+    val trashBatchSize: Int get() = 150
     val apiBlockPageSize: Int get() = 50
     val apiListingPageSize: Int get() = 500
     val dbPageSize: Int get() = 500
@@ -99,6 +101,7 @@ interface ConfigurationProvider {
     val maxApiAutoRetries: Int get() = 10
     val maxBlockedAttempts: Int get() = 15
     val uploadMaxRetries: Long get() = 5
+    val pendingUploadIncomingMaxAge: Duration get() = 1.days
     val logToFileInDebugEnabled: Boolean get() = true
     val itemLifecycleLogEnabled: Boolean get() = false
     val allowBackupDeletedFilesEnabled: Boolean get() = false
@@ -111,7 +114,26 @@ interface ConfigurationProvider {
     val featureFlagFreshDuration: Duration get() = 10.minutes
     val recentlyAccessedPreviewDuration: Duration get() = 10.seconds
     val featureFlagLegacyFreshDuration: Duration get() = 1.days
-    val useVerifier: Boolean get() = true
+    /** How long "Not now" hides the suggested update banner. */
+    val upgradeHintSnoozeDuration: Duration get() = 14.days
+    /**
+     * A "Not now" this soon after the previous one is the second tap of a double tap and does
+     * nothing: the double-tap timeout (300 ms from the first tap's release to the second press) plus
+     * the second press, since a click fires on release.
+     */
+    val upgradeHintDoubleTapWindow: Duration get() = 500.milliseconds
+    /**
+     * Debug and alpha builds: every API response also suggests a version above any Drive SDK
+     * version, as if it carried the platform requirements header.
+     */
+    val upgradeHintSimulateSuggested: Boolean get() = false
+    /** As [upgradeHintSimulateSuggested], for a required version. */
+    val upgradeHintSimulateRequired: Boolean get() = false
+    /**
+     * Debug and alpha builds: every API response also requires a feature no app supports, as if it
+     * carried the feature requirements header.
+     */
+    val upgradeHintSimulateFeature: Boolean get() = false
     val maxFreeSpace: Bytes get() = 5.GiB
     val activeUserPingDuration: Duration get() = 6.hours
     val disableFeatureFlagInDevelopment: Boolean get() = true
@@ -134,9 +156,14 @@ interface ConfigurationProvider {
     val minimumOrganizationFetchInterval: Duration get() = 1.days
     val observeWorkManagerInterval: Duration get() = 1.minutes
     val cacheInternalStorageLimit: Bytes get() = 512.MiB
+    val minFreeSpaceToKeepUploadedFile: Bytes get() = 1.GiB
     val albumsFeatureFlag: Boolean get() = true
     val scanPhotoFileForTags: Boolean get() = false
     val tagsMigrationProgress: Boolean get() = false
+    /** First wait before retrying a tags migration download start that failed retryably; it doubles each time. */
+    val tagsMigrationDownloadRetryDelay: Duration get() = 2.seconds
+    /** Longest wait between two retries of a tags migration download start. */
+    val tagsMigrationDownloadMaxRetryDelay: Duration get() = 10.minutes
     val minimumAlbumListingFetchInterval: Duration get() = 5.days
     val addToRemoveFromAlbumMaxApiDataSize: Int get() = 10
     val maxApiBatchDataSize: Int get() = 100
@@ -148,6 +175,35 @@ interface ConfigurationProvider {
     val thumbnailBatchDelay: Duration get() = 50.milliseconds
     val thumbnailBatchTimeout: Duration get() = 30.seconds
     val tabsLoadTimeout: Duration get() = 3.seconds
+    /** Storage left free while recording audio, so the recording can still be finished when space runs out. */
+    val audioRecordingStorageReserve: Bytes get() = 10.MiB
+    /** How often free storage is checked while recording; recording stops when it drops below the reserve. */
+    val audioRecordingStorageCheckInterval: Duration get() = 1.seconds
+    /** How often the sound level of a recording is read. */
+    val audioRecordingLevelInterval: Duration get() = 100.milliseconds
+    /**
+     * How many of the latest sound levels the Record screen keeps for its waveform. With a bar every
+     * 9 dp, 1,000 levels fill a waveform 9,000 dp wide, wider than an 8K screen at density 1
+     * (7,680 dp), so the oldest kept bar has left the screen when it is dropped.
+     */
+    val audioRecordingWaveformLevels: Int get() = 1_000
+    /** Age after which a recording that was neither saved nor discarded is deleted. */
+    val audioRecordingMaxAge: Duration get() = 24.hours
+    /**
+     * How many times faster than real time a recording is fed to a transcriber that reads it as a live
+     * stream. ML Kit's on-device recogniser skips speech it cannot keep up with, without an error.
+     */
+    val audioTranscriptionSpeed: Double get() = 1.0
+    /** How long decoding a recording for a transcriber waits for the decoder before checking for cancellation. */
+    val audioTranscriptionDecoderTimeout: Duration get() = 10.milliseconds
+    /** How often a transcriber checks a language download that the system runs on its behalf. */
+    val audioTranscriptionDownloadCheckInterval: Duration get() = 1.seconds
+    /**
+     * How long a transcriber waits for a language download that the system runs on its behalf while the
+     * download does not go ahead: not started, as when the user has not accepted the system's dialog, or
+     * without a network. Then the transcription fails, with Retry.
+     */
+    val audioTranscriptionDownloadStallTimeout: Duration get() = 30.seconds
 
     data class Thumbnail(
         val maxWidth: Int,

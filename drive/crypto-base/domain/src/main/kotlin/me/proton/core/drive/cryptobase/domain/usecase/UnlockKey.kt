@@ -19,7 +19,7 @@
 package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.context.CryptoContext
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.entity.UnlockedKey
 import me.proton.core.key.domain.entity.keyholder.KeyHolder
@@ -36,7 +36,7 @@ class UnlockKey @Inject constructor(
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
         block: suspend (unlockedKey: UnlockedKey) -> T,
     ): Result<T> =
-        coRunCatching(coroutineContext) {
+        coRunCatchingException(coroutineContext) {
             keyHolder.useKeysAs(cryptoContext) { keyHolderContext ->
                 block(UnlockedKey(keyHolderContext))
             }

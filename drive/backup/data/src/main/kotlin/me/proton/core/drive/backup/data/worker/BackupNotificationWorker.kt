@@ -34,7 +34,7 @@ import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.data.workmanager.addTags
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.share.domain.entity.ShareId
@@ -63,7 +63,7 @@ class BackupNotificationWorker @AssistedInject constructor(
         return Result.success()
     }
 
-    private val Data.folderId: kotlin.Result<FolderId> get() = coRunCatching {
+    private val Data.folderId: kotlin.Result<FolderId> get() = coRunCatchingException {
         FolderId(
             shareId = ShareId(userId, requireNotNull(getString(KEY_SHARE_ID))),
             id = requireNotNull(getString(KEY_FOLDER_ID)),

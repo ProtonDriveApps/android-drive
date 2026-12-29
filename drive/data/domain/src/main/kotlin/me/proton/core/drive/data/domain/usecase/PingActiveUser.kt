@@ -23,7 +23,7 @@ import me.proton.core.drive.base.domain.entity.TimestampMs
 import me.proton.core.drive.base.domain.extension.isOlderThen
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.repository.BaseRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.data.domain.repository.DataRepository
 import javax.inject.Inject
 
@@ -33,7 +33,7 @@ class PingActiveUser @Inject constructor(
     private val configurationProvider: ConfigurationProvider,
 ) {
 
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         val pingActiveUserUrl = dataRepository.pingActiveUserUrl
         val lastFetch = baseRepository.getLastFetch(userId, pingActiveUserUrl)
         if (lastFetch.isOlderThen(configurationProvider.activeUserPingDuration)) {

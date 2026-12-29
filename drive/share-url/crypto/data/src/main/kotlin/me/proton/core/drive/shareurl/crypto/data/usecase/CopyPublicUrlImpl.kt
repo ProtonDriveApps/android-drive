@@ -22,7 +22,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import me.proton.core.drive.base.domain.extension.flowOf
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.usecase.CopyToClipboard
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.usecase.GetLink
 import me.proton.core.drive.shareurl.base.domain.usecase.GetShareUrl
@@ -39,7 +39,7 @@ class CopyPublicUrlImpl @Inject constructor(
     private val copyToClipboard: CopyToClipboard,
     @ApplicationContext private val appContext: Context,
 ) : CopyPublicUrl {
-    override suspend operator fun invoke(volumeId: VolumeId, linkId: LinkId) = coRunCatching {
+    override suspend operator fun invoke(volumeId: VolumeId, linkId: LinkId) = coRunCatchingException {
         val userId = linkId.shareId.userId
         val link = getLink(linkId).toResult().getOrThrow()
         val shareUrlId = requireNotNull(link.sharingDetails?.shareUrlId) { "ShareUrlId must not be null" }

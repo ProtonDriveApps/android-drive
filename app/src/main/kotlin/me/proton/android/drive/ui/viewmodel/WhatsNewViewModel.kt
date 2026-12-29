@@ -58,7 +58,6 @@ class WhatsNewViewModel @Inject constructor(
                 action = appContext.getString(I18N.string.whats_new_upload_folder_action),
                 image = uploadFolderImageResId,
             )
-            else -> null
         }
     }
 

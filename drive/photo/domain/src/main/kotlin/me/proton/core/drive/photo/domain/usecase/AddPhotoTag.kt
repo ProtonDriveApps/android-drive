@@ -19,7 +19,7 @@
 package me.proton.core.drive.photo.domain.usecase
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKUpdatePhotos
 import me.proton.core.drive.feature.flag.domain.extension.on
 import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
@@ -38,13 +38,13 @@ class AddPhotoTag @Inject constructor(
     private val getShare: GetShare,
     private val getFeatureFlag: GetFeatureFlag,
 ) {
-    suspend operator fun invoke(fileId: FileId, tags: Set<PhotoTag>) = coRunCatching {
+    suspend operator fun invoke(fileId: FileId, tags: Set<PhotoTag>) = coRunCatchingException {
         checkTags(tags)
         val share = getShare(fileId.shareId).toResult().getOrThrow()
         invoke(share.volumeId, fileId, tags).getOrThrow()
     }
 
-    suspend operator fun invoke(volumeId: VolumeId, fileId: FileId, tags: Set<PhotoTag>) = coRunCatching {
+    suspend operator fun invoke(volumeId: VolumeId, fileId: FileId, tags: Set<PhotoTag>) = coRunCatchingException {
         checkTags(tags)
         if (getFeatureFlag(driveAndroidSDKUpdatePhotos(fileId.userId)).on) {
             val nodeUid = fileId.nodeUid(volumeId)

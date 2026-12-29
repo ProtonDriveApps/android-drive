@@ -19,7 +19,7 @@
 package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.key.domain.repository.StalePublicAddressKeyRepository
 import javax.inject.Inject
 
@@ -27,7 +27,7 @@ class HasStalePublicAddressKeys @Inject constructor(
     private val repository: StalePublicAddressKeyRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId, email: String): Result<Boolean> = coRunCatching {
+    suspend operator fun invoke(userId: UserId, email: String): Result<Boolean> = coRunCatchingException {
         repository.hasStale(userId, email)
     }
 }

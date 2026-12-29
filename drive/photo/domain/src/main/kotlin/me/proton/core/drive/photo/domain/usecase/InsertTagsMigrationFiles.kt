@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile
 import me.proton.core.drive.photo.domain.repository.TagsMigrationRepository
 import javax.inject.Inject
@@ -26,7 +26,7 @@ import javax.inject.Inject
 class InsertTagsMigrationFiles @Inject constructor(
     private val repository: TagsMigrationRepository,
 ) {
-    suspend operator fun invoke(files: List<TagsMigrationFile>) = coRunCatching {
+    suspend operator fun invoke(files: List<TagsMigrationFile>) = coRunCatchingException {
         repository.insertFiles(files)
     }
 }

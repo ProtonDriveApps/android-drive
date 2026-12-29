@@ -49,7 +49,9 @@ import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.shared.data.usecase.LeaveShare
 import me.proton.core.drive.link.domain.entity.AlbumId
 import me.proton.core.drive.messagequeue.domain.entity.BroadcastMessage
+import me.proton.core.drive.photo.domain.extension.hasAddToFailure
 import me.proton.core.drive.share.domain.entity.ShareId
+import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
 import me.proton.core.drive.i18n.R as I18N
 
@@ -140,6 +142,10 @@ class ConfirmLeaveAlbumDialogViewModel @Inject constructor(
                             message = message,
                             type = type,
                         )
+                    }
+                    if (result.hasAddToFailure) {
+                        CoreLogger.w(VIEW_MODEL, "Not leaving album ${albumId.id}, some photos were not saved")
+                        return@onSuccess
                     }
                     leaveShare(it).onSuccess {
                         dismiss()

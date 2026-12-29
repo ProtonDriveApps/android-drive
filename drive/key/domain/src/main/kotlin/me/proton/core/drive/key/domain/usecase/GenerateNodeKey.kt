@@ -18,7 +18,7 @@
 package me.proton.core.drive.key.domain.usecase
 
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.usecase.GenerateNestedPrivateKey
 import me.proton.core.drive.key.domain.entity.Key
 import me.proton.core.drive.key.domain.entity.NodeKey
@@ -28,7 +28,11 @@ import javax.inject.Inject
 class GenerateNodeKey @Inject constructor(
     private val generateNestedPrivateKey: GenerateNestedPrivateKey,
 ) {
-    suspend operator fun invoke(userId: UserId, parent: Key, signatureAddress: String): Result<Key.Node> = coRunCatching {
+    suspend operator fun invoke(
+        userId: UserId,
+        parent: Key,
+        signatureAddress: String
+    ): Result<Key.Node> = coRunCatchingException {
         NodeKey(
             key = generateNestedPrivateKey(userId, parent.keyHolder, signatureAddress).getOrThrow(),
             parent = parent,

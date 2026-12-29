@@ -36,11 +36,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
@@ -73,6 +72,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,6 +85,7 @@ import me.proton.core.compose.theme.defaultNorm
 import me.proton.core.compose.theme.defaultSmallNorm
 import me.proton.core.compose.theme.defaultSmallWeak
 import me.proton.core.util.kotlin.takeIfNotBlank
+import me.proton.core.presentation.R as CorePresentation
 
 @Stable
 sealed class ChipItem(open val value: String) {
@@ -188,7 +189,7 @@ fun ChipsListTextField(
                         state.typeWord(state.getTypedText())
                         state.setFocusState(focusChange.isFocused)
                     }
-                    .menuAnchor(),
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                 value = state.getTypedText(),
                 keyboardOptions = keyboardOptions,
                 keyboardActions = KeyboardActions(
@@ -298,7 +299,7 @@ private fun FocusedChipsList(
             shape = chipShape,
             trailingIcon = {
                 Icon(
-                    Icons.Default.Clear,
+                    painter = painterResource(CorePresentation.drawable.ic_proton_cross),
                     modifier = Modifier
                         .testTag(ChipsTestTags.InputChipIcon)
                         .size(16.dp),

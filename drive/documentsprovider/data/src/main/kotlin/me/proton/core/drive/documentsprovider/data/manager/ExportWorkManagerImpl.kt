@@ -22,11 +22,12 @@ import android.os.Build
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
 import androidx.work.await
+import kotlinx.coroutines.flow.first
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.data.extension.log
+import me.proton.core.drive.base.data.manager.ExportDestinationPermissions
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.documentsprovider.data.worker.ExportToDestinationUriWorker
 import me.proton.core.drive.documentsprovider.data.worker.ExportToDownloadWorker
@@ -70,7 +71,7 @@ class ExportWorkManagerImpl @Inject constructor(
         )
     }
 
-    override suspend fun exportToDownload(fileIds: List<FileId>): Result<Unit> = coRunCatching {
+    override suspend fun exportToDownload(fileIds: List<FileId>): Result<Unit> = coRunCatchingException {
         require(fileIds.isNotEmpty()) { "List of files for export is empty" }
         val userId = fileIds.first().shareId.userId
         val selectionId = selectLinks(fileIds).getOrThrow()
@@ -96,6 +97,11 @@ class ExportWorkManagerImpl @Inject constructor(
             error.log(LogTag.DOCUMENTS_PROVIDER, "Cannot cancel export work")
         }
         exportDestinationPermissions.releaseUnused()
+    }
+
+    override suspend fun hasUnfinishedExport(userId: UserId): Result<Boolean> = coRunCatchingException {
+        workManager.getWorkInfosByTagFlow(userId.uniqueExportWorkName).first()
+            .any { workInfo -> !workInfo.state.isFinished }
     }
 
     override suspend fun cancelAll(userId: UserId) {

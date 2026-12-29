@@ -20,7 +20,7 @@ package me.proton.core.drive.telemetry.domain.interceptor
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.log.LogTag.TELEMETRY
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.telemetry.domain.entity.DriveTelemetryEvent
 import me.proton.core.drive.telemetry.domain.manager.DriveTelemetryInterceptor
 import me.proton.core.user.domain.extension.hasSubscription
@@ -31,26 +31,24 @@ import javax.inject.Inject
 class PlanDimensionInterceptor @Inject constructor(
     private val getUser: GetUser,
 ) : DriveTelemetryInterceptor {
-    override suspend fun invoke(
-        userId: UserId,
-        event: DriveTelemetryEvent,
-    ): DriveTelemetryEvent = coRunCatching {
-        getUser(userId, false)
-    }.fold(
-        onSuccess = { user ->
-            if (user.hasSubscription()) {
-                "paid"
-            } else {
-                "free"
+    override suspend fun invoke(userId: UserId, event: DriveTelemetryEvent): DriveTelemetryEvent =
+        coRunCatchingException {
+            getUser(userId, false)
+        }.fold(
+            onSuccess = { user ->
+                if (user.hasSubscription()) {
+                    "paid"
+                } else {
+                    "free"
+                }
+            },
+            onFailure = { error ->
+                CoreLogger.w(TELEMETRY, error, "Cannot get user for plan dimension")
+                ""
             }
-        },
-        onFailure = { error ->
-            CoreLogger.w(TELEMETRY, error, "Cannot get user for plan dimension")
-            ""
+        ).let { plan ->
+            val dimension = "plan" to plan
+            event.copy(dimensions = event.dimensions + dimension)
         }
-    ).let { plan ->
-        val dimension = "plan" to plan
-        event.copy(dimensions = event.dimensions + dimension)
-    }
 
 }

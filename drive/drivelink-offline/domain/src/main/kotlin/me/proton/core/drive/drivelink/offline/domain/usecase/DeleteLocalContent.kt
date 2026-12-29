@@ -26,7 +26,7 @@ import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.usecase.GetCacheFolder
 import me.proton.core.drive.base.domain.usecase.GetPermanentFolder
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.domain.usecase.GetDriveLink
 import me.proton.core.drive.folder.domain.usecase.GetAllFolderChildren
@@ -50,7 +50,7 @@ class DeleteLocalContent @Inject constructor(
     suspend operator fun invoke(
         fileId: FileId,
         coroutineContext: CoroutineContext = Job() + Dispatchers.IO,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         invoke(
             file = getDriveLink(fileId).toResult().getOrThrow(),
             coroutineContext = coroutineContext,
@@ -60,7 +60,7 @@ class DeleteLocalContent @Inject constructor(
     suspend operator fun invoke(
         folderId: FolderId,
         coroutineContext: CoroutineContext = Job() + Dispatchers.IO,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         invoke(
             folder = getDriveLink(folderId).toResult().getOrThrow(),
             coroutineContext = coroutineContext,
@@ -70,7 +70,7 @@ class DeleteLocalContent @Inject constructor(
     suspend operator fun invoke(
         albumId: AlbumId,
         coroutineContext: CoroutineContext = Job() + Dispatchers.IO,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         invoke(
             album = getDriveLink(albumId).toResult().getOrThrow(),
             coroutineContext = coroutineContext,
@@ -80,7 +80,7 @@ class DeleteLocalContent @Inject constructor(
     suspend operator fun invoke(
         file: DriveLink.File,
         coroutineContext: CoroutineContext = Job() + Dispatchers.IO,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         CoreLogger.d(LogTag.EVENTS, "Deleting local folders for: ${file.id.id.logId()}")
         getCacheFolder(file.userId, file.volumeId.id, file.activeRevisionId, coroutineContext).deleteRecursively()
         getPermanentFolder(file.userId, file.volumeId.id, file.activeRevisionId, coroutineContext).deleteRecursively()
@@ -89,7 +89,7 @@ class DeleteLocalContent @Inject constructor(
     suspend operator fun invoke(
         folder: DriveLink.Folder,
         coroutineContext: CoroutineContext = Job() + Dispatchers.IO,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         getAllFolderChildren(folder.id)
             .getOrThrow()
             .map { link -> link.id }
@@ -117,7 +117,7 @@ class DeleteLocalContent @Inject constructor(
     suspend operator fun invoke(
         album: DriveLink.Album,
         coroutineContext: CoroutineContext = Job() + Dispatchers.IO,
-    ): Result<Unit> = coRunCatching {
+    ): Result<Unit> = coRunCatchingException {
         getAllAlbumDirectChildren(album.volumeId, album.id)
             .getOrThrow()
             .forEach { photoId ->

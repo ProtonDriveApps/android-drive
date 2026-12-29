@@ -22,7 +22,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.TimestampS
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.extension.rootFolderId
 import me.proton.core.drive.photo.domain.repository.PhotoRepository
 import me.proton.core.drive.share.crypto.domain.usecase.GetPhotoShare
@@ -37,7 +37,7 @@ class PhotoSyncLinkFolder @Inject constructor(
 ) {
     suspend operator fun invoke(
         userId: UserId,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         getPhotoShare(userId).toResult().getOrNull()?.let { share ->
             val pageSize = configurationProvider.apiListingPageSize
             val minimumCaptureTime = getUploadStats(share.rootFolderId)

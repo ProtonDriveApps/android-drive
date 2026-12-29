@@ -20,7 +20,7 @@ package me.proton.android.drive.provider
 
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.usecase.GetVolumeType
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.link.domain.extension.userId
@@ -42,33 +42,29 @@ class AppProtonSdkClientProvider @Inject constructor(
 
     override suspend fun getOrCreate(
         linkId: LinkId,
-    ): Result<ProtonSdkClient> = coRunCatching {
+    ): Result<ProtonSdkClient> = coRunCatchingException {
         getOrCreate(
             userId = linkId.userId,
             volumeType = getVolumeType(linkId).getOrThrow(),
         ).getOrThrow()
     }
 
-    override suspend fun getOrCreate(
-        userId: UserId,
-        volumeId: VolumeId
-    ): Result<ProtonSdkClient> = coRunCatching {
-        getOrCreate(
-            userId = userId,
-            volumeType = getVolume(userId, volumeId).toResult().getOrThrow().type,
-        ).getOrThrow()
-    }
-
-    override suspend fun getOrCreate(
-        userId: UserId,
-        volumeType: Volume.Type,
-    ): Result<ProtonSdkClient> = coRunCatching {
-        when (volumeType) {
-            Volume.Type.UNKNOWN -> error("Cannot create sdk client for unknown volume type")
-            Volume.Type.REGULAR -> driveClientProvider.getOrCreate(userId).getOrThrow()
-            Volume.Type.PHOTO -> photosClientProvider.getOrCreate(userId).getOrThrow()
+    override suspend fun getOrCreate(userId: UserId, volumeId: VolumeId): Result<ProtonSdkClient> =
+        coRunCatchingException {
+            getOrCreate(
+                userId = userId,
+                volumeType = getVolume(userId, volumeId).toResult().getOrThrow().type,
+            ).getOrThrow()
         }
-    }
+
+    override suspend fun getOrCreate(userId: UserId, volumeType: Volume.Type): Result<ProtonSdkClient> =
+        coRunCatchingException {
+            when (volumeType) {
+                Volume.Type.UNKNOWN -> error("Cannot create sdk client for unknown volume type")
+                Volume.Type.REGULAR -> driveClientProvider.getOrCreate(userId).getOrThrow()
+                Volume.Type.PHOTO -> photosClientProvider.getOrCreate(userId).getOrThrow()
+            }
+        }
 
     suspend fun remove(userId: UserId) {
         driveClientProvider.remove(userId)

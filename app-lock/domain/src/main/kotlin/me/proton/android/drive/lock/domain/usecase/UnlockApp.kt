@@ -21,7 +21,7 @@ import me.proton.android.drive.lock.domain.entity.AppLockType
 import me.proton.android.drive.lock.domain.lock.Lock
 import me.proton.android.drive.lock.domain.manager.AppLockManager
 import me.proton.android.drive.lock.domain.repository.AppLockRepository
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class UnlockApp @Inject constructor(
@@ -30,7 +30,7 @@ class UnlockApp @Inject constructor(
     private val locks: @JvmSuppressWildcards Map<AppLockType, Lock>,
     private val buildAppKey: BuildAppKey,
 ) {
-    suspend operator fun invoke(): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(): Result<Unit> = coRunCatchingException {
         if (appLockManager.isEnabled() && appLockManager.isLocked()) {
             val appLockKey = appLockRepository.getAppLockKey()
             appLockManager.unlock(

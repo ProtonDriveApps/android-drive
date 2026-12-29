@@ -23,7 +23,7 @@ import me.proton.android.drive.document.scanner.domain.entity.ScanResult
 import me.proton.android.drive.document.scanner.domain.repository.ScanResultRepository
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.TimestampS
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -39,7 +39,7 @@ class AddScanResult @Inject constructor(
         createTime: TimestampS,
         pdfUri: Uri? = null,
         pageUris: List<Uri> = emptyList(),
-    ): Result<ScanResult> = coRunCatching {
+    ): Result<ScanResult> = coRunCatchingException {
         val formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
         val localTime = LocalDateTime.ofInstant(
             Instant.ofEpochSecond(createTime.value),

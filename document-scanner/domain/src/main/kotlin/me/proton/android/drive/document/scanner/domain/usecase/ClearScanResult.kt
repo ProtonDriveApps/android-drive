@@ -22,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.proton.android.drive.document.scanner.domain.entity.ScanResult
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import javax.inject.Inject
 
 class ClearScanResult @Inject constructor(
@@ -30,7 +30,7 @@ class ClearScanResult @Inject constructor(
     private val removeScanResult: RemoveScanResult,
 ) {
 
-    suspend operator fun invoke(userId: UserId, id: Long): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(userId: UserId, id: Long): Result<Unit> = coRunCatchingException {
         val scanResult = getScanResult(userId, id).getOrThrow()
         scanResult.deleteAllFiles()
         removeScanResult(userId, id).getOrThrow()

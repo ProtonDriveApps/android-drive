@@ -42,6 +42,11 @@ class TestFeatureFlagRepository @Inject constructor(
             flowOf(FeatureFlag(featureFlagId, state)).onEach { it.log("local") }
         } ?: repository.getFeatureFlagFlow(featureFlagId).onEach { it?.log("remote") }
 
+    override fun getLocalFeatureFlagFlow(featureFlagId: FeatureFlagId): Flow<FeatureFlag?> =
+        flags[featureFlagId.id]?.let { state ->
+            flowOf(FeatureFlag(featureFlagId, state)).onEach { it.log("local") }
+        } ?: repository.getLocalFeatureFlagFlow(featureFlagId).onEach { it?.log("stored") }
+
 
     private fun FeatureFlag.log(source: String) {
         CoreLogger.d(FEATURE_FLAG, "Use $source feature flag $id to $state")

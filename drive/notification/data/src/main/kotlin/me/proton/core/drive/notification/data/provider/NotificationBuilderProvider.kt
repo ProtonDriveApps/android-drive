@@ -22,5 +22,5 @@ import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.notification.domain.entity.NotificationId
 
 interface NotificationBuilderProvider {
-    fun get(notificationId: NotificationId, events: List<Event>): NotificationCompat.Builder
+    suspend fun get(notificationId: NotificationId, events: List<Event>): NotificationCompat.Builder?
 }

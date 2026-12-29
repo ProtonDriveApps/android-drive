@@ -18,7 +18,7 @@
 package me.proton.core.drive.share.user.domain.usecase
 
 import me.proton.core.drive.base.domain.usecase.DriveUrlBuilder
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.volume.domain.entity.VolumeId
 import javax.inject.Inject
@@ -30,7 +30,7 @@ class GetInvitationUrl @Inject constructor(
         volumeId: VolumeId,
         linkId: LinkId,
         invitationId: String,
-    ): Result<String> = coRunCatching {
+    ): Result<String> = coRunCatchingException {
         driveUrlBuilder {
             appendPath(volumeId.id)
             appendPath(linkId.id)

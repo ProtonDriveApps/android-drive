@@ -26,6 +26,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
@@ -55,7 +56,7 @@ import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.usecase.BroadcastMessages
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.base.presentation.extension.quantityString
 import me.proton.core.drive.base.presentation.extension.require
 import me.proton.core.drive.link.domain.entity.FolderId
@@ -109,6 +110,7 @@ class LibraryFoldersViewModel @Inject constructor(
 
     private val photosDriveLink = getPhotosDriveLink(userId).filterSuccessOrError()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private val folders = folderId.filterNotNull().flatMapLatest { folderId ->
         getFoldersFlow(folderId)
     }
@@ -181,7 +183,7 @@ class LibraryFoldersViewModel @Inject constructor(
             // navigates, so it stays in the ViewModel scope.
             val scope = if (enable) applicationScope else viewModelScope
             scope.launch {
-                coRunCatching {
+                coRunCatchingException {
                     val folderId = photosDriveLink.toResult().getOrThrow().id
                     val backupFolder = BackupFolder(
                         bucketId = id,

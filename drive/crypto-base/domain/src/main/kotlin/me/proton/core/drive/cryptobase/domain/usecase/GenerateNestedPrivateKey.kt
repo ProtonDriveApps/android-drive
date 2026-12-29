@@ -19,7 +19,7 @@ package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.context.CryptoContext
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.extension.encryptAndSignPassphrase
 import me.proton.core.drive.cryptobase.domain.extension.getAddressKeys
@@ -40,7 +40,7 @@ class GenerateNestedPrivateKey @Inject constructor(
         encryptKey: KeyHolder,
         signKey: KeyHolder,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<NestedPrivateKey> = coRunCatching(coroutineContext) {
+    ): Result<NestedPrivateKey> = coRunCatchingException(coroutineContext) {
         NestedPrivateKey
             .generateNestedPrivateKey(cryptoContext, DEFAULT_USERNAME, DEFAULT_DOMAIN, generatePassphrase::invoke)
             .encryptAndSignPassphrase(encryptKey, signKey, cryptoContext)
@@ -52,7 +52,7 @@ class GenerateNestedPrivateKey @Inject constructor(
         encryptKeys: List<KeyHolder>,
         signKey: KeyHolder,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<NestedPrivateKey> = coRunCatching(coroutineContext) {
+    ): Result<NestedPrivateKey> = coRunCatchingException(coroutineContext) {
         NestedPrivateKey
             .generateNestedPrivateKey(cryptoContext, DEFAULT_USERNAME, DEFAULT_DOMAIN, generatePassphrase::invoke)
             .encryptAndSignPassphrase(encryptKeys, signKey, cryptoContext)

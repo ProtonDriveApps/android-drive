@@ -24,7 +24,7 @@ import me.proton.core.drive.announce.event.domain.entity.Event
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.drive.share.domain.entity.ShareId
@@ -52,13 +52,13 @@ class DisablePhotosBackupIfVolumeInactive @Inject constructor(
      * For a backup folder already stopped with a folder not found error, which announced it as
      * stopped.
      */
-    suspend operator fun invoke(folderId: FolderId) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId) = coRunCatchingException {
         // Read locally: the share of a deleted volume can no longer be fetched
         val share = getShare(folderId.shareId, refresh = flowOf(false)).toResult().getOrThrow()
         disableIfInactive(folderId.userId, share.volumeId, announceStopped = false)
     }
 
-    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, volumeId: VolumeId) = coRunCatchingException {
         disableIfInactive(userId, volumeId, announceStopped = true)
     }
 

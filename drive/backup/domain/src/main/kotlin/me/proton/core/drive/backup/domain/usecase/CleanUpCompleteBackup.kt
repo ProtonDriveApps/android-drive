@@ -23,7 +23,7 @@ import me.proton.core.drive.announce.event.domain.usecase.AnnounceEvent
 import me.proton.core.drive.backup.domain.entity.BackupFolder
 import me.proton.core.drive.backup.domain.repository.BackupFileRepository
 import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.extension.userId
 import me.proton.core.util.kotlin.CoreLogger
 import javax.inject.Inject
@@ -33,7 +33,7 @@ class CleanUpCompleteBackup @Inject constructor(
     private val logBackupStats: LogBackupStats,
     private val announceEvent: AnnounceEvent,
 ) {
-    suspend operator fun invoke(backupFolder: BackupFolder) = coRunCatching {
+    suspend operator fun invoke(backupFolder: BackupFolder) = coRunCatchingException {
         if (repository.isBackupCompleteForFolder(backupFolder)) {
             if (repository.hasFiles(backupFolder)) {
                 CoreLogger.d(BACKUP, "Cleanup completed files for: $backupFolder")

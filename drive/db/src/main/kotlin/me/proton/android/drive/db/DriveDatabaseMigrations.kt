@@ -48,6 +48,7 @@ import me.proton.core.drive.log.data.db.entity.LogEntity
 import me.proton.core.drive.log.data.db.entity.LogLevelEntity
 import me.proton.core.drive.log.data.db.entity.LogOriginEntity
 import me.proton.core.drive.notification.data.db.NotificationDatabase
+import me.proton.core.drive.pending.upload.data.db.PendingUploadDatabase
 import me.proton.core.drive.photo.data.db.PhotoDatabase
 import me.proton.core.drive.share.data.db.ShareDatabase
 import me.proton.core.drive.share.user.data.db.ShareUserDatabase
@@ -759,6 +760,13 @@ object DriveDatabaseMigrations {
             LinkOfflineDatabase.MIGRATION_0.migrate(db)
             LinkDownloadDatabase.MIGRATION_3.migrate(db)
             DriveLinkDownloadDatabase.MIGRATION_3.migrate(db)
+        }
+    }
+
+    val MIGRATION_116_117 = object : Migration(116, 117) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            PendingUploadDatabase.MIGRATION_0.migrate(db)
+            LinkUploadDatabase.MIGRATION_14.migrate(db)
         }
     }
 }

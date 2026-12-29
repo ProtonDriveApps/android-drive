@@ -47,6 +47,7 @@ fun SettingsScreen(
     navigateToPhotosBackup: () -> Unit,
     navigateToDefaultHomeTab: () -> Unit,
     navigateToLog: () -> Unit,
+    navigateToPendingUploads: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = hiltViewModel<SettingsViewModel>()
@@ -77,7 +78,8 @@ fun SettingsScreen(
                     navigateToAutoLockDurations = navigateToAutoLockDurations,
                     navigateToPhotosBackup = navigateToPhotosBackup,
                     navigateToDefaultHomeTab = navigateToDefaultHomeTab,
-                    navigateToLog = navigateToLog
+                    navigateToLog = navigateToLog,
+                    navigateToPendingUploads = navigateToPendingUploads
                 ),
             )
 

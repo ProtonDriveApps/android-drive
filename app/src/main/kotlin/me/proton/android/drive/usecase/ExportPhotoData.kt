@@ -32,7 +32,7 @@ import me.proton.core.drive.base.domain.formatter.DateTimeFormatter
 import me.proton.core.drive.base.domain.function.pagedList
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import me.proton.core.drive.base.domain.provider.StorageLocationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.domain.entity.DriveLink
 import me.proton.core.drive.drivelink.list.domain.usecase.GetDecryptedDriveLinks
 import me.proton.core.drive.file.base.domain.extension.toXAttr
@@ -61,7 +61,7 @@ class ExportPhotoData @Inject constructor(
 ) {
     suspend operator fun invoke(
         userId: UserId,
-    ): Result<File> = coRunCatching {
+    ): Result<File> = coRunCatchingException {
         File(
             storageLocationProvider.getCacheTempFolder(userId),
             "exports/exports-${dateTimeFormatter.formatToIso8601String(Date())}.zip"

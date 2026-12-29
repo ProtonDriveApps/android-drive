@@ -40,7 +40,7 @@ import me.proton.core.drive.base.data.extension.hasConnectivity
 import me.proton.core.drive.base.domain.coroutines.UserSupervisorIOScopes
 import me.proton.core.drive.base.domain.log.LogTag.TRACKING
 import me.proton.core.drive.base.domain.log.LogTag.UPLOAD
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.manager.UploadSpeedManager
 import me.proton.core.drive.linkupload.domain.usecase.GetUploadFileLinksCount
 import me.proton.core.drive.upload.data.exception.UploadWorkerException
@@ -125,7 +125,7 @@ class UploadInitializer : Initializer<Unit> {
 
     private suspend fun UploadInitializerEntryPoint.handleUploadError(uploadError: UploadErrorManager.Error) {
         uploadErrorHandlers.forEach { uploadErrorHandler ->
-            coRunCatching {
+            coRunCatchingException {
                 uploadErrorHandler.onError(uploadError)
             }.onFailure { error ->
                 error.log(UPLOAD, "Failed to handle upload error")

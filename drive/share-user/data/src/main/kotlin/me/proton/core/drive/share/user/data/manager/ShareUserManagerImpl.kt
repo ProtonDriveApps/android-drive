@@ -23,7 +23,7 @@ import androidx.work.WorkManager
 import androidx.work.await
 import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.domain.log.LogTag.SHARING
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.LinkId
 import me.proton.core.drive.share.user.data.worker.ConvertExternalInvitationWorker
 import me.proton.core.drive.share.user.domain.manager.ShareUserManager
@@ -33,7 +33,7 @@ class ShareUserManagerImpl @Inject constructor(
     private val workManager: WorkManager,
 ) : ShareUserManager {
     override suspend fun convertExternalInvitation(linkId: LinkId, id: String) {
-        coRunCatching {
+        coRunCatchingException {
             workManager.enqueueUniqueWork(
                 "convert-external-invitation-$id",
                 ExistingWorkPolicy.KEEP,

@@ -19,7 +19,7 @@
 package me.proton.core.drive.linkupload.domain.usecase.sdk
 
 import me.proton.core.drive.base.domain.provider.ProtonDriveClientProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
 import me.proton.core.drive.linkupload.domain.extension.parentFolderUid
 import me.proton.core.drive.linkupload.domain.extension.userId
@@ -36,7 +36,7 @@ class ResolveNameConflict @Inject constructor(
         uploadFileLink: UploadFileLink,
         data: ProtonSdkError.Data.NodeNameConflict,
         target: AvailableNameTarget = AvailableNameTarget.FILE,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         with(uploadFileLink) {
             val client = protonSdkClientProvider.getOrCreate(userId).getOrThrow()
             val availableName = client.getAvailableName(parentFolderUid, name, target)

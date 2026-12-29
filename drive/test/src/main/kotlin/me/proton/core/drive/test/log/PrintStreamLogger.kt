@@ -30,7 +30,11 @@ class PrintStreamLogger(
     /** Every call that logs a throwable, so tests can check what was reported; any thread may log. */
     val loggedThrowables: MutableList<LoggedThrowable> = CopyOnWriteArrayList()
 
+    /** Every call that logs only a message, without a throwable; any thread may log. */
+    val loggedMessages: MutableList<LoggedMessage> = CopyOnWriteArrayList()
+
     override fun d(tag: String, message: String) {
+        loggedMessages += LoggedMessage(tag, message, 'd')
         outStream.println("$tag: $message")
     }
 
@@ -41,6 +45,7 @@ class PrintStreamLogger(
     }
 
     override fun e(tag: String, message: String) {
+        loggedMessages += LoggedMessage(tag, message, 'e')
         errStream.println("$tag: $message")
     }
 
@@ -57,6 +62,7 @@ class PrintStreamLogger(
     }
 
     override fun i(tag: String, message: String) {
+        loggedMessages += LoggedMessage(tag, message, 'i')
         outStream.println("$tag: $message")
     }
 
@@ -67,6 +73,7 @@ class PrintStreamLogger(
     }
 
     override fun v(tag: String, message: String) {
+        loggedMessages += LoggedMessage(tag, message, 'v')
         outStream.println("$tag: $message")
     }
 
@@ -77,6 +84,7 @@ class PrintStreamLogger(
     }
 
     override fun w(tag: String, message: String) {
+        loggedMessages += LoggedMessage(tag, message, 'w')
         outStream.println("$tag: $message")
     }
 
@@ -91,6 +99,8 @@ class PrintStreamLogger(
         errStream.println("$tag: $message")
         e.printStackTrace(errStream)
     }
+
+    data class LoggedMessage(val tag: String, val message: String, val level: Char)
 
     data class LoggedThrowable(val tag: String, val message: String?, val throwable: Throwable, val level: Char)
 }

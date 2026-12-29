@@ -34,7 +34,7 @@ import me.proton.core.drive.base.data.extension.isRetryable
 import me.proton.core.drive.base.data.extension.log
 import me.proton.core.drive.base.data.workmanager.addTags
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.feature.flag.domain.manager.FeatureFlagWorkManager
 import me.proton.core.drive.feature.flag.domain.usecase.RefreshFeatureFlags
 import me.proton.core.util.kotlin.CoreLogger
@@ -52,7 +52,7 @@ class FeatureFlagRefreshWorker @AssistedInject constructor(
         requireNotNull(inputData.getString(KEY_USER_ID)) { "User id is required" }
     )
 
-    override suspend fun doWork(): Result = coRunCatching {
+    override suspend fun doWork(): Result = coRunCatchingException {
         CoreLogger.d(LogTag.FEATURE_FLAG, "Feature flag refresh worker")
         refreshFeatureFlags(userId).getOrThrow()
     }.recoverCatching { error ->

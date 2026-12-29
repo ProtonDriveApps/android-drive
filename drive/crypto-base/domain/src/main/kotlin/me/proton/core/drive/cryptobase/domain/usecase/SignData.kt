@@ -18,7 +18,7 @@
 package me.proton.core.drive.cryptobase.domain.usecase
 
 import me.proton.core.crypto.common.pgp.SignatureContext
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.cryptobase.domain.CryptoScope
 import me.proton.core.drive.cryptobase.domain.entity.UnlockedKey
 import me.proton.core.drive.cryptobase.domain.extension.withUnlockedKey
@@ -44,7 +44,7 @@ class SignData @Inject constructor(
         input: ByteArray,
         signatureContext: SignatureContext? = null,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ) = coRunCatching(coroutineContext) {
+    ) = coRunCatchingException(coroutineContext) {
         withUnlockedKey(unlockedSignKey) { signKey ->
             signKey.signData(input, signatureContext)
         }

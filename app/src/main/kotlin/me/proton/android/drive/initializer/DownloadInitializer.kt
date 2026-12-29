@@ -40,7 +40,7 @@ import me.proton.core.drive.base.domain.coroutines.UserSupervisorIOScopes
 import me.proton.core.drive.base.domain.log.LogTag.DOWNLOAD
 import me.proton.core.drive.base.domain.log.LogTag.TRACKING
 import me.proton.core.drive.base.domain.usecase.GetDownloadStagingTempFolder
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.download.domain.handler.DownloadErrorHandler
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadErrorManager
 import me.proton.core.drive.linkdownload.domain.manager.DownloadSpeedManager
@@ -95,7 +95,7 @@ class DownloadInitializer : Initializer<Unit> {
         downloadError: DownloadErrorManager.Error
     ) {
         downloadErrorHandlers.forEach { handler ->
-            coRunCatching {
+            coRunCatchingException {
                 handler.onError(downloadError)
             }.onFailure { error ->
                 error.log(DOWNLOAD, "Failed to handle download error")
@@ -108,7 +108,7 @@ class DownloadInitializer : Initializer<Unit> {
         coroutineScope: CoroutineScope,
     ) {
         coroutineScope.launch {
-            coRunCatching {
+            coRunCatchingException {
                 getDownloadStagingTempFolder(userId).deleteRecursively()
             }.onFailure { error ->
                 error.log(DOWNLOAD, "Cannot delete temp folder", LoggerLevel.WARNING)

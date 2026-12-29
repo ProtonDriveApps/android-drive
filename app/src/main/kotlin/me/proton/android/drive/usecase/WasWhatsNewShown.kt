@@ -18,7 +18,7 @@
 
 package me.proton.android.drive.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.drive.android.settings.domain.UiSettingsRepository
 import me.proton.drive.android.settings.domain.entity.WhatsNewKey
 import javax.inject.Inject
@@ -26,7 +26,7 @@ import javax.inject.Inject
 class WasWhatsNewShown @Inject constructor(
     private val uiSettingsRepository: UiSettingsRepository,
 ) {
-    suspend operator fun invoke(key: WhatsNewKey): Result<Boolean> = coRunCatching {
+    suspend operator fun invoke(key: WhatsNewKey): Result<Boolean> = coRunCatchingException {
         uiSettingsRepository.hasShownWhatsNew(key)
     }
 }

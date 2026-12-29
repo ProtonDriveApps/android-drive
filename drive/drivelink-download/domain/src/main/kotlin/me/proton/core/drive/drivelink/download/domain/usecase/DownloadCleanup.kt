@@ -21,7 +21,7 @@ import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.usecase.GetDownloadStagingTempFolder
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.drivelink.download.domain.manager.DownloadSdkManager
 import me.proton.core.drive.file.base.domain.usecase.MoveToCache
 import me.proton.core.drive.folder.domain.usecase.GetDescendants
@@ -50,7 +50,7 @@ class DownloadCleanup @Inject constructor(
     private val getDownloadStagingTempFolder: GetDownloadStagingTempFolder,
     private val downloadSdkManager: DownloadSdkManager,
 ) {
-    suspend operator fun invoke(nodeContext: NodeContext): Result<Unit> = coRunCatching {
+    suspend operator fun invoke(nodeContext: NodeContext): Result<Unit> = coRunCatchingException {
         cleanup(nodeContext, includingDescendants = true)
     }
 
@@ -105,7 +105,7 @@ class DownloadCleanup @Inject constructor(
             getAllAlbumDirectChildren(albumContext)
                 .onSuccess { children ->
                     children.forEach { child ->
-                        coRunCatching {
+                        coRunCatchingException {
                             cleanup(child, includingDescendants = false)
                         }.getOrNull(LogTag.DOWNLOAD, "Failed to cleanup ${child.nodeUid.linkId.logId()}")
                     }

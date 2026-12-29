@@ -24,7 +24,7 @@ import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.base.domain.entity.TimestampS
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag.DOCUMENT_SCANNER
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.upload.domain.usecase.CopyUriToPermanentTempFolder
 import javax.inject.Inject
 
@@ -37,7 +37,7 @@ class CollectDocumentScannerResult @Inject constructor(
         userId: UserId,
         pdfUri: Uri? = null,
         pageUris: List<Uri> = emptyList(),
-    ): Result<ScanResult> = coRunCatching {
+    ): Result<ScanResult> = coRunCatchingException {
         addScanResult(
             userId = userId,
             createTime = TimestampS(),

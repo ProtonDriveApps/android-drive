@@ -30,11 +30,13 @@ import kotlinx.coroutines.Job
 import me.proton.core.drive.base.data.provider.AggregatedVideoAttributesProvider
 import me.proton.core.drive.base.data.provider.ExifImageAttributesProvider
 import me.proton.core.drive.base.data.provider.ExifVideoAttributesProvider
+import me.proton.core.drive.base.data.provider.FileUriProviderImpl
 import me.proton.core.drive.base.data.provider.MetadataRetrieverVideoAttributesProvider
 import me.proton.core.drive.base.data.provider.MimeTypeProviderImpl
 import me.proton.core.drive.base.data.provider.StorageLocationProviderImpl
 import me.proton.core.drive.base.data.util.StopWatchImpl
 import me.proton.core.drive.base.domain.provider.FileAttributesProvider
+import me.proton.core.drive.base.domain.provider.FileUriProvider
 import me.proton.core.drive.base.domain.provider.MimeTypeProvider
 import me.proton.core.drive.base.domain.provider.StorageLocationProvider
 import me.proton.core.drive.base.domain.util.StopWatch
@@ -54,6 +56,10 @@ object BaseModule {
     @Provides
     fun provideMimeTypeProvider(): MimeTypeProvider =
         MimeTypeProviderImpl(Job() + Dispatchers.IO)
+
+    @Singleton
+    @Provides
+    fun provideFileUriProvider(): FileUriProvider = FileUriProviderImpl()
 
     @Singleton
     @Provides

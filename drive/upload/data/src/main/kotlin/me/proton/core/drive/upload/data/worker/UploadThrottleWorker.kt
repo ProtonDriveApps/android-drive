@@ -39,7 +39,6 @@ import me.proton.core.drive.base.data.workmanager.addTags
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag.UPLOAD
-import me.proton.core.drive.base.domain.util.coRunCatching
 import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.linkupload.domain.entity.NetworkTypeProviderType
 import me.proton.core.drive.linkupload.domain.entity.UploadFileLink
@@ -71,7 +70,7 @@ class UploadThrottleWorker @AssistedInject constructor(
     private val userId =
         UserId(requireNotNull(inputData.getString(WorkerKeys.KEY_USER_ID)) { "User id is required" })
 
-    override suspend fun doWork(): Result = coRunCatching {
+    override suspend fun doWork(): Result = coRunCatchingException {
         cleanupOrphanedUploadFileLinks()
         getNextUploadFileLinks(userId).getOrThrow().also { uploadFileLinks ->
             CoreLogger.d(
@@ -150,7 +149,7 @@ class UploadThrottleWorker @AssistedInject constructor(
         generateSequence(getUploadFileLink(id).toResult().exceptionOrNull()) { error -> error.cause }
             .any { error -> error is NoSuchElementException }
 
-    private suspend fun cleanupOrphanedUploadFileLinks() = coRunCatching {
+    private suspend fun cleanupOrphanedUploadFileLinks() = coRunCatchingException {
         getUploadFileLinksWithUriByPriority(
             userId = userId,
             states = UploadState.entries.toSet() - UploadState.UNPROCESSED,

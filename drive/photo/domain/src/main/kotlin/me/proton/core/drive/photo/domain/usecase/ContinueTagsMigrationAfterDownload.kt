@@ -18,7 +18,7 @@
 
 package me.proton.core.drive.photo.domain.usecase
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FileId
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile.State.DOWNLOADED
 import me.proton.core.drive.photo.domain.entity.TagsMigrationFile.State.IDLE
@@ -30,7 +30,7 @@ class ContinueTagsMigrationAfterDownload @Inject constructor(
     private val updateTagsMigrationFileState: UpdateTagsMigrationFileState,
     private val workManager: PhotoTagWorkManager,
 ) {
-    suspend operator fun invoke(volumeId: VolumeId, fileId: FileId) = coRunCatching {
+    suspend operator fun invoke(volumeId: VolumeId, fileId: FileId) = coRunCatchingException {
         updateTagsMigrationFileState(volumeId, fileId, DOWNLOADED).getOrThrow()
         workManager.tag(
             volumeId = volumeId,

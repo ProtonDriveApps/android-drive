@@ -18,76 +18,32 @@
 
 package me.proton.core.drive.backup.domain.usecase
 
-import me.proton.core.drive.backup.domain.entity.BackupFile
-import me.proton.core.drive.backup.domain.entity.BackupFileState
 import me.proton.core.drive.backup.domain.entity.BackupFolder
-import me.proton.core.drive.backup.domain.repository.BackupDuplicateRepository
-import me.proton.core.drive.backup.domain.repository.BackupFileRepository
-import me.proton.core.drive.backup.domain.repository.FindDuplicatesRepository
-import me.proton.core.drive.base.domain.log.LogTag.BACKUP
-import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.usecase.GetOrCreateClientUid
-import me.proton.core.drive.base.domain.util.coRunCatching
-import me.proton.core.drive.link.domain.entity.Link
-import me.proton.core.util.kotlin.CoreLogger
+import me.proton.core.drive.base.domain.extension.toResult
+import me.proton.core.drive.base.domain.util.coRunCatchingException
+import me.proton.core.drive.feature.flag.domain.entity.FeatureFlagId.Companion.driveAndroidSDKPhotosDuplicities
+import me.proton.core.drive.feature.flag.domain.extension.on
+import me.proton.core.drive.feature.flag.domain.usecase.GetFeatureFlag
+import me.proton.core.drive.link.domain.extension.userId
+import me.proton.core.drive.share.domain.entity.Share
+import me.proton.core.drive.share.domain.usecase.GetShare
 import javax.inject.Inject
 
 class FindDuplicates @Inject constructor(
-    private val configurationProvider: ConfigurationProvider,
-    private val findDuplicatesRepository: FindDuplicatesRepository,
-    private val backupFileRepository: BackupFileRepository,
-    private val backupDuplicateRepository: BackupDuplicateRepository,
-    private val getOrCreateClientUid: GetOrCreateClientUid,
+    private val getFeatureFlag: GetFeatureFlag,
+    private val getShare: GetShare,
+    private val findDuplicatesSdk: FindDuplicatesSdk,
+    private val findDuplicatesLegacy: FindDuplicatesLegacy,
 ) {
-    suspend operator fun invoke(backupFolder: BackupFolder) = coRunCatching {
-        val count = with(configurationProvider) { minOf(apiPageSize, dbPageSize) }
-        var files: List<BackupFile>
-        do {
-            val folderId = backupFolder.folderId
-            val bucketId = backupFolder.bucketId
-            files = backupFileRepository.getAllInFolderWithState(
-                folderId = folderId,
-                bucketId = bucketId,
-                state = BackupFileState.IDLE,
-                count = count,
-            )
-
-            if (files.isNotEmpty()) {
-                CoreLogger.d(BACKUP, "Finding duplicates for ${files.size} files")
-                val hashes = files.mapNotNull { file -> file.hash }
-                val clientUid = getOrCreateClientUid().getOrThrow()
-                val backupDuplicates = findDuplicatesRepository.findDuplicates(
-                    parentId = folderId,
-                    nameHashes = hashes,
-                    clientUids = listOf(clientUid)
-                )
-
-                val drafts = backupDuplicates.filter { backupDuplicate ->
-                    backupDuplicate.linkState == Link.State.DRAFT
-                }
-                val possibleDuplicates = backupDuplicates - drafts.toSet()
-                val possibleDuplicatesHashes =
-                    possibleDuplicates.map { backupDuplicate -> backupDuplicate.hash }
-                CoreLogger.d(BACKUP, "${drafts.size} drafts found")
-                CoreLogger.d(BACKUP, "${possibleDuplicatesHashes.size} possible duplicates found")
-
-                backupFileRepository.markAs(
-                    folderId = folderId,
-                    bucketId = bucketId,
-                    hashes = hashes - possibleDuplicatesHashes.toSet(),
-                    backupFileState = BackupFileState.READY,
-                )
-
-                backupFileRepository.markAs(
-                    folderId = folderId,
-                    bucketId = bucketId,
-                    hashes = possibleDuplicatesHashes,
-                    backupFileState = BackupFileState.POSSIBLE_DUPLICATE,
-                )
-
-                backupDuplicateRepository.insertDuplicates(backupDuplicates)
-
-            }
-        } while (files.isNotEmpty())
+    suspend operator fun invoke(backupFolder: BackupFolder): Result<Unit> = coRunCatchingException {
+        val folderId = backupFolder.folderId
+        if (getFeatureFlag(driveAndroidSDKPhotosDuplicities(folderId.userId)).on && backupFolder.isInPhotoShare()) {
+            findDuplicatesSdk(backupFolder).getOrThrow()
+        } else {
+            findDuplicatesLegacy(backupFolder).getOrThrow()
+        }
     }
+
+    private suspend fun BackupFolder.isInPhotoShare(): Boolean =
+        getShare(folderId.shareId).toResult().getOrThrow().type == Share.Type.PHOTO
 }

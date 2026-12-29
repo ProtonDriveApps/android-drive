@@ -38,6 +38,7 @@ class WithDriveLink @Inject constructor(
             getDriveLink(linkId)
         } else {
             check(documentId.uploadId == null) { "Cannot get drive link with upload id" }
+            check(documentId.pendingUploadId == null) { "Cannot get drive link with pending upload id" }
             getDriveLink(userId, folderId = null)
         }.firstSuccessOrError()
         return block(userId, driveLink.toResult().getOrThrow())

@@ -20,7 +20,7 @@ package me.proton.core.drive.drivelink.crypto.domain.usecase
 import me.proton.core.drive.base.domain.entity.CryptoProperty
 import me.proton.core.drive.base.domain.extension.getOrNull
 import me.proton.core.drive.base.domain.log.LogTag
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.DecryptLinkName
 import me.proton.core.drive.crypto.domain.usecase.DecryptLinkXAttr
 import me.proton.core.drive.cryptobase.domain.CryptoScope
@@ -79,7 +79,7 @@ class DecryptDriveLink @Inject constructor(
         driveLink: T,
         failOnError: Boolean = true,
         coroutineContext: CoroutineContext = CryptoScope.EncryptAndDecrypt.coroutineContext,
-    ): Result<T> = coRunCatching(coroutineContext) {
+    ): Result<T> = coRunCatchingException(coroutineContext) {
         driveLink
             .decryptXAttrAndUpdateLastModified()
             .decryptName(unlockedParentKey, failOnError)
@@ -112,7 +112,6 @@ class DecryptDriveLink @Inject constructor(
                     is DriveLink.Album -> copy(
                         cryptoName = CryptoProperty.Decrypted(decryptedName.text, decryptedName.status)
                     ) as T
-                    else -> error("This should not happen")
                 }
             } ?: this
     }
@@ -142,7 +141,6 @@ class DecryptDriveLink @Inject constructor(
                             cryptoXAttr = CryptoProperty.Decrypted(decryptedXAttr.text, decryptedXAttr.status)
                         ) as T
                     }
-                    else -> error("This should not happen")
                 }
             } ?: this
     }

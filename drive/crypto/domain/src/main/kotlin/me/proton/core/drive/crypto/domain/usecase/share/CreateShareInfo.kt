@@ -18,7 +18,7 @@
 package me.proton.core.drive.crypto.domain.usecase.share
 
 import me.proton.core.drive.base.domain.extension.toResult
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.base.ReencryptKeyPacket
 import me.proton.core.drive.key.domain.extension.nodeKey
 import me.proton.core.drive.key.domain.extension.nodePassphrase
@@ -36,7 +36,7 @@ class CreateShareInfo @Inject constructor(
     private val reencryptKeyPacket: ReencryptKeyPacket,
     private val getLink: GetLink,
 ) {
-    suspend operator fun invoke(linkId: LinkId, name: String): Result<ShareInfo> = coRunCatching {
+    suspend operator fun invoke(linkId: LinkId, name: String): Result<ShareInfo> = coRunCatchingException {
         val userId = linkId.shareId.userId
         val link = getLink(linkId).toResult().getOrThrow()
         val addressId = getAddressId(linkId.shareId).getOrThrow()

@@ -20,7 +20,7 @@ package me.proton.android.drive.photos.domain.usecase
 
 import me.proton.android.drive.photos.domain.repository.AlbumInfoRepository
 import me.proton.core.domain.entity.UserId
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.AlbumId
 import javax.inject.Inject
 
@@ -28,7 +28,7 @@ class GetAddToAlbumPhotoListings @Inject constructor(
     private val repository: AlbumInfoRepository,
 ) {
 
-    suspend operator fun invoke(userId: UserId, albumId: AlbumId?) = coRunCatching {
+    suspend operator fun invoke(userId: UserId, albumId: AlbumId?) = coRunCatchingException {
         repository.getPhotoListings(userId, albumId)
     }
 }

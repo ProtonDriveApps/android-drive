@@ -27,5 +27,6 @@ interface RecentlyAccessedRepository {
 
     suspend fun getAll(userId: UserId, limit: Int): List<RecentlyAccessed>
 
+    /** Deletes each item up to its own access time, keeping accesses recorded after it. */
     suspend fun delete(items: List<RecentlyAccessed>)
 }

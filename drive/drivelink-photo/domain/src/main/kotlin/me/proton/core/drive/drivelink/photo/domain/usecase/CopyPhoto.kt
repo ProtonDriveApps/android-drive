@@ -28,7 +28,7 @@ import me.proton.core.drive.base.domain.extension.toResult
 import me.proton.core.drive.base.domain.log.LogTag
 import me.proton.core.drive.base.domain.log.logId
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.file.CreateCopyInfo
 import me.proton.core.drive.documentsprovider.domain.usecase.GetContentDigest
 import me.proton.core.drive.eventmanager.base.domain.usecase.UpdateEventAction
@@ -58,7 +58,7 @@ class CopyPhoto @Inject constructor(
         newParentId: ParentId,
         fileId: FileId,
         shouldUpdateEvent: Boolean = true,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         val userId = fileId.userId
         val fileShare = getShare(fileId.shareId).toResult().getOrThrow()
         val parentShare = getShare(newParentId.shareId).toResult().getOrThrow()
@@ -86,7 +86,7 @@ class CopyPhoto @Inject constructor(
         fileId: FileId,
         copyInfo: CopyInfo,
         shouldUpdateEvent: Boolean = true,
-    ) = coRunCatching {
+    ) = coRunCatchingException {
         val userId = fileId.userId
         val fileShare = getShare(fileId.shareId).toResult().getOrThrow()
         val parentShare = getShare(newParentId.shareId).toResult().getOrThrow()
@@ -110,7 +110,7 @@ class CopyPhoto @Inject constructor(
         fileIds: List<FileId>,
         shouldUpdateEvent: Boolean = true,
     ): List<Result<FileId>> = withContext(Dispatchers.IO) {
-        coRunCatching {
+        coRunCatchingException {
             fileIds.chunked(configurationProvider.contentDigestsInParallel)
                 .flatMap { chunk ->
                     chunk.map { fileId ->

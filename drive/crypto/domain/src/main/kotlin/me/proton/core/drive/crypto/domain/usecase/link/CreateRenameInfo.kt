@@ -17,7 +17,7 @@
  */
 package me.proton.core.drive.crypto.domain.usecase.link
 
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.crypto.domain.usecase.HmacSha256
 import me.proton.core.drive.cryptobase.domain.usecase.ChangeMessage
 import me.proton.core.drive.key.domain.extension.keyHolder
@@ -50,7 +50,7 @@ class CreateRenameInfo @Inject constructor(
         name: String,
         mimeType: String,
         nameValidator: (String) -> String = { validateLinkName(name).getOrThrow() },
-    ): Result<RenameInfo> = coRunCatching {
+    ): Result<RenameInfo> = coRunCatchingException {
         val linkName = nameValidator(name)
         val parentFolderKey = getNodeKey(parentFolder).getOrThrow()
         val parentFolderHashKey = getNodeHashKey(parentFolder, parentFolderKey).getOrThrow()
@@ -73,7 +73,7 @@ class CreateRenameInfo @Inject constructor(
         rootFolder: Link.Folder,
         name: String,
         nameValidator: (String) -> String = { validateLinkName(name).getOrThrow() },
-    ): Result<RenameInfo> = coRunCatching {
+    ): Result<RenameInfo> = coRunCatchingException {
         require(rootFolder.parentId == null) { "Use this method only for renaming a root folder" }
         val folderName = nameValidator(name)
         val parentKey = getLinkParentKey(rootFolder).getOrThrow()

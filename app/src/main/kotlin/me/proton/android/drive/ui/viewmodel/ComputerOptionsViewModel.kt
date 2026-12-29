@@ -30,7 +30,7 @@ import me.proton.core.drive.base.presentation.extension.require
 import me.proton.core.drive.base.presentation.viewmodel.UserViewModel
 import me.proton.core.drive.device.domain.entity.Device
 import me.proton.core.drive.device.domain.entity.DeviceId
-import me.proton.core.drive.drivelink.device.domain.usecase.GetDecryptedDevice
+import me.proton.core.drive.device.domain.usecase.GetDevice
 import me.proton.core.drive.drivelink.device.presentation.options.DeviceOptionEntry
 import me.proton.core.drive.drivelink.device.presentation.options.RenameDeviceOption
 import me.proton.core.drive.link.domain.entity.FolderId
@@ -39,10 +39,10 @@ import javax.inject.Inject
 @HiltViewModel
 class ComputerOptionsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    getDecryptedDevice: GetDecryptedDevice,
+    getDevice: GetDevice,
 ) : ViewModel(), UserViewModel by UserViewModel(savedStateHandle) {
     private val deviceId = DeviceId(savedStateHandle.require(KEY_DEVICE_ID))
-    val device: Flow<Device?> = getDecryptedDevice(
+    val device: Flow<Device?> = getDevice(
         userId = userId,
         deviceId = deviceId,
     )

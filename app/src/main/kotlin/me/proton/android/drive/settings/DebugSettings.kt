@@ -33,6 +33,7 @@ import kotlinx.coroutines.runBlocking
 import me.proton.android.drive.provider.BuildConfigurationProvider
 import me.proton.core.drive.base.data.datastore.BaseDataStore
 import me.proton.core.drive.base.data.datastore.asFlow
+import me.proton.core.drive.base.domain.entity.Bytes
 import me.proton.core.drive.base.domain.provider.ConfigurationProvider
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -49,10 +50,12 @@ class DebugSettings(
     private val prefsLogToFileEnabled = booleanPreferencesKey(LOG_TO_FILE_ENABLED)
     private val prefsAllowBackupDeletedFilesEnabled = booleanPreferencesKey(ALLOW_BACKUP_DELETED_FILES_ENABLED)
     private val prefsFeatureFlagFreshDuration = longPreferencesKey(FEATURE_FLAG_FRESH_DURATION)
-    private val prefsUseVerifier = booleanPreferencesKey(USE_VERIFIER)
     private val prefsPhotosUpsellPhotoCount = intPreferencesKey(PHOTOS_UPSELL_PHOTO_COUNT)
     private val prefsSendPhotoTagsInCommit = booleanPreferencesKey(SENG_PHOTO_TAGS_IN_COMMIT)
     private val prefsThumbnailBatchTimeout = longPreferencesKey(THUMBNAIL_BATCH_TIMEOUT)
+    private val prefsUpgradeHintSimulateSuggested = booleanPreferencesKey(UPGRADE_HINT_SIMULATE_SUGGESTED)
+    private val prefsUpgradeHintSimulateRequired = booleanPreferencesKey(UPGRADE_HINT_SIMULATE_REQUIRED)
+    private val prefsUpgradeHintSimulateFeature = booleanPreferencesKey(UPGRADE_HINT_SIMULATE_FEATURE)
     val baseUrlFlow: Flow<String> = prefsKeyBaseUrl.asFlow(
         dataStore = context.dataStore,
         default = buildConfig.baseUrl
@@ -81,10 +84,6 @@ class DebugSettings(
         dataStore = context.dataStore,
         default = buildConfig.featureFlagFreshDuration.inWholeMinutes,
     )
-    val useVerifierFlow: Flow<Boolean> = prefsUseVerifier.asFlow(
-        dataStore = context.dataStore,
-        default = buildConfig.useVerifier,
-    )
     val sendPhotoTagsInCommitFlow: Flow<Boolean> = prefsSendPhotoTagsInCommit.asFlow(
         dataStore = context.dataStore,
         default = buildConfig.sendPhotoTagsInCommit,
@@ -92,6 +91,18 @@ class DebugSettings(
     val thumbnailBatchTimeoutFlow: Flow<Long> = prefsThumbnailBatchTimeout.asFlow(
         dataStore = context.dataStore,
         default = buildConfig.thumbnailBatchTimeout.inWholeMilliseconds
+    )
+    val upgradeHintSimulateSuggestedFlow: Flow<Boolean> = prefsUpgradeHintSimulateSuggested.asFlow(
+        dataStore = context.dataStore,
+        default = buildConfig.upgradeHintSimulateSuggested
+    )
+    val upgradeHintSimulateRequiredFlow: Flow<Boolean> = prefsUpgradeHintSimulateRequired.asFlow(
+        dataStore = context.dataStore,
+        default = buildConfig.upgradeHintSimulateRequired
+    )
+    val upgradeHintSimulateFeatureFlow: Flow<Boolean> = prefsUpgradeHintSimulateFeature.asFlow(
+        dataStore = context.dataStore,
+        default = buildConfig.upgradeHintSimulateFeature
     )
 
     override var baseUrl by Delegate(
@@ -140,18 +151,15 @@ class DebugSettings(
         }
     override var photosSavedCounter: Boolean = true
     override var photoExportData: Boolean = true
+    override var pendingUploadIncomingMaxAge: Duration = buildConfig.pendingUploadIncomingMaxAge
     override val disableFeatureFlagInDevelopment: Boolean = false
-    override var useVerifier by Delegate(
-        dataStore = context.dataStore,
-        key = prefsUseVerifier,
-        default = buildConfig.useVerifier,
-    )
     override var photosUpsellPhotoCount by Delegate(
         dataStore = context.dataStore,
         key = prefsPhotosUpsellPhotoCount,
         default = buildConfig.photosUpsellPhotoCount,
     )
     override var albumsFeatureFlag: Boolean = true
+    override var minFreeSpaceToKeepUploadedFile: Bytes = buildConfig.minFreeSpaceToKeepUploadedFile
     override var scanPhotoFileForTags: Boolean = true
     override var tagsMigrationProgress: Boolean = true
     override var sendPhotoTagsInCommit by Delegate(
@@ -172,6 +180,21 @@ class DebugSettings(
                 preferences[prefsThumbnailBatchTimeout] = value.inWholeMilliseconds
             }
         }
+    override var upgradeHintSimulateSuggested by Delegate(
+        dataStore = context.dataStore,
+        key = prefsUpgradeHintSimulateSuggested,
+        default = buildConfig.upgradeHintSimulateSuggested
+    )
+    override var upgradeHintSimulateRequired by Delegate(
+        dataStore = context.dataStore,
+        key = prefsUpgradeHintSimulateRequired,
+        default = buildConfig.upgradeHintSimulateRequired
+    )
+    override var upgradeHintSimulateFeature by Delegate(
+        dataStore = context.dataStore,
+        key = prefsUpgradeHintSimulateFeature,
+        default = buildConfig.upgradeHintSimulateFeature
+    )
 
     fun reset(coroutineScope: CoroutineScope) {
         coroutineScope.launch {
@@ -190,9 +213,11 @@ class DebugSettings(
         const val LOG_TO_FILE_ENABLED = "log_to_file_enabled"
         const val ALLOW_BACKUP_DELETED_FILES_ENABLED = "allow_backup_deleted_files_enabled"
         const val FEATURE_FLAG_FRESH_DURATION = "feature_flag_fresh_duration"
-        const val USE_VERIFIER = "use_verifier"
         const val PHOTOS_UPSELL_PHOTO_COUNT = "photos_upsell_photo_count"
         const val SENG_PHOTO_TAGS_IN_COMMIT = "seng_photo_tags_in_commit"
         const val THUMBNAIL_BATCH_TIMEOUT = "thumbnail_batch_timeout"
+        const val UPGRADE_HINT_SIMULATE_SUGGESTED = "upgrade_hint_simulate_suggested"
+        const val UPGRADE_HINT_SIMULATE_REQUIRED = "upgrade_hint_simulate_required"
+        const val UPGRADE_HINT_SIMULATE_FEATURE = "upgrade_hint_simulate_feature"
     }
 }

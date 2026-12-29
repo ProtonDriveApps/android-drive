@@ -22,42 +22,24 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import me.proton.core.compose.flow.rememberFlowWithLifecycle
-import me.proton.core.compose.theme.ProtonDimens
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.defaultNorm
-import me.proton.core.drive.base.presentation.component.ProtonSolidButton
+import me.proton.core.drive.base.presentation.component.ActionBanner
 import me.proton.core.drive.base.presentation.theme.DriveTheme
 import me.proton.core.drive.user.domain.entity.QuotaLevel
 import me.proton.core.drive.user.presentation.quota.extension.toState
 import me.proton.core.drive.user.presentation.quota.viewevent.StorageQuotasViewEvent
 import me.proton.core.drive.user.presentation.quota.viewmodel.StorageQuotasViewModel
 import me.proton.core.drive.user.presentation.quota.viewstate.QuotaViewState
-import me.proton.core.drive.i18n.R as I18N
-import me.proton.core.presentation.R as CorePresentation
 
 @Composable
 fun StorageBanner(
@@ -66,8 +48,8 @@ fun StorageBanner(
     modifier: Modifier = Modifier,
 ) {
     val viewModel = hiltViewModel<StorageQuotasViewModel>()
-    val viewState by rememberFlowWithLifecycle(flow = viewModel.viewState)
-        .collectAsState(initial = null)
+    val viewState by viewModel.viewState
+        .collectAsStateWithLifecycle(initialValue = null)
     val viewEvent = remember {
         viewModel.viewEvent(
             getStorage = onGetStorage,
@@ -121,64 +103,16 @@ fun StorageBanner(
     modifier: Modifier = Modifier,
     actionLabel: String,
 ) {
-    Card(
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = modifier.padding(bottom = ProtonDimens.SmallSpacing)) {
-            Row(
-                Modifier.padding(start = containerPadding),
-                Arrangement.spacedBy(ProtonDimens.SmallSpacing),
-            ) {
-                Icon(
-                    modifier = Modifier.padding(top = containerPadding),
-                    painter = painterResource(id = iconResId),
-                    contentDescription = null,
-                    tint = iconTint
-                )
-                Text(
-                    modifier = Modifier
-                        .weight(1F).let {
-                            if (canDismiss) {
-                                it.padding(
-                                    top = containerPadding,
-                                    bottom = ProtonDimens.SmallSpacing,
-                                )
-                            } else {
-                                it.padding(
-                                    top = containerPadding,
-                                    bottom = ProtonDimens.SmallSpacing,
-                                    end = containerPadding,
-                                )
-                            }
-                        },
-                    text = title,
-                    style = ProtonTheme.typography.defaultNorm
-                )
-                if (canDismiss) {
-                    IconButton(onClick = { onDismiss() }) {
-                        Icon(
-                            painter = painterResource(id = CorePresentation.drawable.ic_proton_cross),
-                            contentDescription = stringResource(id = I18N.string.common_close_action)
-                        )
-                    }
-                }
-            }
-            ProtonSolidButton(
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .padding(horizontal = containerPadding),
-                onClick = getStorage
-            ) {
-                Text(
-                    text = actionLabel,
-                    modifier = Modifier.padding(horizontal = ProtonDimens.DefaultSpacing)
-                )
-            }
-        }
-    }
+    ActionBanner(
+        iconResId = iconResId,
+        iconTint = iconTint,
+        title = title,
+        actionLabel = actionLabel,
+        onAction = getStorage,
+        onDismiss = onDismiss.takeIf { canDismiss },
+        modifier = modifier
+    )
 }
-
-private val containerPadding = ProtonDimens.ListItemTextStartPadding
 
 @Preview
 @Composable

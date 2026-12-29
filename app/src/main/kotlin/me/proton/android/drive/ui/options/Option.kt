@@ -30,6 +30,7 @@ import me.proton.core.drive.files.presentation.entry.AddToAlbumsEntry
 import me.proton.core.drive.files.presentation.entry.AddToAlbumsFileEntry
 import me.proton.core.drive.files.presentation.entry.DeleteAlbumEntry
 import me.proton.core.drive.files.presentation.entry.DeletePermanentlyEntry
+import me.proton.core.drive.files.presentation.entry.DeletePermanentlyMultipleEntry
 import me.proton.core.drive.files.presentation.entry.DownloadEntry
 import me.proton.core.drive.files.presentation.entry.DownloadFileEntry
 import me.proton.core.drive.files.presentation.entry.FileInfoEntry
@@ -43,6 +44,7 @@ import me.proton.core.drive.files.presentation.entry.RemoveFromAlbumEntry
 import me.proton.core.drive.files.presentation.entry.RemoveFromAlbumFileEntry
 import me.proton.core.drive.files.presentation.entry.RemoveMeEntry
 import me.proton.core.drive.files.presentation.entry.RenameFileEntry
+import me.proton.core.drive.files.presentation.entry.RestoreFromTrashEntry
 import me.proton.core.drive.files.presentation.entry.SaveSharePhotoEntry
 import me.proton.core.drive.files.presentation.entry.OpenWithEntry
 import me.proton.core.drive.files.presentation.entry.SendFileEntry
@@ -64,6 +66,7 @@ import me.proton.core.drive.link.domain.extension.isProtonCloudFile
 import me.proton.core.drive.link.domain.extension.isSharedUrlExpired
 import me.proton.core.drive.volume.domain.entity.Volume
 import me.proton.core.drive.i18n.R as I18N
+import me.proton.core.drive.audio.recording.presentation.R as AudioRecordingPresentation
 import me.proton.core.drive.base.presentation.R as BasePresentation
 import me.proton.core.presentation.R as CorePresentation
 
@@ -133,6 +136,13 @@ sealed class Option(
             navigateToDelete: (linkId: LinkId) -> Unit,
         ) = DeletePermanentlyEntry { driveLink ->
             runAction { navigateToDelete(driveLink.id) }
+        }
+
+        fun build(
+            runAction: RunAction,
+            navigateToDeleteAll: () -> Unit,
+        ) = DeletePermanentlyMultipleEntry {
+            runAction { navigateToDeleteAll() }
         }
     }
 
@@ -313,6 +323,19 @@ sealed class Option(
         )
     }
 
+    data object RecordAudio : Option(
+        ApplicableQuantity.Single,
+        setOf(ApplicableTo.FOLDER),
+        setOf(State.NOT_TRASHED) + State.ANY_SHARED
+    ) {
+        fun build(recordAudio: () -> Unit) = FolderEntry(
+            icon = AudioRecordingPresentation.drawable.ic_microphone,
+            labelResId = I18N.string.folder_option_record_audio,
+            notificationDotVisible = false,
+            onClick = { recordAudio() }
+        )
+    }
+
     data object SendFile : Option(
         ApplicableQuantity.Single,
         ApplicableTo.ANY_DOWNLOADABLE_FILE,
@@ -377,6 +400,15 @@ sealed class Option(
         ) = TrashEntry {
             runAction {
                 moveToTrash()
+            }
+        }
+
+        fun buildRestore(
+            runAction: RunAction,
+            restoreFromTrash: suspend () -> Unit,
+        ) = RestoreFromTrashEntry {
+            runAction {
+                restoreFromTrash()
             }
         }
     }
@@ -660,6 +692,7 @@ fun Iterable<Option>.filterPermissions(
         Option.RemoveMe -> permissions.canRead
         Option.SaveSharePhoto -> permissions.isViewerOrEditorOnly
         Option.ScanDocument -> permissions.canWrite
+        Option.RecordAudio -> permissions.canWrite
         Option.SendFile -> permissions.canRead
         Option.OpenWith -> permissions.canRead
         Option.SetAsAlbumCover -> permissions.isAdmin

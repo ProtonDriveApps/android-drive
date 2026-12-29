@@ -21,14 +21,14 @@ package me.proton.core.drive.base.data.extension
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.provider.MediaStore
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import java.io.InputStream
 
 fun InputStream.exportToMediaStoreDownloads(
     contentResolver: ContentResolver,
     filename: String,
     mimeType: String,
-) = coRunCatching {
+) = coRunCatchingException {
     val values = ContentValues().apply {
         put(MediaStore.Downloads.DISPLAY_NAME, filename)
         put(MediaStore.Downloads.MIME_TYPE, mimeType)

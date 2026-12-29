@@ -21,7 +21,7 @@ package me.proton.core.drive.backup.domain.usecase
 import kotlinx.coroutines.flow.first
 import me.proton.core.domain.entity.UserId
 import me.proton.core.drive.backup.domain.entity.BackupFolder
-import me.proton.core.drive.base.domain.util.coRunCatching
+import me.proton.core.drive.base.domain.util.coRunCatchingException
 import me.proton.core.drive.link.domain.entity.FolderId
 import javax.inject.Inject
 
@@ -30,10 +30,10 @@ class CheckMissingFolders @Inject constructor(
     private val getAllFolders: GetAllFolders,
     private val disableBackupForFolder: DisableBackupForFolder,
 ) {
-    suspend operator fun invoke(userId: UserId) = coRunCatching {
+    suspend operator fun invoke(userId: UserId) = coRunCatchingException {
         checkFolders(getAllFolders(userId).getOrThrow())
     }
-    suspend operator fun invoke(folderId: FolderId) = coRunCatching {
+    suspend operator fun invoke(folderId: FolderId) = coRunCatchingException {
         checkFolders(getAllFolders(folderId).getOrThrow())
     }
 
